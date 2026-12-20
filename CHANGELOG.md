@@ -1,5 +1,12 @@
 # O'zgarishlar tarixi
 
+## v1.2.0 — 2026-12-20
+
+- **Qulay o'qish**: sahifa rangi — Sariq (qog'oz, standart), Oq, Kulrang, Tun
+- **Matn o'lchami**: A− / A+ tugmalari, Ctrl + / Ctrl − / Ctrl 0, Ctrl + sichqoncha g'ildiragi
+- Tanlangan rang va o'lcham eslab qolinadi; PDF va video matniga qo'llanadi
+- Tuzatildi: keng ekranda PDF'ning "Tarjima" ustuni oyna chetidan chiqib ketardi
+
 ## v1.1.0 — 2026-12-20
 
 - **Bir martalik o'rnatish**: Linux — `ornatish.sh`, Windows — `ornatish.bat`

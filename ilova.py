@@ -24,6 +24,16 @@ MATN_RANGLARI = {
 }
 
 
+# O'qish sahifasi ranglari: (nomi, orqa fon, matn, belgilash)
+OQISH_RANGLARI = {
+    "sariq": ("Sariq", "#f6eedb", "#3b2f22", "#e6d3a8"),       # qog'oz rangi, ko'z charchamaydi
+    "oq": ("Oq", "#ffffff", "#1c1c1c", "#cfe3ff"),
+    "kulrang": ("Kulrang", "#e7e7e4", "#202020", "#c9d6e6"),
+    "tun": ("Tun", "#1f1d1a", "#d9d2c3", "#4a4232"),
+}
+SHRIFT_MIN, SHRIFT_MAX = 9, 30
+
+
 def _shrift_oilasi(root):
     """Kompyuterdagi eng chiroyli shriftni tanlaydi."""
     bor = set(tkfont.families(root))
@@ -31,6 +41,30 @@ def _shrift_oilasi(root):
         if nom in bor:
             return nom
     return "TkDefaultFont"
+
+
+class _Maslahat:
+    """Sichqoncha tugma ustida turganda kichik izoh ko'rsatadi."""
+
+    def __init__(self, vidjet, matn):
+        self.vidjet, self.matn, self.oyna = vidjet, matn, None
+        vidjet.bind("<Enter>", self._korsat, add="+")
+        vidjet.bind("<Leave>", self._yashir, add="+")
+
+    def _korsat(self, _h=None):
+        if self.oyna:
+            return
+        x = self.vidjet.winfo_rootx()
+        y = self.vidjet.winfo_rooty() + self.vidjet.winfo_height() + 4
+        self.oyna = tk.Toplevel(self.vidjet)
+        self.oyna.wm_overrideredirect(True)
+        self.oyna.wm_geometry(f"+{x}+{y}")
+        tk.Label(self.oyna, text=self.matn, bg="#333333", fg="#ffffff", padx=8, pady=3).pack()
+
+    def _yashir(self, _h=None):
+        if self.oyna:
+            self.oyna.destroy()
+            self.oyna = None
 
 
 def _hajm(bayt):
@@ -60,10 +94,15 @@ class Ilova:
         sozlamalar = self.b.kutubxona.sozlamalar
         self.til = tk.StringVar(value=sozlamalar.get("til", "uz"))
         self.mavzu = sozlamalar.get("mavzu", "light")
+        self.oqish_rangi = tk.StringVar(value=sozlamalar.get("oqish_rangi", "sariq"))
+        if self.oqish_rangi.get() not in OQISH_RANGLARI:
+            self.oqish_rangi.set("sariq")
         self.filtr = tk.StringVar(value="hammasi")
         self.holat = tk.StringVar(value="Tayyor")
 
         self._uslub()
+        self.oqish_shrift = tkfont.Font(root=self.root, family=self.shrift[0],
+                                        size=min(max(int(sozlamalar.get("shrift_olchami", 13)), SHRIFT_MIN), SHRIFT_MAX))
         self._qur()
         self._royxatni_yangila()
         self.til.trace_add("write", lambda *_: self._til_ozgardi())
@@ -169,24 +208,83 @@ class Ilova:
             self.mavzu_tugma.configure(image=rasm)
 
     def _matnni_boya(self, maydon):
-        r = MATN_RANGLARI[self.mavzu]
-        maydon.configure(background=r["bg"], foreground=r["fg"], insertbackground=r["kursor"],
-                         selectbackground=r["tanlov"], highlightthickness=0)
+        _, fon, rang, tanlov = OQISH_RANGLARI[self.oqish_rangi.get()]
+        olcham = self.oqish_shrift.cget("size")
+        maydon.configure(background=fon, foreground=rang, insertbackground=rang, selectbackground=tanlov,
+                         selectforeground=rang, highlightthickness=0,
+                         padx=max(18, olcham * 2), spacing2=max(3, olcham // 3), spacing3=max(8, olcham))
 
     def _matn_maydoni(self, ota):
         ramka = ttk.Frame(ota, style="Card.TFrame", padding=2)
-        matn = tk.Text(ramka, wrap="word", font=self.shrift, padx=18, pady=14, borderwidth=0,
-                       relief="flat", state="disabled", spacing1=2, spacing2=4, spacing3=10)
+        # width/height=1: maydon oynani kengaytirib yubormasin, faqat bor joyni egallasin
+        matn = tk.Text(ramka, wrap="word", font=self.oqish_shrift, width=1, height=1, pady=16, borderwidth=0,
+                       relief="flat", state="disabled", spacing1=2)
         self._matnni_boya(matn)
         self._matn_maydonlari.append(matn)
         aylantirgich = ttk.Scrollbar(ramka, command=matn.yview)
         matn.configure(yscrollcommand=aylantirgich.set)
         aylantirgich.pack(side="right", fill="y")
         matn.pack(side="left", fill="both", expand=True)
+        # Ctrl + sichqoncha g'ildiragi bilan kattalashtirish (Windows / Linux)
+        matn.bind("<Control-MouseWheel>", lambda h: (self._shrift_olchami(+1 if h.delta > 0 else -1), "break")[1])
+        matn.bind("<Control-Button-4>", lambda h: (self._shrift_olchami(+1), "break")[1])
+        matn.bind("<Control-Button-5>", lambda h: (self._shrift_olchami(-1), "break")[1])
         return ramka, matn
+
+    # ---------- O'qish qulayligi: rang va o'lcham ----------
+    def _rang_namunasi(self, kalit):
+        """Rang tanlash tugmasi uchun kichik doiracha rasm."""
+        nom = f"namuna_{kalit}"
+        if nom not in self._rasmlar:
+            _, fon, rang, _ = OQISH_RANGLARI[kalit]
+            r = tk.PhotoImage(master=self.root, width=18, height=18)
+            for y in range(18):
+                for x in range(18):
+                    d = (x - 8.5) ** 2 + (y - 8.5) ** 2
+                    if d <= 72:
+                        r.put("#8a8a8a" if d > 52 else fon, (x, y))
+            r.put(rang, to=(6, 9, 12, 10))          # matn chizig'i
+            self._rasmlar[nom] = r
+        return self._rasmlar[nom]
+
+    def _oqish_boshqaruvi(self, ota):
+        """A− / A+ va rang tanlovi: [A−] 13 [A+]  (●)(●)(●)(●)"""
+        ramka = ttk.Frame(ota)
+        ttk.Button(ramka, text="A−", width=3, style="Toolbutton",
+                   command=lambda: self._shrift_olchami(-1)).pack(side="left")
+        ttk.Label(ramka, textvariable=self._olcham_matni, width=3, anchor="center",
+                  style="Xira.TLabel").pack(side="left")
+        ttk.Button(ramka, text="A+", width=3, style="Toolbutton",
+                   command=lambda: self._shrift_olchami(+1)).pack(side="left", padx=(0, 10))
+        for kalit, (nomi, *_rest) in OQISH_RANGLARI.items():
+            tugma = ttk.Radiobutton(ramka, image=self._rang_namunasi(kalit), value=kalit, variable=self.oqish_rangi,
+                                    style="Toggle.TButton", command=self._oqish_rangi_ozgardi)
+            tugma.pack(side="left", padx=1)
+            _Maslahat(tugma, f"{nomi} sahifa")
+        return ramka
+
+    def _shrift_olchami(self, qadam):
+        if qadam == 0:
+            yangi = 13
+        else:
+            yangi = min(max(self.oqish_shrift.cget("size") + qadam, SHRIFT_MIN), SHRIFT_MAX)
+        self.oqish_shrift.configure(size=yangi)
+        self._olcham_matni.set(str(yangi))
+        for maydon in self._matn_maydonlari:
+            self._matnni_boya(maydon)
+        self.b.kutubxona.sozlama_yoz("shrift_olchami", yangi)
+
+    def _oqish_rangi_ozgardi(self):
+        for maydon in self._matn_maydonlari:
+            self._matnni_boya(maydon)
+        self.b.kutubxona.sozlama_yoz("oqish_rangi", self.oqish_rangi.get())
 
     # ================= KO'RINISH =================
     def _qur(self):
+        self._olcham_matni = tk.StringVar(value=str(self.oqish_shrift.cget("size")))
+        for tugmalar, qadam in (("<Control-plus>", 1), ("<Control-equal>", 1), ("<Control-KP_Add>", 1),
+                                ("<Control-minus>", -1), ("<Control-KP_Subtract>", -1), ("<Control-0>", 0)):
+            self.root.bind(tugmalar, lambda _h, q=qadam: self._shrift_olchami(q))
         self.root.columnconfigure(1, weight=1)
         self.root.rowconfigure(2, weight=1)
 
@@ -361,6 +459,7 @@ class Ilova:
         self.asl_korsat = tk.BooleanVar(value=False)
         ttk.Checkbutton(ikkinchi, text="Asl matnni ko'rsatish", variable=self.asl_korsat,
                         style="Switch.TCheckbutton", command=self._video_matnini_korsat).pack(side="left")
+        self._oqish_boshqaruvi(ikkinchi).pack(side="right")
         self.internetsiz_belgi = ttk.Label(ikkinchi, text="✓ Internetsiz ko'rsa bo'ladi", style="Yashil.TLabel")
 
         maydon, self.video_matn = self._matn_maydoni(ramka)
@@ -382,6 +481,7 @@ class Ilova:
         self._tugma(tugmalar, "Papka", lambda: faylni_och(self.b.papka(self.joriy)), "papka",
                     uslub="Toolbutton").pack(side="right")
         self._tugma(tugmalar, "Sahifani eshitish", self._sahifa_eshit, "ovoz", urgu=True).pack(side="right", padx=6)
+        self._oqish_boshqaruvi(tugmalar).pack(side="right", padx=(0, 14))
 
         ikki = ttk.Frame(ramka)
         ikki.pack(fill="both", expand=True)
@@ -657,7 +757,7 @@ class Ilova:
         if youtube and not video_bor and not self.b.joylash_taqiqlanganmi(eid):
             self.yuklash_tugma.pack(side="left", padx=(8, 0))
         if self.b.internetsiz_fayllar(eid):
-            self.internetsiz_belgi.pack(side="right")
+            self.internetsiz_belgi.pack(side="right", padx=(0, 16))
         else:
             self.internetsiz_belgi.pack_forget()
 

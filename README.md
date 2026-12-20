@@ -74,6 +74,8 @@ Terminaldan ochish ham mumkin: `./ishga_tushirish.sh` / `ishga_tushirish.bat`, y
 | Saqlangan videolar | Chapda **Internetsiz** → videoni tanlab **Ko'rish** |
 | Kompyuterdagi videoni dublyaj qilish | **Video fayl** → faylni tanlang → **Ha** |
 | PDF kitob o'qish | **PDF kitob** → faylni tanlang. Varaqlash: tugmalar yoki **PageUp / PageDown** |
+| Matnni kattalashtirish | **A− / A+** tugmalari, **Ctrl +** / **Ctrl −** (**Ctrl 0** — asl o'lcham), yoki **Ctrl + g'ildirak** |
+| Sahifa rangi | A+ yonidagi doirachalar: Sariq (qog'oz), Oq, Kulrang, Tun |
 | Boshqa tilda | Yuqorida **O'zbekcha / Ruscha** ni tanlang |
 | Tarjimani yangilash (lug'atdan keyin) | Darsni oching → **Qayta tarjima** |
 | Mavzu | Yuqori o'ng burchakdagi oy / quyosh tugmasi |
