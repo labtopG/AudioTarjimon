@@ -1,0 +1,10 @@
+yt-dlp[default]
+faster-whisper
+edge-tts>=7.4
+piper-tts
+pypdf
+requests
+av
+numpy
+num2words
+sv-ttk

@@ -1,0 +1,146 @@
+"""Matnni ovozga aylantirish: Microsoft (internet) va Piper (oflayn) dvigatellari. Faqat erkak ovozi."""
+import asyncio
+import wave
+from pathlib import Path
+
+import edge_tts
+import numpy as np
+from edge_tts.exceptions import EdgeTTSException
+from piper_tts import PiperVoice
+from piper_tts.download_voices import download_voice
+
+from atamalar import talaffuz
+from dublyaj_xizmati import SR, chastotani_ozgartir, chegaralarni_guruhlarga, ovozni_ochish
+from umumiy import MODELLAR_PAPKASI
+
+
+class OvozXatosi(Exception):
+    """Ovoz dvigateli ishlamadi, keyingisiga o'tish kerak."""
+
+
+def _gap_qil(matn):
+    """Har bir bo'lak gap sifatida tugashi uchun oxiriga nuqta qo'yadi."""
+    matn = matn.strip()
+    return matn if matn.endswith((".", "!", "?")) else matn + "."
+
+
+class EdgeOvoz:
+    """Microsoft Edge ovozlari: internet orqali, sifati yuqori."""
+
+    def __init__(self, nom):
+        self.nom = nom
+        self.til = nom[:2]          # "uz-UZ-SardorNeural" -> "uz"
+
+    def __str__(self):
+        return f"Microsoft ({self.nom})"
+
+    async def _oqim(self, matn):
+        tts = edge_tts.Communicate(matn, self.nom, boundary="SentenceBoundary")
+        ovoz = bytearray()
+        chegaralar = []
+        async for bolak in tts.stream():
+            if bolak["type"] == "audio":
+                ovoz.extend(bolak["data"])
+            elif bolak["type"] == "SentenceBoundary":
+                chegaralar.append(bolak)
+        return bytes(ovoz), chegaralar
+
+    def yoz(self, matn, fayl_asosi):
+        """Butun matnni bitta MP3 faylga yozadi (PDF sahifasini eshitish uchun)."""
+        fayl = Path(fayl_asosi).with_suffix(".mp3")
+        try:
+            ovoz, _ = asyncio.run(self._oqim(talaffuz(matn, self.til)))
+        except (EdgeTTSException, OSError) as xato:
+            raise OvozXatosi(str(xato)) from xato
+        fayl.write_bytes(ovoz)
+        return fayl
+
+    def kliplar(self, matnlar):
+        """Har bir matn (gap) uchun alohida ovoz bo'lagi. Hammasi BITTA so'rovda yaratiladi."""
+        indekslar = [i for i, m in enumerate(matnlar) if m.strip()]
+        gaplar = [_gap_qil(talaffuz(matnlar[i], self.til)) for i in indekslar]
+        try:
+            ovoz_baytlari, chegaralar = asyncio.run(self._oqim("\n".join(gaplar)))
+        except (EdgeTTSException, OSError) as xato:
+            raise OvozXatosi(str(xato)) from xato
+        if not ovoz_baytlari:
+            raise OvozXatosi("Ovoz kelmadi")
+
+        ovoz = ovozni_ochish(ovoz_baytlari)
+        oraliqlar = chegaralarni_guruhlarga(chegaralar, gaplar)
+        natija = [np.zeros(0, np.float32) for _ in matnlar]
+        for i, oraliq in zip(indekslar, oraliqlar):
+            if oraliq:
+                natija[i] = ovoz[int(oraliq[0] * SR):int(oraliq[1] * SR)]
+        return natija
+
+
+class PiperOvoz:
+    """Piper ovozlari: kompyuterning o'zida, internetsiz ishlaydi."""
+
+    def __init__(self, nom):
+        self.nom = nom
+        self.til = nom[:2]          # "ru_RU-dmitri-medium" -> "ru"
+        self._ovoz = None
+
+    def __str__(self):
+        return f"Piper, oflayn ({self.nom})"
+
+    def _yukla(self):
+        if self._ovoz is None:
+            try:
+                MODELLAR_PAPKASI.mkdir(parents=True, exist_ok=True)
+                haqiqiy_nom = download_voice(self.nom, MODELLAR_PAPKASI)
+                self._ovoz = PiperVoice.load(MODELLAR_PAPKASI / f"{haqiqiy_nom}.onnx")
+            except OSError as xato:
+                raise OvozXatosi(f"Piper modelini yuklab bo'lmadi: {xato}") from xato
+        return self._ovoz
+
+    def _bitta(self, matn):
+        qismlar, sr = [], SR
+        for bolak in self._yukla().synthesize(talaffuz(matn, self.til)):
+            qismlar.append(bolak.audio_float_array)
+            sr = bolak.sample_rate
+        if not qismlar:
+            return np.zeros(0, np.float32)
+        return chastotani_ozgartir(np.concatenate(qismlar), sr)
+
+    def yoz(self, matn, fayl_asosi):
+        fayl = Path(fayl_asosi).with_suffix(".wav")
+        ovoz = self._bitta(matn)
+        with wave.open(str(fayl), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(SR)
+            wav.writeframes((np.clip(ovoz, -1, 1) * 32767).astype(np.int16).tobytes())
+        return fayl
+
+    def kliplar(self, matnlar):
+        return [self._bitta(m) if m.strip() else np.zeros(0, np.float32) for m in matnlar]
+
+
+class OvozXizmati:
+    OVOZLAR = {
+        "uz": [EdgeOvoz("uz-UZ-SardorNeural")],
+        "ru": [EdgeOvoz("ru-RU-DmitryNeural"), PiperOvoz("ru_RU-dmitri-medium")],
+    }
+
+    def __init__(self, xabar=print):
+        self.xabar = xabar
+
+    def _dvigatellar_bilan(self, til, ish):
+        for dvigatel in self.OVOZLAR[til]:
+            self.xabar(f"🔊 Ovoz yozilmoqda: {dvigatel}...")
+            try:
+                return ish(dvigatel)
+            except OvozXatosi:
+                self.xabar(f"⚠️ {dvigatel} ishlamadi, keyingisiga o'tamiz.")
+        raise RuntimeError("Ovoz yaratib bo'lmadi. Internetni tekshirib, keyinroq urinib ko'ring.")
+
+    def yoz(self, matn, fayl_asosi, til="uz"):
+        """Bitta ovozli fayl (.mp3 yoki .wav) yaratadi."""
+        return self._dvigatellar_bilan(til, lambda d: d.yoz(matn, fayl_asosi))
+
+    def kliplar(self, matnlar, til="uz"):
+        """Har bir gap uchun alohida ovoz bo'lagi (dublyaj uchun)."""
+        return self._dvigatellar_bilan(til, lambda d: d.kliplar(matnlar))

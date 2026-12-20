@@ -1,0 +1,11 @@
+# Foydalanuvchi ma'lumotlari: kutubxona, lug'at, jurnal (git'ga kirmaydi, yangilanishda o'zgarmaydi)
+malumotlar/
+# Python muhiti va keshlar
+.venv/
+venv/
+__pycache__/
+*.pyc
+# PyCharm sozlamalari
+.idea/
+# Eski konsol versiyasi natijalari
+natijalar/

@@ -1,0 +1,46 @@
+# O'zgarishlar tarixi
+
+## v1.0.0 — 2026-12-20
+
+Birinchi to'liq versiya. Loyiha oddiy skriptdan boshlanib, bosqichma-bosqich o'sdi:
+
+### 1. Boshlanish: konsol skripti
+- YouTube'dan ovozni yuklash (yt-dlp), nutqni matnga aylantirish (faster-whisper),
+  Google orqali tarjima, Microsoft ovozi bilan o'qish (edge-tts)
+- `AudioTarjimon` klassi: hammasi bitta joyda, qayta ishlatiladigan qilib
+- Ruscha tarjima, Microsoft ishlamasa — oflayn Piper ovozi
+
+### 2. Oynali ilova
+- Tkinter oyna, fondagi ishlar uchun oqimlar (threading + queue)
+- Kutubxona (JSON), oldingi/keyingi dars, sozlamalarni eslab qolish
+- PDF kitoblarni sahifama-sahifa tarjima qilish va eshitish
+- Windows va Linux ishga tushirgichlari
+
+### 3. Video va dublyaj
+- Ilova ichida YouTube qidiruvi
+- Dublyaj: har bir gap videoda aytilgan vaqtga qo'yiladi (PyAV, atempo bilan sig'dirish)
+- Kompyuterdagi video fayllarni tarjima va dublyaj qilish; eski kodeklarni H.264 ga o'girish
+- YouTube so'rovlari orasida tanaffus, tushunarli xato xabarlari
+
+### 4. Videoni yuklamasdan ko'rish
+- YouTube'ning rasmiy pleyerida, tarjima ovozi va subtitr bilan sinxron (`pleyer.py`)
+- Video egasi boshqa saytda ko'rsatishni taqiqlagan bo'lsa — yuklab dublyaj qilish
+- Firefox'da ochish
+
+### 5. Tarjima sifati
+- Nomlar lug'ati: Rust, Linux, C++ ... tarjima qilinmaydi, to'g'ri talaffuz qilinadi
+- gʻ / oʻ harflari to'g'ri belgida
+- Raqamlarni so'z bilan o'qish (1400 → "bir ming to'rt yuz", "1991-yilda" → "...birinchi yilda")
+- Ikki tilli videolar: tarjimasiz qolgan gaplar qayta tarjima qilinadi
+- "Qayta tarjima" tugmasi
+
+### 6. Zamonaviy ko'rinish
+- sv-ttk mavzusi: yorug' va qorong'i rejim
+- Logo va ikonkalar (emoji o'rniga)
+- **Internetsiz** bo'limi: yuklangan videolar
+- Versiya, "Haqida" oynasi, xatolar jurnali (`malumotlar/ilova.log`)
+- Bir tugma bilan yangilash (git orqali)
+
+### Tuzatilgan xatolar
+- `av` kutubxonasining yangi versiyasi bilan `metadata_errors` xatosi
+- Kutubxona paneli ba'zi kompyuterlarda yopiq holda ochilishi

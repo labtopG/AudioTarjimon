@@ -1,0 +1,172 @@
+# Audio Tarjimon
+
+<img src="rasmlar/logo_64.png" align="right" width="64">
+
+Inglizcha video darslar va PDF kitoblarni **o'zbekcha** yoki **ruscha** o'qish, eshitish va ko'rish
+uchun dastur. Windows va Linux'da ishlaydi.
+
+![Audio Tarjimon](docs/ekran_yorug.png)
+
+## Nima qila oladi
+
+- **YouTube darslar** — darsni ilovaning o'zida qidirasiz yoki havolasini qo'yasiz. Video brauzerda
+  (Firefox bo'lsa — Firefox'da) YouTube'ning rasmiy pleyerida o'ynaydi, asl ovoz o'chiriladi,
+  o'rniga **tarjima ovozi** eshitiladi va pastda **subtitr** chiqadi. Ovoz video bilan birga yuradi:
+  pauza, oldinga/orqaga o'tkazish, tezlik — hammasi mos keladi
+- **Internetsiz ko'rish** — darsni bir marta yuklab olsangiz, u tasviri va tarjima ovozi bilan
+  kompyuteringizda saqlanadi. Chapdagi **"Internetsiz"** tugmasi bunday videolarni ko'rsatadi
+- **Kompyuterdagi video** — istalgan video faylni (MP4, MKV, AVI, WMV...) tanlaysiz, dastur uni
+  tarjima va **dublyaj** qiladi: tasvir saqlanadi, nutq tarjima ovozi bilan almashtiriladi
+- **PDF kitob** — sahifama-sahifa o'qiysiz: chapda asl matn, o'ngda tarjima. Sahifani eshitish ham mumkin
+- **Kutubxona** — hamma darslar va kitoblar saqlanadi, "Oldingi / Keyingi" bilan o'tasiz
+- **Aqlli tarjima** — "Rust", "Linux", "C++" kabi nomlar tarjima qilinmaydi va to'g'ri talaffuz qilinadi,
+  raqamlar so'z bilan aytiladi (1400 → "bir ming to'rt yuz"), gʻ/oʻ harflari to'g'ri o'qiladi,
+  ikki tilli videolarda ham hamma gaplar tarjima qilinadi
+- **Yorug' va qorong'i mavzu**, **yangilanishni bir tugma bilan o'rnatish**
+
+![Qorong'i mavzu](docs/ekran_qorongi.png)
+
+---
+
+## O'rnatish
+
+### Linux (Ubuntu)
+
+```bash
+sudo apt install python3 python3-tk python3-venv git
+curl -fsSL https://deno.land/install.sh | sh      # YouTube'dan yuklash uchun
+./ishga_tushirish.sh
+```
+
+### Windows
+
+1. **Python 3.12** — python.org dan (o'rnatishda **"Add Python to PATH"** belgisini qo'ying)
+2. PowerShell'da: `winget install DenoLand.Deno` va `winget install Git.Git`
+3. **`ishga_tushirish.bat`** ni ikki marta bosing
+
+Birinchi marta dastur kerakli kutubxonalarni o'zi o'rnatadi (bir necha daqiqa, internet kerak).
+Keyingi safarlar darhol ochiladi. Birinchi darsda nutqni tanish modeli (~140 MB) ham bir marta yuklanadi.
+
+**PyCharm'dan:** terminalda `pip install -r requirements.txt`, keyin `ilova.py` ni ishga tushiring.
+
+---
+
+## Qanday foydalanish
+
+| Nima qilmoqchisiz | Qanday |
+|---|---|
+| YouTube darsini ko'rish | **Yangi YouTube dars** → qidiring yoki havola qo'ying → **Boshlash** → brauzerda katta tugmani bosing |
+| Internetsiz ko'rish uchun saqlash | Darsni oching → **Internetsiz ko'rish uchun yuklash** |
+| Saqlangan videolar | Chapda **Internetsiz** → videoni tanlab **Ko'rish** |
+| Kompyuterdagi videoni dublyaj qilish | **Video fayl** → faylni tanlang → **Ha** |
+| PDF kitob o'qish | **PDF kitob** → faylni tanlang. Varaqlash: tugmalar yoki **PageUp / PageDown** |
+| Boshqa tilda | Yuqorida **O'zbekcha / Ruscha** ni tanlang |
+| Tarjimani yangilash (lug'atdan keyin) | Darsni oching → **Qayta tarjima** |
+| Mavzu | Yuqori o'ng burchakdagi oy / quyosh tugmasi |
+| Yangi versiya | **Yangilash** tugmasi (yangi versiya bo'lsa, u ko'k rangga kiradi) |
+
+Ba'zi video egalari videosini boshqa saytlarda ko'rsatishni taqiqlagan — ilova buni o'zi biladi
+va bunday videoni yuklab, dublyaj qilib beradi.
+
+---
+
+## GitHub'ga joylash va yangilash
+
+Dastur papkasi — **git repozitoriy** (barcha o'zgarishlar tarixi bilan). GitHub'ga bir marta joylang:
+
+```bash
+# 1. GitHub CLI bilan (eng oson):
+sudo apt install gh          # Windows: winget install GitHub.cli
+gh auth login                # brauzer orqali kirasiz
+gh repo create AudioTarjimon --private --source=. --push
+
+# 2. Yoki qo'lda: github.com da bo'sh "AudioTarjimon" repozitoriy yarating, keyin:
+git remote add origin https://github.com/<login>/AudioTarjimon.git
+git push -u origin main --tags
+```
+
+Boshqa kompyuterga o'rnatish: `git clone https://github.com/<login>/AudioTarjimon.git`
+
+**Yangilash qanday ishlaydi:** yangi kodni GitHub'ga `git push` qilasiz. Ilova ochilganda buni o'zi
+tekshiradi va **Yangilash** tugmasi ko'k bo'lib "Yangi versiya: v1.1.0" deb chiqadi. Bossangiz —
+o'zgarishlar ro'yxati ko'rsatiladi, rozi bo'lsangiz yangi kod olinadi, yangi kutubxonalar o'rnatiladi
+va ilova qayta ochiladi. Kutubxonangiz va sozlamalaringiz (`malumotlar/`) o'zgarmaydi.
+
+Yangi versiya chiqarish (dasturchi uchun): `umumiy.py` da `VERSIYA` ni oshiring,
+`CHANGELOG.md` ga yozing, keyin:
+
+```bash
+git commit -am "v1.1.0: nima o'zgardi"
+git tag v1.1.0
+git push && git push --tags
+```
+
+---
+
+## Ma'lumotlar qayerda
+
+```
+malumotlar/                     ← git'ga kirmaydi, yangilanishda o'zgarmaydi
+├── kutubxona/
+│   ├── kutubxona.json          ← ro'yxat, sozlamalar (til, mavzu)
+│   ├── v_<video-ID>/           ← YouTube dars: tarjima, ovoz, (yuklangan bo'lsa) dublyaj video
+│   ├── f_<fayl-izi>/           ← kompyuterdagi video
+│   └── p_<kitob-izi>/          ← PDF kitob
+├── lugat.json                  ← nomlar lug'ati (o'zingiz to'ldirasiz)
+├── ilova.log                   ← xatolar jurnali
+└── modellar/                   ← oflayn ovoz modellari
+```
+
+---
+
+## Nomlar lug'ati
+
+`malumotlar/lugat.json` — tarjima qilinmasligi va to'g'ri aytilishi kerak bo'lgan so'zlar:
+
+```json
+"Kotlin": {"uz": "Kotlin", "ru": "Котлин"},
+"Andrej Karpathy": {"uz": "Andrey Karpati", "ru": "Андрей Карпаты"}
+```
+
+`uz` / `ru` — ovozda qanday aytilishi (ekrandagi matnda asl yozuv qoladi). So'z faqat birinchi harfi
+katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
+
+---
+
+## Dastur tuzilishi
+
+| Fayl | Vazifasi |
+|------|----------|
+| `ilova.py` | Oyna (Tkinter + sv-ttk): kutubxona, video, PDF, internetsiz sahifalar |
+| `boshqaruvchi.py` | Ilova mantig'i: xizmatlarni kutubxona bilan bog'laydi |
+| `kutubxona.py` | Ro'yxatni JSON faylda saqlash, oldingi/keyingi |
+| `video_xizmati.py` | YouTube: qidirish, yuklash (yt-dlp), nutqni matnga (Whisper) |
+| `pleyer.py` | YouTube videosini brauzerda tarjima ovozi bilan sinxron o'ynatish (127.0.0.1 server) |
+| `dublyaj_xizmati.py` | Ovozni gaplar vaqtiga moslash va video bilan birlashtirish (PyAV) |
+| `tarjima_xizmati.py` | Google Tarjimon: bo'laklash, qayta urinish, aralash tillarni aniqlash |
+| `atamalar.py` | Nomlar lug'ati, talaffuz, raqamlarni so'z bilan yozish, gʻ/oʻ imlosi |
+| `ovoz_xizmati.py` | Matnni ovozga (erkak): Microsoft (internet) va Piper (oflayn) |
+| `pdf_xizmati.py` | PDF'dan sahifama-sahifa matn olish |
+| `yangilash.py` | Yangi versiyani GitHub'dan git orqali o'rnatish |
+| `umumiy.py` | Versiya, papkalar, jurnal, yordamchi funksiyalar |
+| `rasmlar/` | Logo va ikonkalar (`dev/ikonkalar_chiz.py` chizadi) |
+
+---
+
+## Muammolar va yechimlar
+
+| Xabar | Yechim |
+|-------|--------|
+| `YouTube bu internet manzilidan yuklashga vaqtincha ruxsat bermayapti` | VPN'ni o'chiring yoki telefon internetiga ulaning, yoki 1-2 soat kuting. `pip install -U "yt-dlp[default]"` ham yordam beradi |
+| Brauzerda "Video unavailable" | Video egasi boshqa saytda ko'rsatishni taqiqlagan → **Internetsiz ko'rish uchun yuklash** |
+| `Google hozir tarjima qilishga ruxsat bermayapti` | Biroz kutib qayta urining, VPN'ni o'chirib ko'ring |
+| `Microsoft (...) ishlamadi` | Ovoz xizmati band. Ruscha uchun dastur o'zi Piper ovoziga o'tadi |
+| Yangilash: "o'zingiz qilgan o'zgarishlar bor" | Terminalda `git stash`, yangilang, keyin `git stash pop` |
+| Yangilash: "git o'rnatilmagan" / "GitHub'ga ulanmagan" | Yuqoridagi "GitHub'ga joylash" bo'limi |
+| Boshqa xato | Yuqoridagi (i) tugmasi → **Xatolar jurnalini ochish** — sababi o'sha yerda yozilgan |
+| Kutubxonalar buzildi | Dastur papkasidagi `.venv` ni o'chiring va qayta ishga tushiring |
+
+---
+
+Dasturdan **shaxsiy o'rganish** uchun foydalaning. Videolar, kitoblar va ularning tarjimalarini
+mualliflarning ruxsatisiz tarqatmang.
