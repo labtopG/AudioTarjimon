@@ -922,7 +922,7 @@ def main():
         windll.shcore.SetProcessDpiAwareness(1)
     except (ImportError, AttributeError, OSError):
         pass
-    root = tk.Tk()
+    root = tk.Tk(className="AudioTarjimon")   # Linux: panelda to'g'ri ikonka chiqishi uchun
     Ilova(root)
     root.mainloop()
 

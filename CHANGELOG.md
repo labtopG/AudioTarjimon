@@ -1,5 +1,14 @@
 # O'zgarishlar tarixi
 
+## v1.1.0 — 2026-12-20
+
+- **Bir martalik o'rnatish**: Linux — `ornatish.sh`, Windows — `ornatish.bat`
+- Ilova **Ish stoli** va **Ilovalar / Pusk menyusida** logo bilan chiqadi, ustiga bosib ochiladi
+- `boshlash.pyw`: terminalsiz ochilish, yangilanishdan keyin kutubxonalarni o'zi o'rnatish,
+  kuniga bir marta yt-dlp'ni yangilash, Deno'ni topish
+- Windows uchun `logo.ico`, Linux panelida to'g'ri ikonka (WM_CLASS)
+- Olib tashlash buyrug'i
+
 ## v1.0.0 — 2026-12-20
 
 Birinchi to'liq versiya. Loyiha oddiy skriptdan boshlanib, bosqichma-bosqich o'sdi:

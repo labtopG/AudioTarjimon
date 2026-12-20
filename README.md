@@ -28,26 +28,40 @@ uchun dastur. Windows va Linux'da ishlaydi.
 
 ---
 
-## O'rnatish
+## O'rnatish (bir marta)
+
+O'rnatgandan keyin ilova **Ish stolida** va **Ilovalar menyusida** (Windows'da — **Pusk** menyusida)
+logo bilan chiqadi — ustiga bosib ochasiz, terminal kerak emas.
 
 ### Linux (Ubuntu)
 
 ```bash
-sudo apt install python3 python3-tk python3-venv git
-curl -fsSL https://deno.land/install.sh | sh      # YouTube'dan yuklash uchun
-./ishga_tushirish.sh
+sudo apt install python3 python3-tk python3-venv git    # agar yo'q bo'lsa
+./ornatish.sh
 ```
+
+O'rnatuvchi kutubxonalarni o'rnatadi, Deno'ni (YouTube uchun) taklif qiladi va yorliqlarni yaratadi.
+Ish stolidagi ikonka birinchi marta ochilmasa: o'ng tugma → **Allow Launching**.
 
 ### Windows
 
-1. **Python 3.12** — python.org dan (o'rnatishda **"Add Python to PATH"** belgisini qo'ying)
-2. PowerShell'da: `winget install DenoLand.Deno` va `winget install Git.Git`
-3. **`ishga_tushirish.bat`** ni ikki marta bosing
+1. **Python 3.12** — python.org dan (o'rnatishda **"Add Python to PATH"** belgisini qo'ying).
+   O'rnatuvchi Python topmasa, uni o'zi `winget` orqali o'rnatishni taklif qiladi
+2. **`ornatish.bat`** ni ikki marta bosing
 
-Birinchi marta dastur kerakli kutubxonalarni o'zi o'rnatadi (bir necha daqiqa, internet kerak).
-Keyingi safarlar darhol ochiladi. Birinchi darsda nutqni tanish modeli (~140 MB) ham bir marta yuklanadi.
+### Olib tashlash
 
-**PyCharm'dan:** terminalda `pip install -r requirements.txt`, keyin `ilova.py` ni ishga tushiring.
+`./ornatish.sh --olib-tashlash` (Linux) yoki `ornatish.bat olib` (Windows) — yorliqlarni olib tashlaydi.
+Dasturni butunlay o'chirish uchun papkani o'chiring.
+
+### Qanday ochiladi
+
+Ikonka `boshlash.pyw` ni ishga tushiradi: yangilanishdan keyin yangi kutubxonalar kerak bo'lsa
+o'rnatadi, kuniga bir marta YouTube yuklovchisini yangilaydi (shu paytda kichik "kuting" oynasi
+chiqadi), keyin ilovani ochadi. Birinchi darsda nutqni tanish modeli (~140 MB) bir marta yuklanadi.
+
+Terminaldan ochish ham mumkin: `./ishga_tushirish.sh` / `ishga_tushirish.bat`, yoki PyCharm'da
+`pip install -r requirements.txt` va `ilova.py`.
 
 ---
 
@@ -149,6 +163,8 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `pdf_xizmati.py` | PDF'dan sahifama-sahifa matn olish |
 | `yangilash.py` | Yangi versiyani GitHub'dan git orqali o'rnatish |
 | `umumiy.py` | Versiya, papkalar, jurnal, yordamchi funksiyalar |
+| `boshlash.pyw` | Ikonkadan ochilganda: kutubxonalarni tekshirish, "kuting" oynasi, ilovani ochish |
+| `ornatish.sh`, `ornatish.bat` + `ornatish_windows.ps1` | Bir martalik o'rnatish va yorliqlar |
 | `rasmlar/` | Logo va ikonkalar (`dev/ikonkalar_chiz.py` chizadi) |
 
 ---

@@ -211,4 +211,10 @@ if __name__ == "__main__":
         rangli(nom)
     for o in (256, 64, 48, 32, 16):
         logo(o)
+    try:   # Windows yorlig'i uchun .ico (Pillow kerak: pip install Pillow)
+        from PIL import Image
+        Image.open(PAPKA / "logo_256.png").save(PAPKA / "logo.ico",
+                                                sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    except ImportError:
+        print("Pillow yo'q: logo.ico yaratilmadi")
     print(f"Tayyor: {len(list(PAPKA.glob('*.png')))} ta rasm -> {PAPKA}")

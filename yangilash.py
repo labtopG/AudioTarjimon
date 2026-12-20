@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 from umumiy import DASTUR_PAPKASI, VERSIYA
 
@@ -94,6 +95,10 @@ def yangila(xabar=print):
             jurnal.error("pip xatosi: %s", natija.stderr)
             raise YangilashXatosi("Kod yangilandi, lekin kutubxonalarni o'rnatib bo'lmadi:\n"
                                   + natija.stderr.strip()[-500:])
+        try:   # boshlash.pyw qayta o'rnatmasligi uchun belgini yangilaymiz
+            (Path(sys.prefix) / "tayyor").write_bytes((DASTUR_PAPKASI / "requirements.txt").read_bytes())
+        except OSError:
+            pass
     yangi = _versiya_matndan((DASTUR_PAPKASI / "umumiy.py").read_text(encoding="utf-8")) or "?"
     jurnal.info("Yangilandi: %s -> %s", VERSIYA, yangi)
     return yangi
@@ -101,4 +106,6 @@ def yangila(xabar=print):
 
 def qayta_ishga_tushir():
     """Ilovani yangi kod bilan qayta ochadi."""
-    subprocess.Popen([sys.executable, str(DASTUR_PAPKASI / "ilova.py")], cwd=DASTUR_PAPKASI)
+    boshlovchi = DASTUR_PAPKASI / "boshlash.pyw"
+    fayl = boshlovchi if boshlovchi.exists() else DASTUR_PAPKASI / "ilova.py"
+    subprocess.Popen([sys.executable, str(fayl)], cwd=DASTUR_PAPKASI)
