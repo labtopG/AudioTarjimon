@@ -1,5 +1,10 @@
 # O'zgarishlar tarixi
 
+## v1.5.1 — 2026-12-21
+
+- Eski kutubxonadan o'tishda: boshqa papka ichiga tushib qolgan dars papkalari ham topiladi
+- `kutubxona.json` da yozuvi yo'qolgan darslar papkaning o'zidan tiklanadi (video, YouTube, PDF)
+
 ## v1.5.0 — 2026-12-21
 
 - **Kutubxona doimiy joyda**: Linux — `~/.local/share/AudioTarjimon`, Windows — `%APPDATA%\AudioTarjimon`.

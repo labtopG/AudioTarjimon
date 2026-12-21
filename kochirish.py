@@ -8,12 +8,16 @@ joyda (umumiy.MALUMOTLAR) turadi, bu modul esa eski joylardagi darslarni o'sha y
     (yashirin papkalar va .venv ga kirmaydi, ko'pi bilan bir necha soniya);
   * har bir darsning papkasini "qattiq havola" (hard link) bilan ko'chiradi — diskda qo'shimcha
     joy olmaydi, eski papka joyida qoladi;
-  * bir marta olib kelingan darsni yana olib kelmaydi (siz o'chirsangiz, qaytib chiqmaydi).
+  * bir marta olib kelingan darsni yana olib kelmaydi (siz o'chirsangiz, qaytib chiqmaydi);
+  * dars papkasi boshqa papka ichiga tushib qolgan bo'lsa ham topadi, ro'yxatdan (kutubxona.json)
+    yozuvi yo'qolgan bo'lsa — papkaning o'zidan tiklaydi.
 """
 import logging
 import os
+import re
 import shutil
 import time
+from datetime import datetime
 from pathlib import Path
 
 from umumiy import DASTUR_PAPKASI, MALUMOTLAR, json_oqi
@@ -64,6 +68,51 @@ def _boglash(manba, nusxa):
         shutil.copy2(manba, nusxa)
 
 
+DARS_PAPKASI = re.compile(r"^(v_[A-Za-z0-9_-]{11}|f_[0-9a-f]{12}|p_[0-9a-f]{12})$")
+
+
+def _dars_papkalari(kutubxona_papkasi, chuqurlik=3):
+    """Kutubxona ichidagi barcha dars papkalari {id: yo'l} — ichma-ich tushib qolganlari ham."""
+    topilgan = {}
+    for joriy, papkalar, _fayllar in os.walk(kutubxona_papkasi, onerror=lambda _x: None):
+        daraja = len(Path(joriy).relative_to(kutubxona_papkasi).parts)
+        for nom in papkalar:
+            if DARS_PAPKASI.match(nom):
+                topilgan.setdefault(nom, Path(joriy) / nom)
+        if daraja >= chuqurlik:
+            papkalar[:] = []
+    return topilgan
+
+
+def _tikla(eid, papka):
+    """Ro'yxatda yozuvi yo'q dars papkasidan elementni qayta tuzadi. Yaroqsiz bo'lsa — None."""
+    sana = datetime.fromtimestamp(papka.stat().st_mtime)
+    if eid.startswith("p_"):
+        if not (papka / "kitob.pdf").is_file():
+            return None
+        try:
+            from pypdf import PdfReader
+            oquvchi = PdfReader(str(papka / "kitob.pdf"))
+            soni = len(oquvchi.pages)
+            nom = (oquvchi.metadata.title or "").strip() if oquvchi.metadata else ""
+        except Exception:                   # noqa: BLE001 — buzilgan PDF
+            return None
+        return {"id": eid, "tur": "pdf", "sarlavha": nom or f"PDF {sana:%Y-%m-%d}", "manba": "kitob.pdf",
+                "sahifalar_soni": soni, "oxirgi_sahifa": 0, "qoshilgan": sana.isoformat(timespec="seconds")}
+    if not (papka / "guruhlar.json").is_file():
+        return None
+    asl = (papka / "asl.txt").read_text(encoding="utf-8").strip().split("\n")[0] if (papka / "asl.txt").is_file() else ""
+    boshi = (asl[:50] + "…") if len(asl) > 50 else asl
+    element = {"id": eid, "tur": "video", "qoshilgan": sana.isoformat(timespec="seconds")}
+    if eid.startswith("v_"):
+        element.update(manba_turi="youtube", manba=f"https://www.youtube.com/watch?v={eid[2:]}",
+                       sarlavha=f"YouTube: {boshi}" if boshi else f"YouTube {eid[2:]}")
+    else:
+        element.update(manba_turi="fayl", manba="video", sarlavha=f"Video {sana:%Y-%m-%d %H:%M}"
+                       + (f": {boshi}" if boshi else ""))
+    return element
+
+
 def darslarni_tayyorla(kutubxona, eski_papkalar):
     """Eski kutubxonalardagi yangi darslar papkasini ko'chiradi (fonda ishlasa bo'ladi).
     Natija: [(element, manba_papka)] — kutubxonaga qo'shish uchun tayyor."""
@@ -72,17 +121,26 @@ def darslarni_tayyorla(kutubxona, eski_papkalar):
     tayyor = []
     for eski in eski_papkalar:
         malumot = json_oqi(eski / "kutubxona" / "kutubxona.json", {})
-        for element in malumot.get("elementlar", []):
+        papkalar = _dars_papkalari(eski / "kutubxona")
+        elementlar = list(malumot.get("elementlar", []))
+        royxatdagilar = {e.get("id") for e in elementlar}
+        for eid, papka in papkalar.items():          # ro'yxatda yo'q, lekin papkasi bor darslar
+            if eid not in royxatdagilar and eid not in bor and eid not in olingan:
+                tiklangan = _tikla(eid, papka)
+                if tiklangan:
+                    elementlar.append(tiklangan)
+        for element in elementlar:
             eid = element.get("id")
             if not eid or eid in bor or eid in olingan:
                 continue
-            manba = eski / "kutubxona" / eid
-            if not manba.is_dir():
+            manba = papkalar.get(eid)
+            if manba is None or not manba.is_dir():
                 continue
             yangi = kutubxona.papka / eid
             try:
                 if not yangi.exists():
-                    shutil.copytree(manba, yangi, copy_function=_boglash)
+                    shutil.copytree(manba, yangi, copy_function=_boglash,
+                                    ignore=lambda _p, nomlar: [n for n in nomlar if DARS_PAPKASI.match(n)])
             except (OSError, shutil.Error):
                 jurnal.warning("Darsni ko'chirib bo'lmadi: %s", manba, exc_info=True)
                 continue
