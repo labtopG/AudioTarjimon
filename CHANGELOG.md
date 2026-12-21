@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v1.5.0 — 2026-12-21
+
+- **Kutubxona doimiy joyda**: Linux — `~/.local/share/AudioTarjimon`, Windows — `%APPDATA%\AudioTarjimon`.
+  Ilovani boshqa papkaga ochsangiz yoki yangilasangiz ham videolaringiz yo'qolmaydi
+- **Oldingi versiyalardagi darslar avtomatik qaytadi**: ilova uy papkasidan eski kutubxonalarni
+  topib, "Hammasi" ro'yxatiga qo'shadi (qattiq havola bilan — joy olmaydi); eski sozlamalar va lug'at ham
+- O'chirilgan dars eski papkadan qayta qo'shilmaydi
+
 ## v1.4.0 — 2026-12-21
 
 - **Ilova interfeysi 3 tilda**: tarjima tili tanlansa (O'zbekcha / Русский / Türkçe), butun ilova

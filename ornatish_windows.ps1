@@ -16,6 +16,7 @@ if ($Buyruq -eq "olib") {
     foreach ($joy in @($IshStoli, $Pusk)) { Remove-Item (Join-Path $joy $Yorliq) -ErrorAction SilentlyContinue }
     Yoz "Yorliqlar olib tashlandi. Dasturni butunlay o'chirish uchun papkani o'chiring:" "Green"
     Yoz "   $Papka"
+    Yoz "   Kutubxona va sozlamalar (videolaringiz): $env:APPDATA\AudioTarjimon"
     exit 0
 }
 

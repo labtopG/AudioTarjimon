@@ -199,6 +199,9 @@ TARJIMALAR = {
         "Kod güncellendi ancak kütüphaneler kurulamadı:"),
 
     # ---------- Jarayon xabarlari ----------
+    "♻️ Oldingi versiyadan {n} ta dars kutubxonaga qo'shildi": (
+        "♻️ Из предыдущей версии в библиотеку добавлено уроков: {n}",
+        "♻️ Önceki sürümden kütüphaneye {n} ders eklendi"),
     '🔎 "{soz}" qidirilmoqda...': ("🔎 Поиск «{soz}»...", "🔎 \"{soz}\" aranıyor..."),
     "🔎 {n} ta natija topildi": ("🔎 Найдено результатов: {n}", "🔎 {n} sonuç bulundu"),
     "✅ Tayyor!": ("✅ Готово!", "✅ Hazır!"),

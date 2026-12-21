@@ -122,10 +122,16 @@ git push && git push --tags
 
 ## Ma'lumotlar qayerda
 
+Kutubxona (videolar, tarjimalar, kitoblar) va sozlamalar **dastur papkasidan tashqarida**, doimiy joyda
+saqlanadi — ilovani boshqa papkaga ochsangiz, qayta o'rnatsangiz yoki yangilasangiz ham yo'qolmaydi:
+
+- **Linux:** `~/.local/share/AudioTarjimon/`
+- **Windows:** `%APPDATA%\AudioTarjimon\`
+
 ```
-malumotlar/                     ← git'ga kirmaydi, yangilanishda o'zgarmaydi
+AudioTarjimon/
 ├── kutubxona/
-│   ├── kutubxona.json          ← ro'yxat, sozlamalar (til, mavzu)
+│   ├── kutubxona.json          ← ro'yxat, sozlamalar (til, mavzu, shrift)
 │   ├── v_<video-ID>/           ← YouTube dars: tarjima, ovoz, (yuklangan bo'lsa) dublyaj video
 │   ├── f_<fayl-izi>/           ← kompyuterdagi video
 │   └── p_<kitob-izi>/          ← PDF kitob
@@ -133,6 +139,11 @@ malumotlar/                     ← git'ga kirmaydi, yangilanishda o'zgarmaydi
 ├── ilova.log                   ← xatolar jurnali
 └── modellar/                   ← oflayn ovoz modellari
 ```
+
+**Oldingi versiyalardan o'tish:** v1.4.0 gacha kutubxona dastur papkasining `malumotlar/` ichida edi.
+Ilova ochilganda uy papkangizdan shunday eski kutubxonalarni o'zi topadi va darslarni **"Hammasi"**
+ro'yxatiga qo'shadi (pastda "Oldingi versiyadan N ta dars qo'shildi" chiqadi). Videolar qattiq havola
+bilan ko'chiriladi — diskda qo'shimcha joy olmaydi. Eski papkalarni keyin xohlasangiz o'chirishingiz mumkin.
 
 ---
 
@@ -165,6 +176,7 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `ovoz_xizmati.py` | Matnni ovozga (erkak): Microsoft (internet) va Piper (oflayn); uz — Sardor, ru — Dmitry, tr — Ahmet |
 | `pdf_xizmati.py` | PDF'dan sahifama-sahifa matn olish |
 | `yangilash.py` | Yangi versiyani GitHub'dan git orqali o'rnatish |
+| `kochirish.py` | Oldingi versiyalar kutubxonalarini topib, doimiy kutubxonaga qo'shish |
 | `umumiy.py` | Versiya, papkalar, jurnal, yordamchi funksiyalar |
 | `til.py`, `matnlar.py` | Interfeys tili: `_("...")` funksiyasi va ruscha/turkcha tarjimalar |
 | `boshlash.pyw` | Ikonkadan ochilganda: kutubxonalarni tekshirish, "kuting" oynasi, ilovani ochish |

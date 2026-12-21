@@ -6,12 +6,31 @@ import platform
 import subprocess
 from pathlib import Path
 
-VERSIYA = "1.4.0"
+VERSIYA = "1.5.0"
 NOMI = "Audio Tarjimon"
 
 DASTUR_PAPKASI = Path(__file__).resolve().parent
 RASMLAR = DASTUR_PAPKASI / "rasmlar"
-MALUMOTLAR = DASTUR_PAPKASI / "malumotlar"
+
+
+def _malumotlar_papkasi():
+    """Kutubxona va sozlamalarning doimiy joyi — dastur papkasidan tashqarida, shuning uchun
+    ilovani boshqa joyga ochsangiz yoki yangilasangiz ham ma'lumotlaringiz yo'qolmaydi.
+      Linux:   ~/.local/share/AudioTarjimon
+      Windows: %APPDATA%\\AudioTarjimon
+      macOS:   ~/Library/Application Support/AudioTarjimon"""
+    if os.environ.get("AUDIO_TARJIMON_MALUMOTLAR"):
+        return Path(os.environ["AUDIO_TARJIMON_MALUMOTLAR"])
+    if os.name == "nt":
+        asos = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif platform.system() == "Darwin":
+        asos = Path.home() / "Library" / "Application Support"
+    else:
+        asos = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return asos / "AudioTarjimon"
+
+
+MALUMOTLAR = _malumotlar_papkasi()
 KUTUBXONA_PAPKASI = MALUMOTLAR / "kutubxona"
 MODELLAR_PAPKASI = MALUMOTLAR / "modellar"
 

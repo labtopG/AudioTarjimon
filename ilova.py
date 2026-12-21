@@ -11,6 +11,7 @@ try:
 except ImportError:                    # o'rnatilmagan bo'lsa ham ilova ishlayveradi
     sv_ttk = None
 
+import kochirish
 import til as til_tizimi
 import yangilash
 from boshqaruvchi import Boshqaruvchi
@@ -111,6 +112,7 @@ class Ilova:
         self.til.trace_add("write", lambda *_: self._til_ozgardi())
         self.root.after(100, self._navbatni_tekshir)
         self.root.after(1500, self._yangilanishni_jim_tekshir)
+        self.root.after(300, self._eski_kutubxonalarni_ol)
 
         oxirgi = self.b.kutubxona.oxirgi
         if oxirgi and self.b.kutubxona.top(oxirgi):
@@ -587,6 +589,11 @@ class Ilova:
                 self._band_qil(False)
                 self.holat.set("✗ " + qiymat.split("\n")[0])
                 messagebox.showerror(_("Xatolik"), qiymat + "\n\n" + _("Batafsil: {fayl}", fayl=JURNAL_FAYLI))
+            elif tur == "kochirildi":
+                soni = kochirish.kutubxonaga_qosh(self.b.kutubxona, *qiymat)
+                if soni:
+                    self._royxatni_yangila()
+                    self.holat.set(_("♻️ Oldingi versiyadan {n} ta dars kutubxonaga qo'shildi", n=soni))
             elif tur == "yangilanish":
                 self._yangi_versiya = qiymat
                 self.yangilash_tugma.configure(text=_("Yangi versiya: v{v}", v=qiymat), style="Accent.TButton")
@@ -816,6 +823,19 @@ class Ilova:
                 (_("Ma'lumotlar papkasi"), lambda: faylni_och(MALUMOTLAR), "papka")):
             self._tugma(ichki, matn, buyruq, ikonka).pack(fill="x", pady=3)
         oyna.bind("<Escape>", lambda _h: oyna.destroy())
+
+    def _eski_kutubxonalarni_ol(self):
+        """Oldingi versiyalarda (boshqa papkalarda) qolgan darslarni topib, kutubxonaga qo'shadi."""
+        kutubxona = self.b.kutubxona
+
+        def ish():
+            try:
+                papkalar = kochirish.eski_malumotlar()
+                tayyor = kochirish.darslarni_tayyorla(kutubxona, papkalar)
+                self.navbat.put(("kochirildi", None, (tayyor, papkalar)))
+            except Exception:
+                jurnal.warning("Eski kutubxonalarni olib bo'lmadi", exc_info=True)
+        threading.Thread(target=ish, daemon=True).start()
 
     def _yangilanishni_jim_tekshir(self):
         """Ilova ochilganda orqa fonda yangi versiya bor-yo'qligini bilib qo'yadi (xato bo'lsa — jim)."""

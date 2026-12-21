@@ -17,6 +17,7 @@ if [ "$1" = "--olib-tashlash" ]; then
     update-desktop-database "$ILOVALAR" >/dev/null 2>&1
     echo "✅ Yorliqlar olib tashlandi. Dasturni butunlay o'chirish uchun papkani o'chiring:"
     echo "   $PAPKA"
+    echo "   Kutubxona va sozlamalar (videolaringiz): ${XDG_DATA_HOME:-$HOME/.local/share}/AudioTarjimon"
     exit 0
 fi
 
