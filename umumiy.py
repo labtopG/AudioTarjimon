@@ -6,7 +6,7 @@ import platform
 import subprocess
 from pathlib import Path
 
-VERSIYA = "1.2.0"
+VERSIYA = "1.3.0"
 NOMI = "Audio Tarjimon"
 
 DASTUR_PAPKASI = Path(__file__).resolve().parent
@@ -15,7 +15,7 @@ MALUMOTLAR = DASTUR_PAPKASI / "malumotlar"
 KUTUBXONA_PAPKASI = MALUMOTLAR / "kutubxona"
 MODELLAR_PAPKASI = MALUMOTLAR / "modellar"
 
-TILLAR = {"uz": "O'zbekcha", "ru": "Ruscha"}
+TILLAR = {"uz": "O'zbekcha", "ru": "Ruscha", "tr": "Turkcha"}
 WHISPER_MODELI = "base"
 JURNAL_FAYLI = MALUMOTLAR / "ilova.log"
 

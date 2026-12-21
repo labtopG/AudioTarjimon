@@ -123,6 +123,7 @@ class OvozXizmati:
     OVOZLAR = {
         "uz": [EdgeOvoz("uz-UZ-SardorNeural")],
         "ru": [EdgeOvoz("ru-RU-DmitryNeural"), PiperOvoz("ru_RU-dmitri-medium")],
+        "tr": [EdgeOvoz("tr-TR-AhmetNeural"), PiperOvoz("tr_TR-fahrettin-medium")],
     }
 
     def __init__(self, xabar=print):

@@ -1,5 +1,12 @@
 # O'zgarishlar tarixi
 
+## v1.3.0 — 2026-12-21
+
+- **Turk tili**: tarjima, subtitr, sinxron ovoz, dublyaj, PDF — hammasi turkcha ham
+- Turkcha erkak ovozi: Microsoft Ahmet, ishlamasa — oflayn Piper Fahrettin
+- Lug'atdagi 60+ atamaning turkcha talaffuzi ("C++" → "si plas plas", "Linux" → "Linuks")
+- Turkcha raqamlar so'z bilan: 1400 → "bin dört yüz", %50 → "yüzde elli"
+
 ## v1.2.0 — 2026-12-20
 
 - **Qulay o'qish**: sahifa rangi — Sariq (qog'oz, standart), Oq, Kulrang, Tun

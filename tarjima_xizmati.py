@@ -148,7 +148,7 @@ class TarjimaXizmati:
         return tarjima
 
     def tarjima(self, matn, manba, maqsad):
-        """matn: tarjima qilinadigan matn; manba: asl til ("en" yoki "auto"); maqsad: "uz"/"ru"."""
+        """matn: tarjima qilinadigan matn; manba: asl til ("en" yoki "auto"); maqsad: "uz"/"ru"/"tr"."""
         bolaklar = self._bolaklarga_bol(matn)
         natijalar = []
         for raqam, bolak in enumerate(bolaklar, start=1):

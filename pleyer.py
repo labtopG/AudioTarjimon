@@ -18,7 +18,7 @@ import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-TIL_NOMI = {"uz": "o'zbekcha", "ru": "ruscha"}
+TIL_NOMI = {"uz": "o'zbekcha", "ru": "ruscha", "tr": "turkcha"}
 
 
 class _Ishlovchi(SimpleHTTPRequestHandler):

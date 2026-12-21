@@ -97,6 +97,27 @@ STANDART_LUGAT = {
     "Cherno": {"uz": "Cherno", "ru": "Черно"},
 }
 
+# Turkcha talaffuz (turk harflari bilan qanday o'qilishi)
+_TURKCHA = {
+    "C++": "si plas plas", "C#": "si şarp", "C": "si", "Rust": "Rast", "Python": "Paytın",
+    "JavaScript": "Cava skript", "TypeScript": "Tayp skript", "Java": "Cava", "Golang": "Go leng",
+    "Kotlin": "Kotlin", "Swift": "Svift", "Ruby": "Rubi", "PHP": "pi eyç pi", "SQL": "es kyu el",
+    "HTML": "eyç ti em el", "CSS": "si es es", "Bash": "Beş", "Linux": "Linuks", "Unix": "Yuniks",
+    "Ubuntu": "Ubuntu", "Windows": "Vindovs", "macOS": "mek o es", "Android": "Android", "iPhone": "ayfon",
+    "Git": "Git", "GitHub": "Git hab", "Docker": "Doker", "Kubernetes": "Kubernetis", "PyCharm": "Pay çarm",
+    "VS Code": "vi es kod", "Visual Studio": "Vijual stüdyo", "Django": "Cengo", "Flask": "Flask",
+    "React": "Riekt", "Node.js": "Nod cey es", "Chrome": "Krom", "Firefox": "Fayırfoks", "Arduino": "Arduino",
+    "ArduPilot": "Ardu paylot", "Stack Overflow": "Stek overflov", "W3Schools": "dabılyu tri skuls",
+    "W3 Schools": "dabılyu tri skuls", "ChatGPT": "çet ci pi ti", "OpenAI": "Opın ey ay",
+    "Microsoft": "Maykrosoft", "Google": "Gugıl", "YouTube": "Yutub", "Apple": "Epıl", "Nvidia": "Envidya",
+    "Intel": "İntel", "AMD": "ey em di", "CPU": "si pi yu", "GPU": "ci pi yu", "API": "ey pi ay", "AI": "ey ay",
+    "USB": "yu es bi", "Linus Torvalds": "Linus Torvalds", "Torvalds": "Torvalds",
+    "Bjarne Stroustrup": "Byarne Straustrup", "Stroustrup": "Straustrup", "Guido van Rossum": "Gido van Rossum",
+    "Bill Gates": "Bil Geyts", "Steve Jobs": "Stiv Cobs", "Elon Musk": "İlon Mask", "Cherno": "Çerno",
+}
+for _atama, _aytilishi in _TURKCHA.items():
+    STANDART_LUGAT.setdefault(_atama, {})["tr"] = _aytilishi
+
 # O'zbekcha / ruscha qo'shimchalar: "Linuxda", "C++ni", "Linux-е" ham tanilsin
 _QOSHIMCHA = (r"(?:[-'’ʼ]?(?:larning|larni|larda|lardan|larga|lar|ning|dagi|dan|da|ga|ka|qa|ni|dir|dek|day|cha|chi|"
               r"ами|ах|ам|ом|ой|ов|ем|ым|а|у|е|ы|ю|я))?")
@@ -207,6 +228,35 @@ def tartib_uz(n):
     return soz + ("nchi" if soz[-1] in "aeiou" else "inchi")
 
 
+_BIRLAR_TR = ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
+_ONLAR_TR = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"]
+_KATTA_TR = [(10 ** 12, "trilyon"), (10 ** 9, "milyar"), (10 ** 6, "milyon"), (1000, "bin")]
+
+
+def son_tr(n):
+    """Butun sonni turkcha so'z bilan: 1400 -> "bin dört yüz" (yüz va bin oldidan "bir" aytilmaydi)."""
+    if n == 0:
+        return "sıfır"
+    qismlar = []
+    for qiymat, nom in _KATTA_TR:
+        if n >= qiymat:
+            if not (nom == "bin" and n // qiymat == 1):
+                qismlar.append(son_tr(n // qiymat))
+            qismlar.append(nom)
+            n %= qiymat
+    if n >= 100:
+        if n // 100 > 1:
+            qismlar.append(_BIRLAR_TR[n // 100])
+        qismlar.append("yüz")
+        n %= 100
+    if n >= 10:
+        qismlar.append(_ONLAR_TR[n // 10])
+        n %= 10
+    if n:
+        qismlar.append(_BIRLAR_TR[n])
+    return " ".join(qismlar)
+
+
 def _son_ru(n, tartib=False):
     try:
         from num2words import num2words
@@ -226,11 +276,26 @@ _SON = re.compile(
 
 def raqamlarni_soz(matn, til):
     """Matndagi raqamlarni so'z bilan yozadi (faqat ovoz uchun)."""
-    if til not in ("uz", "ru"):
+    if til not in ("uz", "ru", "tr"):
         return matn
+    if til == "tr":                          # turkchada foiz oldinda yoziladi: %50 -> yüzde elli
+        matn = re.sub(r"%\s?(?=\d)", "yüzde ", matn)
 
     def almashtir(m):
         butun = int(m.group("butun").replace(",", ""))
+        if til == "tr":
+            if m.group("vaqt"):
+                daqiqa = int(m.group("vaqt")[1:])
+                natija = f"{son_tr(butun)} {son_tr(daqiqa) if daqiqa else 'sıfır sıfır'}"
+            elif m.group("kasr"):
+                kasr = m.group("kasr")[1:]
+                natija = f"{son_tr(butun)} virgül " + (son_tr(int(kasr)) if not kasr.startswith("0")
+                                                       else " ".join(_BIRLAR_TR[int(r)] for r in kasr))
+            else:
+                natija = son_tr(butun)
+            if m.group("foiz"):
+                natija = "yüzde " + natija
+            return natija + (m.group("tartib") or "")
         if til == "ru":
             if m.group("vaqt"):
                 daqiqa = int(m.group("vaqt")[1:])

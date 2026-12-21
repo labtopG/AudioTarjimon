@@ -2,7 +2,7 @@
 
 <img src="rasmlar/logo_64.png" align="right" width="64">
 
-Inglizcha video darslar va PDF kitoblarni **o'zbekcha** yoki **ruscha** o'qish, eshitish va ko'rish
+Inglizcha video darslar va PDF kitoblarni **o'zbekcha**, **ruscha** yoki **turkcha** o'qish, eshitish va ko'rish
 uchun dastur. Windows va Linux'da ishlaydi.
 
 ![Audio Tarjimon](docs/ekran_yorug.png)
@@ -76,7 +76,7 @@ Terminaldan ochish ham mumkin: `./ishga_tushirish.sh` / `ishga_tushirish.bat`, y
 | PDF kitob o'qish | **PDF kitob** → faylni tanlang. Varaqlash: tugmalar yoki **PageUp / PageDown** |
 | Matnni kattalashtirish | **A− / A+** tugmalari, **Ctrl +** / **Ctrl −** (**Ctrl 0** — asl o'lcham), yoki **Ctrl + g'ildirak** |
 | Sahifa rangi | A+ yonidagi doirachalar: Sariq (qog'oz), Oq, Kulrang, Tun |
-| Boshqa tilda | Yuqorida **O'zbekcha / Ruscha** ni tanlang |
+| Boshqa tilda | Yuqorida **O'zbekcha / Ruscha / Turkcha** ni tanlang |
 | Tarjimani yangilash (lug'atdan keyin) | Darsni oching → **Qayta tarjima** |
 | Mavzu | Yuqori o'ng burchakdagi oy / quyosh tugmasi |
 | Yangi versiya | **Yangilash** tugmasi (yangi versiya bo'lsa, u ko'k rangga kiradi) |
@@ -140,11 +140,11 @@ malumotlar/                     ← git'ga kirmaydi, yangilanishda o'zgarmaydi
 `malumotlar/lugat.json` — tarjima qilinmasligi va to'g'ri aytilishi kerak bo'lgan so'zlar:
 
 ```json
-"Kotlin": {"uz": "Kotlin", "ru": "Котлин"},
-"Andrej Karpathy": {"uz": "Andrey Karpati", "ru": "Андрей Карпаты"}
+"Kotlin": {"uz": "Kotlin", "ru": "Котлин", "tr": "Kotlin"},
+"Andrej Karpathy": {"uz": "Andrey Karpati", "ru": "Андрей Карпаты", "tr": "Andrey Karpati"}
 ```
 
-`uz` / `ru` — ovozda qanday aytilishi (ekrandagi matnda asl yozuv qoladi). So'z faqat birinchi harfi
+`uz` / `ru` / `tr` — ovozda qanday aytilishi (ekrandagi matnda asl yozuv qoladi). So'z faqat birinchi harfi
 katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 
 ---
@@ -161,7 +161,7 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `dublyaj_xizmati.py` | Ovozni gaplar vaqtiga moslash va video bilan birlashtirish (PyAV) |
 | `tarjima_xizmati.py` | Google Tarjimon: bo'laklash, qayta urinish, aralash tillarni aniqlash |
 | `atamalar.py` | Nomlar lug'ati, talaffuz, raqamlarni so'z bilan yozish, gʻ/oʻ imlosi |
-| `ovoz_xizmati.py` | Matnni ovozga (erkak): Microsoft (internet) va Piper (oflayn) |
+| `ovoz_xizmati.py` | Matnni ovozga (erkak): Microsoft (internet) va Piper (oflayn); uz — Sardor, ru — Dmitry, tr — Ahmet |
 | `pdf_xizmati.py` | PDF'dan sahifama-sahifa matn olish |
 | `yangilash.py` | Yangi versiyani GitHub'dan git orqali o'rnatish |
 | `umumiy.py` | Versiya, papkalar, jurnal, yordamchi funksiyalar |
@@ -178,7 +178,7 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `YouTube bu internet manzilidan yuklashga vaqtincha ruxsat bermayapti` | VPN'ni o'chiring yoki telefon internetiga ulaning, yoki 1-2 soat kuting. `pip install -U "yt-dlp[default]"` ham yordam beradi |
 | Brauzerda "Video unavailable" | Video egasi boshqa saytda ko'rsatishni taqiqlagan → **Internetsiz ko'rish uchun yuklash** |
 | `Google hozir tarjima qilishga ruxsat bermayapti` | Biroz kutib qayta urining, VPN'ni o'chirib ko'ring |
-| `Microsoft (...) ishlamadi` | Ovoz xizmati band. Ruscha uchun dastur o'zi Piper ovoziga o'tadi |
+| `Microsoft (...) ishlamadi` | Ovoz xizmati band. Ruscha va turkcha uchun dastur o'zi Piper ovoziga o'tadi |
 | Yangilash: "o'zingiz qilgan o'zgarishlar bor" | Terminalda `git stash`, yangilang, keyin `git stash pop` |
 | Yangilash: "git o'rnatilmagan" / "GitHub'ga ulanmagan" | Yuqoridagi "GitHub'ga joylash" bo'limi |
 | Boshqa xato | Yuqoridagi (i) tugmasi → **Xatolar jurnalini ochish** — sababi o'sha yerda yozilgan |
