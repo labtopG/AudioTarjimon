@@ -6,6 +6,7 @@ import time
 import requests
 
 import atamalar
+from sodda_til import soddalashtir
 from til import _
 
 
@@ -59,7 +60,9 @@ class TarjimaXizmati:
                 natija = None
         if natija is None:
             natija = self._xavfsiz_sorov(matn, manba, maqsad)
-        return atamalar.uz_imlo(natija) if maqsad == "uz" else natija
+        if maqsad == "uz":
+            natija = atamalar.uz_imlo(natija)
+        return soddalashtir(natija, maqsad)       # kitobiy so'zlar -> oddiy so'zlar
 
     def _bolaklarga_bol(self, matn):
         """Matnni qatorlarini saqlagan holda, har biri chegaradan kichik bo'laklarga bo'ladi."""

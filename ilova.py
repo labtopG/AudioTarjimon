@@ -11,6 +11,7 @@ try:
 except ImportError:                    # o'rnatilmagan bo'lsa ham ilova ishlayveradi
     sv_ttk = None
 
+import izohlar
 import kochirish
 import til as til_tizimi
 import yangilash
@@ -70,6 +71,44 @@ class _Maslahat:
             self.oyna = None
 
 
+class _IzohOynasi:
+    """Matndagi belgilangan atama ustiga sichqoncha borganda (yoki bosilganda) uning izohini ko'rsatadi."""
+
+    def __init__(self, matn):
+        self.matn, self.oyna, self.joriy = matn, None, None
+        matn.tag_bind("atama", "<Enter>", lambda _h: matn.configure(cursor="question_arrow"))
+        matn.tag_bind("atama", "<Motion>", self._harakat)
+        matn.tag_bind("atama", "<Button-1>", self._harakat)
+        matn.tag_bind("atama", "<Leave>", self._yashir)
+
+    def _harakat(self, hodisa):
+        joy = self.matn.index(f"@{hodisa.x},{hodisa.y}")
+        teg = next((t for t in self.matn.tag_names(joy) if t.startswith("atama_")), None)
+        if teg is None or teg == self.joriy:
+            return
+        self._yashir()
+        soz, izoh = getattr(self.matn, "_izohlar", {}).get(teg, (None, None))
+        if not izoh:
+            return
+        self.joriy = teg
+        self.oyna = tk.Toplevel(self.matn)
+        self.oyna.wm_overrideredirect(True)
+        self.oyna.wm_geometry(f"+{hodisa.x_root + 14}+{hodisa.y_root + 18}")
+        ichki = tk.Frame(self.oyna, bg="#2b2b2b", padx=12, pady=8)
+        ichki.pack()
+        tk.Label(ichki, text=soz, bg="#2b2b2b", fg="#8fbfff", font=("TkDefaultFont", 11, "bold"),
+                 anchor="w").pack(fill="x")
+        tk.Label(ichki, text=izoh, bg="#2b2b2b", fg="#f2f2f2", wraplength=340, justify="left",
+                 font=("TkDefaultFont", 11), anchor="w").pack(fill="x", pady=(2, 0))
+
+    def _yashir(self, _h=None):
+        if _h is not None:
+            self.matn.configure(cursor="xterm")
+        if self.oyna:
+            self.oyna.destroy()
+        self.oyna, self.joriy = None, None
+
+
 def _hajm(bayt):
     if bayt >= 1e9:
         return f"{bayt / 1e9:.1f} GB"
@@ -102,6 +141,9 @@ class Ilova:
         if self.oqish_rangi.get() not in OQISH_RANGLARI:
             self.oqish_rangi.set("sariq")
         self.filtr = tk.StringVar(value="hammasi")
+        self.kutubxona_qidiruv = tk.StringVar()
+        self.kutubxona_qidiruv.trace_add("write", lambda *_a: self._royxatni_yangila())
+        self.izoh_korsat = tk.BooleanVar(value=sozlamalar.get("izohlar", True))
         self.holat = tk.StringVar(value=_("Tayyor"))
 
         self._uslub()
@@ -215,6 +257,8 @@ class Ilova:
     def _matnni_boya(self, maydon):
         _nom, fon, rang, tanlov = OQISH_RANGLARI[self.oqish_rangi.get()]
         olcham = self.oqish_shrift.cget("size")
+        maydon.tag_configure("atama", underline=True,
+                             foreground="#8fbfff" if self.oqish_rangi.get() == "tun" else "#1a5fb4")
         maydon.configure(background=fon, foreground=rang, insertbackground=rang, selectbackground=tanlov,
                          selectforeground=rang, highlightthickness=0,
                          padx=max(18, olcham * 2), spacing2=max(3, olcham // 3), spacing3=max(8, olcham))
@@ -224,6 +268,8 @@ class Ilova:
         # width/height=1: maydon oynani kengaytirib yubormasin, faqat bor joyni egallasin
         matn = tk.Text(ramka, wrap="word", font=self.oqish_shrift, width=1, height=1, pady=16, borderwidth=0,
                        relief="flat", state="disabled", spacing1=2)
+        matn._izohlar = {}
+        _IzohOynasi(matn)
         self._matnni_boya(matn)
         self._matn_maydonlari.append(matn)
         aylantirgich = ttk.Scrollbar(ramka, command=matn.yview)
@@ -352,6 +398,27 @@ class Ilova:
             self._ikonka(tugma, ikonka)
             tugma.grid(row=0, column=ustun, sticky="ew", padx=(0, 4) if ustun == 0 else (4, 0))
 
+        qidir = ttk.Frame(chap)
+        qidir.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(0, 8))
+        kirish = ttk.Entry(qidir, textvariable=self.kutubxona_qidiruv)
+        kirish.pack(fill="x")
+        kirish.bind("<Escape>", lambda _h: self.kutubxona_qidiruv.set(""))
+        yozuv = ttk.Label(qidir, text=" " + _("Kutubxonadan qidirish"), style="Xira.TLabel", cursor="xterm")
+        self._ikonka(yozuv, "qidirish")
+        yozuv.bind("<Button-1>", lambda _h: kirish.focus_set())
+
+        def yozuvni_yangila(*_a):
+            if self.kutubxona_qidiruv.get() or self.root.focus_get() is kirish:
+                yozuv.place_forget()
+            else:
+                yozuv.place(in_=kirish, x=8, rely=0.5, anchor="w")
+        kirish.bind("<FocusIn>", yozuvni_yangila, add="+")
+        kirish.bind("<FocusOut>", yozuvni_yangila, add="+")
+        if getattr(self, "_qidiruv_izi", None):            # qayta qurishda eski kuzatuvchini olib tashlash
+            self.kutubxona_qidiruv.trace_remove("write", self._qidiruv_izi)
+        self._qidiruv_izi = self.kutubxona_qidiruv.trace_add("write", yozuvni_yangila)
+        self.root.after(50, yozuvni_yangila)
+
         royxat_ramka = ttk.Frame(chap)
         royxat_ramka.grid(row=5, column=0, columnspan=2, sticky="nsew")
         self.royxat = ttk.Treeview(royxat_ramka, show="tree", selectmode="browse", style="Kutubxona.Treeview")
@@ -464,6 +531,7 @@ class Ilova:
         self.asl_korsat = tk.BooleanVar(value=False)
         ttk.Checkbutton(ikkinchi, text=_("Asl matnni ko'rsatish"), variable=self.asl_korsat,
                         style="Switch.TCheckbutton", command=self._video_matnini_korsat).pack(side="left")
+        self._izoh_kaliti(ikkinchi).pack(side="left", padx=(16, 0))
         self._oqish_boshqaruvi(ikkinchi).pack(side="right")
         self.internetsiz_belgi = ttk.Label(ikkinchi, text=_("✓ Internetsiz ko'rsa bo'ladi"), style="Yashil.TLabel")
 
@@ -494,8 +562,11 @@ class Ilova:
         ikki.columnconfigure(1, weight=1, uniform="pdf")
         ikki.rowconfigure(1, weight=1)
         for ustun, nom in enumerate(("asl", "tarjima")):
-            ttk.Label(ikki, text=_("Asl matn") if nom == "asl" else _("Tarjima"), style="Qalin.TLabel").grid(
-                row=0, column=ustun, sticky="w", pady=(0, 6))
+            bosh = ttk.Frame(ikki)
+            bosh.grid(row=0, column=ustun, sticky="ew", pady=(0, 6), padx=(0, 6) if ustun == 0 else (6, 0))
+            ttk.Label(bosh, text=_("Asl matn") if nom == "asl" else _("Tarjima"), style="Qalin.TLabel").pack(side="left")
+            if nom == "tarjima":
+                self._izoh_kaliti(bosh).pack(side="right")
             maydon, matn = self._matn_maydoni(ikki)
             maydon.grid(row=1, column=ustun, sticky="nsew", padx=(0, 6) if ustun == 0 else (6, 0))
             setattr(self, f"pdf_{nom}", matn)
@@ -548,6 +619,39 @@ class Ilova:
         maydon.insert("1.0", matn)
         maydon.configure(state="disabled")
         maydon.yview_moveto(0)
+        maydon._izohlar = {}
+
+    def _yoz_tarjima(self, maydon, matn):
+        """Tarjima matnini yozadi va undagi murakkab atamalarni belgilaydi."""
+        self._yoz(maydon, matn)
+        self._atamalarni_belgila(maydon)
+
+    def _atamalarni_belgila(self, maydon):
+        for teg in maydon.tag_names():
+            if teg.startswith("atama"):
+                maydon.tag_remove(teg, "1.0", "end")
+        maydon._izohlar = {}
+        if not self.izoh_korsat.get():
+            return
+        matn = maydon.get("1.0", "end-1c")
+        for i, (bosh, oxir, izoh) in enumerate(izohlar.topish(matn, self.til.get())):
+            boshi, oxiri = f"1.0+{bosh}c", f"1.0+{oxir}c"
+            maydon.tag_add("atama", boshi, oxiri)
+            maydon.tag_add(f"atama_{i}", boshi, oxiri)
+            maydon._izohlar[f"atama_{i}"] = (matn[bosh:oxir], izoh)
+
+    def _izoh_kaliti(self, ota):
+        kalit = ttk.Checkbutton(ota, text=_("Atamalar izohi"), variable=self.izoh_korsat,
+                                style="Switch.TCheckbutton", command=self._izohlar_ozgardi)
+        _Maslahat(kalit, _("Murakkab so'zlar belgilanadi — sichqonchani ustiga olib boring, "
+                           "oddiy tilda ma'nosi chiqadi."))
+        return kalit
+
+    def _izohlar_ozgardi(self):
+        self.b.kutubxona.sozlama_yoz("izohlar", self.izoh_korsat.get())
+        for maydon in (self.video_matn, self.pdf_tarjima):
+            if not (maydon is self.video_matn and self.asl_korsat.get()):
+                self._atamalarni_belgila(maydon)
 
     def _band_qil(self, holat):
         self.band = holat
@@ -605,11 +709,16 @@ class Ilova:
 
     # ================= KUTUBXONA =================
     def _royxatni_yangila(self):
+        if not hasattr(self, "royxat") or not self.royxat.winfo_exists():
+            return
         self.royxat.delete(*self.royxat.get_children())
         elementlar = self.b.kutubxona.elementlar
         if self.filtr.get() == "internetsiz":
             tayyorlar = {v["element"]["id"] for v in self.b.internetsiz_videolar()}
             elementlar = [e for e in elementlar if e["id"] in tayyorlar]
+        qidiruv = self.kutubxona_qidiruv.get().strip().casefold()
+        if qidiruv:
+            elementlar = [e for e in elementlar if qidiruv in e["sarlavha"].casefold()]
         for element in elementlar:
             if element["tur"] == "pdf":
                 rasm = "r_kitob"
@@ -626,6 +735,7 @@ class Ilova:
             self.bosh_royxat.grid_forget()
         else:
             self.bosh_royxat.configure(text=(
+                _("Mos dars topilmadi.") if qidiruv else
                 _("Internetsiz ko'rsa bo'ladigan video hali yo'q.") if self.filtr.get() == "internetsiz"
                 else _("Kutubxona bo'sh.\nYuqoridagi tugma bilan birinchi darsni qo'shing.")))
             self.bosh_royxat.grid(row=5, column=0, columnspan=2, pady=30, sticky="n")
@@ -922,13 +1032,13 @@ class Ilova:
             return
         tayyor = self.b.tayyor_tarjima(eid, til)
         if tayyor is not None:
-            self._yoz(self.video_matn, tayyor)
+            self._yoz_tarjima(self.video_matn, tayyor)
             return
         self._yoz(self.video_matn, _("Tarjima tayyorlanmoqda..."))
 
         def korsat(matn):
             if self.joriy == eid and self.til.get() == til and not self.asl_korsat.get():
-                self._yoz(self.video_matn, matn)
+                self._yoz_tarjima(self.video_matn, matn)
 
         if not self._fonda(lambda: self.b.video_tarjimasi(eid, til), korsat):
             self._yoz(self.video_matn, _("Tarjima hali tayyor emas. Joriy ish tugagach, qayta oching."))
@@ -1046,7 +1156,7 @@ class Ilova:
 
         tayyor = self.b.pdf_tayyor_tarjima(eid, raqam, til)
         if tayyor is not None:
-            self._yoz(self.pdf_tarjima, tayyor)
+            self._yoz_tarjima(self.pdf_tarjima, tayyor)
             return
         if not asl.strip():
             self._yoz(self.pdf_tarjima, "")
@@ -1055,7 +1165,7 @@ class Ilova:
 
         def korsat(matn):
             if self.joriy == eid and self.sahifa == raqam and self.til.get() == til:
-                self._yoz(self.pdf_tarjima, matn)
+                self._yoz_tarjima(self.pdf_tarjima, matn)
 
         if not self._fonda(lambda: self.b.pdf_tarjima(eid, raqam, til), korsat):
             self._yoz(self.pdf_tarjima, _("Joriy ish tugagach, sahifani qayta oching."))

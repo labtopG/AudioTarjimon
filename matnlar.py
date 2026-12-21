@@ -26,6 +26,12 @@ TARJIMALAR = {
     "Hammasi": ("Все", "Tümü"),
     "Internetsiz": ("Офлайн", "Çevrimdışı"),
     "O'chirish": ("Удалить", "Sil"),
+    "Kutubxonadan qidirish": ("Поиск в библиотеке", "Kütüphanede ara"),
+    "Mos dars topilmadi.": ("Подходящих уроков не найдено.", "Uygun ders bulunamadı."),
+    "Atamalar izohi": ("Пояснения терминов", "Terim açıklamaları"),
+    "Murakkab so'zlar belgilanadi — sichqonchani ustiga olib boring, oddiy tilda ma'nosi chiqadi.": (
+        "Сложные слова подчёркнуты — наведите на них мышь, и появится объяснение простыми словами.",
+        "Zor kelimeler işaretlenir — fareyle üzerine gelin, basit dilde anlamı görünür."),
     "Internetsiz ko'rsa bo'ladigan video hali yo'q.": (
         "Пока нет видео для просмотра без интернета.",
         "Henüz internetsiz izlenebilecek video yok."),

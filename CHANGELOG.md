@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v1.6.0 — 2026-12-21
+
+- **Sodda til**: tarjimadagi kitobiy so'zlar oddiysiga almashtiriladi ("ushbu" → "bu",
+  "biroq" → "lekin", "amalga oshiriladi" → "qilinadi"); rus va turk tillarida ham
+- **Atamalar izohi**: matndagi murakkab so'zlar (kompilyator, yadro, BIOS, IRQ ... 45 ta) belgilanadi,
+  sichqoncha ustiga borganda oddiy tilda ma'nosi chiqadi; 3 tilda; "Atamalar izohi" kaliti bilan o'chiriladi
+- **Kutubxonada qidiruv**: nomini yozgan sari ro'yxat filtrlanadi (Esc — tozalash)
+
 ## v1.5.1 — 2026-12-21
 
 - Eski kutubxonadan o'tishda: boshqa papka ichiga tushib qolgan dars papkalari ham topiladi

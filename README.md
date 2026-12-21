@@ -22,6 +22,8 @@ uchun dastur. Windows va Linux'da ishlaydi.
 - **Aqlli tarjima** — "Rust", "Linux", "C++" kabi nomlar tarjima qilinmaydi va to'g'ri talaffuz qilinadi,
   raqamlar so'z bilan aytiladi (1400 → "bir ming to'rt yuz"), gʻ/oʻ harflari to'g'ri o'qiladi,
   ikki tilli videolarda ham hamma gaplar tarjima qilinadi
+- **Hamma uchun tushunarli** — tarjimadagi kitobiy so'zlar soddalashtiriladi, murakkab atamalar
+  belgilanadi va sichqoncha ustiga borganda oddiy tilda tushuntiriladi
 - **Ilova 3 tilda** — interfeys tanlangan tarjima tiliga o'tadi
 - **Yorug' va qorong'i mavzu**, **yangilanishni bir tugma bilan o'rnatish**
 
@@ -75,6 +77,8 @@ Terminaldan ochish ham mumkin: `./ishga_tushirish.sh` / `ishga_tushirish.bat`, y
 | Saqlangan videolar | Chapda **Internetsiz** → videoni tanlab **Ko'rish** |
 | Kompyuterdagi videoni dublyaj qilish | **Video fayl** → faylni tanlang → **Ha** |
 | PDF kitob o'qish | **PDF kitob** → faylni tanlang. Varaqlash: tugmalar yoki **PageUp / PageDown** |
+| Dars topish | Chap paneldagi **qidiruv maydoniga** nomidan bir qismini yozing |
+| Murakkab so'z ma'nosi | Matnda ko'k chiziqli so'z ustiga sichqonchani olib boring (**Atamalar izohi** kaliti yoqilgan bo'lsin) |
 | Matnni kattalashtirish | **A− / A+** tugmalari, **Ctrl +** / **Ctrl −** (**Ctrl 0** — asl o'lcham), yoki **Ctrl + g'ildirak** |
 | Sahifa rangi | A+ yonidagi doirachalar: Sariq (qog'oz), Oq, Kulrang, Tun |
 | Boshqa tilda | Yuqorida **O'zbekcha / Русский / Türkçe** ni tanlang — tarjima ham, ilovaning o'zi ham shu tilga o'tadi |
@@ -172,6 +176,8 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `pleyer.py` | YouTube videosini brauzerda tarjima ovozi bilan sinxron o'ynatish (127.0.0.1 server) |
 | `dublyaj_xizmati.py` | Ovozni gaplar vaqtiga moslash va video bilan birlashtirish (PyAV) |
 | `tarjima_xizmati.py` | Google Tarjimon: bo'laklash, qayta urinish, aralash tillarni aniqlash |
+| `sodda_til.py` | Kitobiy so'zlarni oddiysiga almashtirish (uz/ru/tr) |
+| `izohlar.py` | Murakkab atamalar va ularning sodda izohlari (uz/ru/tr) |
 | `atamalar.py` | Nomlar lug'ati, talaffuz, raqamlarni so'z bilan yozish, gʻ/oʻ imlosi |
 | `ovoz_xizmati.py` | Matnni ovozga (erkak): Microsoft (internet) va Piper (oflayn); uz — Sardor, ru — Dmitry, tr — Ahmet |
 | `pdf_xizmati.py` | PDF'dan sahifama-sahifa matn olish |
