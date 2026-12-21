@@ -22,6 +22,7 @@ uchun dastur. Windows va Linux'da ishlaydi.
 - **Aqlli tarjima** — "Rust", "Linux", "C++" kabi nomlar tarjima qilinmaydi va to'g'ri talaffuz qilinadi,
   raqamlar so'z bilan aytiladi (1400 → "bir ming to'rt yuz"), gʻ/oʻ harflari to'g'ri o'qiladi,
   ikki tilli videolarda ham hamma gaplar tarjima qilinadi
+- **Ilova 3 tilda** — interfeys tanlangan tarjima tiliga o'tadi
 - **Yorug' va qorong'i mavzu**, **yangilanishni bir tugma bilan o'rnatish**
 
 ![Qorong'i mavzu](docs/ekran_qorongi.png)
@@ -76,7 +77,7 @@ Terminaldan ochish ham mumkin: `./ishga_tushirish.sh` / `ishga_tushirish.bat`, y
 | PDF kitob o'qish | **PDF kitob** → faylni tanlang. Varaqlash: tugmalar yoki **PageUp / PageDown** |
 | Matnni kattalashtirish | **A− / A+** tugmalari, **Ctrl +** / **Ctrl −** (**Ctrl 0** — asl o'lcham), yoki **Ctrl + g'ildirak** |
 | Sahifa rangi | A+ yonidagi doirachalar: Sariq (qog'oz), Oq, Kulrang, Tun |
-| Boshqa tilda | Yuqorida **O'zbekcha / Ruscha / Turkcha** ni tanlang |
+| Boshqa tilda | Yuqorida **O'zbekcha / Русский / Türkçe** ni tanlang — tarjima ham, ilovaning o'zi ham shu tilga o'tadi |
 | Tarjimani yangilash (lug'atdan keyin) | Darsni oching → **Qayta tarjima** |
 | Mavzu | Yuqori o'ng burchakdagi oy / quyosh tugmasi |
 | Yangi versiya | **Yangilash** tugmasi (yangi versiya bo'lsa, u ko'k rangga kiradi) |
@@ -165,9 +166,11 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `pdf_xizmati.py` | PDF'dan sahifama-sahifa matn olish |
 | `yangilash.py` | Yangi versiyani GitHub'dan git orqali o'rnatish |
 | `umumiy.py` | Versiya, papkalar, jurnal, yordamchi funksiyalar |
+| `til.py`, `matnlar.py` | Interfeys tili: `_("...")` funksiyasi va ruscha/turkcha tarjimalar |
 | `boshlash.pyw` | Ikonkadan ochilganda: kutubxonalarni tekshirish, "kuting" oynasi, ilovani ochish |
 | `ornatish.sh`, `ornatish.bat` + `ornatish_windows.ps1` | Bir martalik o'rnatish va yorliqlar |
 | `rasmlar/` | Logo va ikonkalar (`dev/ikonkalar_chiz.py` chizadi) |
+| `dev/matnlarni_yig.py` | Koddagi `_("...")` matnlarining tarjimasi borligini tekshiradi |
 
 ---
 
@@ -188,3 +191,13 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 
 Dasturdan **shaxsiy o'rganish** uchun foydalaning. Videolar, kitoblar va ularning tarjimalarini
 mualliflarning ruxsatisiz tarqatmang.
+
+## Interfeysga yangi matn qo'shish
+
+Oynaga yangi yozuv qo'shsangiz, uni `_()` ichiga yozing: `ttk.Label(text=_("Yangi yozuv"))`.
+Keyin `matnlar.py` ga ruscha va turkcha tarjimasini qo'shing va tekshiring:
+
+```bash
+python dev/matnlarni_yig.py      # "tarjimasi yo'q: 0" chiqishi kerak
+```
+

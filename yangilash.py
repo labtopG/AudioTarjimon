@@ -16,6 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from til import _
 from umumiy import DASTUR_PAPKASI, VERSIYA
 
 jurnal = logging.getLogger("yangilash")
@@ -36,15 +37,15 @@ def _git(*buyruq, vaqt=60):
 def holat():
     """Yangilash mumkinmi? (tayyor: bool, sabab: str)"""
     if not shutil.which("git"):
-        return False, ("Kompyuterda git o'rnatilmagan.\n"
+        return False, (_("Kompyuterda git o'rnatilmagan.") + "\n"
                        "Linux: sudo apt install git\nWindows: https://git-scm.com/download/win")
     if not (DASTUR_PAPKASI / ".git").exists():
-        return False, "Ilova papkasi git repozitoriy emas (README: \"GitHub'ga joylash\")."
+        return False, _("Ilova papkasi git repozitoriy emas (README: \"GitHub'ga joylash\").")
     try:
         _git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", vaqt=10)
     except YangilashXatosi:
-        return False, ("Ilova hali GitHub'ga ulanmagan.\n"
-                       "README'dagi \"GitHub'ga joylash\" bo'limidagi 3 ta buyruqni bajaring.")
+        return False, _("Ilova hali GitHub'ga ulanmagan.\n"
+                        "README'dagi \"GitHub'ga joylash\" bo'limidagi 3 ta buyruqni bajaring.")
     return True, ""
 
 
@@ -61,9 +62,9 @@ def tekshir():
     try:
         _git("fetch", "--quiet", "--tags", vaqt=40)
     except subprocess.TimeoutExpired as xato:
-        raise YangilashXatosi("GitHub javob bermadi. Internetni tekshiring.") from xato
+        raise YangilashXatosi(_("GitHub javob bermadi. Internetni tekshiring.")) from xato
     except YangilashXatosi as xato:
-        raise YangilashXatosi(f"GitHub bilan bog'lanib bo'lmadi:\n{xato}") from xato
+        raise YangilashXatosi(_("GitHub bilan bog'lanib bo'lmadi:") + f"\n{xato}") from xato
     soni = int(_git("rev-list", "--count", "HEAD..@{u}") or 0)
     if not soni:
         return {"bor": False, "versiya": VERSIYA, "ozgarishlar": []}
@@ -79,21 +80,21 @@ def yangila(xabar=print):
     if not tayyor:
         raise YangilashXatosi(sabab)
     if _git("status", "--porcelain", "--untracked-files=no"):
-        raise YangilashXatosi(
+        raise YangilashXatosi(_(
             "Ilova fayllarida o'zingiz qilgan o'zgarishlar bor, yangilash ularni bosib ketishi mumkin.\n"
             "Ularni saqlab qo'yish uchun terminalda:  git stash\n"
-            "(keyin qaytarish:  git stash pop)")
+            "(keyin qaytarish:  git stash pop)"))
     eski = _git("rev-parse", "HEAD")
-    xabar("⬇️ Yangi versiya yuklanmoqda...")
+    xabar(_("⬇️ Yangi versiya yuklanmoqda..."))
     _git("pull", "--ff-only", "--quiet", vaqt=120)
     ozgargan = _git("diff", "--name-only", eski, "HEAD").splitlines()
     if "requirements.txt" in ozgargan:
-        xabar("📦 Yangi kutubxonalar o'rnatilmoqda...")
+        xabar(_("📦 Yangi kutubxonalar o'rnatilmoqda..."))
         natija = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"],
                                 cwd=DASTUR_PAPKASI, capture_output=True, text=True)
         if natija.returncode != 0:
             jurnal.error("pip xatosi: %s", natija.stderr)
-            raise YangilashXatosi("Kod yangilandi, lekin kutubxonalarni o'rnatib bo'lmadi:\n"
+            raise YangilashXatosi(_("Kod yangilandi, lekin kutubxonalarni o'rnatib bo'lmadi:") + "\n"
                                   + natija.stderr.strip()[-500:])
         try:   # boshlash.pyw qayta o'rnatmasligi uchun belgini yangilaymiz
             (Path(sys.prefix) / "tayyor").write_bytes((DASTUR_PAPKASI / "requirements.txt").read_bytes())

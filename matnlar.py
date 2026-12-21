@@ -1,0 +1,302 @@
+"""Ilova interfeysi tarjimalari.
+
+Kalit — o'zbekcha matn (koddagi _("...") ichidagi matn aynan shunday bo'lishi kerak).
+Qiymat — (ruscha, turkcha). {n}, {nom} kabi joylar tarjimada ham saqlanishi shart.
+Yangi matn qo'shgach tekshirish:  python dev/matnlarni_yig.py
+"""
+
+TARJIMALAR = {
+    # ---------- Ishga tushirish ----------
+    "Tayyorlanmoqda...": ("Подготовка...", "Hazırlanıyor..."),
+    "Yangi kutubxonalar o'rnatilmoqda...": ("Устанавливаются новые библиотеки...", "Yeni kütüphaneler kuruluyor..."),
+    "YouTube yuklovchisi tekshirilmoqda...": ("Проверка загрузчика YouTube...", "YouTube indiricisi kontrol ediliyor..."),
+    "Internetni tekshirib, qayta oching.": ("Проверьте интернет и откройте снова.", "İnterneti kontrol edip tekrar açın."),
+    "Batafsil: {fayl}": ("Подробнее: {fayl}", "Ayrıntılar: {fayl}"),
+    "Ilova ochilmadi: {xato}": ("Не удалось открыть приложение: {xato}", "Uygulama açılamadı: {xato}"),
+    "Kutubxonalarni o'rnatib bo'lmadi:": ("Не удалось установить библиотеки:", "Kütüphaneler kurulamadı:"),
+
+    # ---------- Yuqori panel va chap panel ----------
+    "Tarjima tili": ("Язык перевода", "Çeviri dili"),
+    "Yangilash": ("Обновить", "Güncelle"),
+    "Yangi versiya: v{v}": ("Новая версия: v{v}", "Yeni sürüm: v{v}"),
+    "Yangi YouTube dars": ("Новый урок с YouTube", "Yeni YouTube dersi"),
+    "Video fayl": ("Видеофайл", "Video dosyası"),
+    "PDF kitob": ("PDF-книга", "PDF kitap"),
+    "Kutubxona": ("Библиотека", "Kütüphane"),
+    "Hammasi": ("Все", "Tümü"),
+    "Internetsiz": ("Офлайн", "Çevrimdışı"),
+    "O'chirish": ("Удалить", "Sil"),
+    "Internetsiz ko'rsa bo'ladigan video hali yo'q.": (
+        "Пока нет видео для просмотра без интернета.",
+        "Henüz internetsiz izlenebilecek video yok."),
+    "Kutubxona bo'sh.\nYuqoridagi tugma bilan birinchi darsni qo'shing.": (
+        "Библиотека пуста.\nДобавьте первый урок кнопкой выше.",
+        "Kütüphane boş.\nYukarıdaki düğmeyle ilk dersi ekleyin."),
+    '"{nom}" va uning barcha fayllari o\'chirilsinmi?': (
+        "Удалить «{nom}» и все его файлы?",
+        "\"{nom}\" ve tüm dosyaları silinsin mi?"),
+
+    # ---------- YouTube sahifasi ----------
+    "Inglizcha darsni toping yoki havolasini qo'ying — video tarjima ovozi va subtitr bilan brauzerda ochiladi.": (
+        "Найдите английский урок или вставьте ссылку — видео откроется в браузере с озвучкой и субтитрами.",
+        "İngilizce dersi bulun veya bağlantısını yapıştırın — video tarayıcıda çeviri sesi ve altyazıyla açılır."),
+    "Qidirish": ("Поиск", "Ara"),
+    "Nomi": ("Название", "Adı"),
+    "Kanal": ("Канал", "Kanal"),
+    "Davomi": ("Длительность", "Süre"),
+    "yoki havola": ("или ссылка", "veya bağlantı"),
+    "Qo'yish": ("Вставить", "Yapıştır"),
+    "Video + tarjima ovozi": ("Видео + озвучка", "Video + çeviri sesi"),
+    "Faqat matn": ("Только текст", "Yalnızca metin"),
+    "Boshlash": ("Начать", "Başlat"),
+    "Hech narsa topilmadi": ("Ничего не найдено", "Hiçbir şey bulunamadı"),
+    "Dars tanlanmagan": ("Урок не выбран", "Ders seçilmedi"),
+    "Qidiruv natijasidan darsni tanlang yoki havolani qo'ying.": (
+        "Выберите урок в результатах поиска или вставьте ссылку.",
+        "Arama sonuçlarından bir ders seçin veya bağlantıyı yapıştırın."),
+    "Bo'sh": ("Пусто", "Boş"),
+    "Buferda matn yo'q. Avval havolani nusxalang.": (
+        "В буфере обмена нет текста. Сначала скопируйте ссылку.",
+        "Panoda metin yok. Önce bağlantıyı kopyalayın."),
+
+    # ---------- Video sahifasi ----------
+    "Videoni ko'rish": ("Смотреть видео", "Videoyu izle"),
+    "Dublyajni ko'rish": ("Смотреть дубляж", "Dublajı izle"),
+    "Tarjimani eshitish": ("Слушать перевод", "Çeviriyi dinle"),
+    "Faqat ovoz": ("Только звук", "Yalnızca ses"),
+    "Internetsiz ko'rish uchun yuklash": ("Скачать для офлайна", "Çevrimdışı izlemek için indir"),
+    "Qayta tarjima": ("Перевести заново", "Yeniden çevir"),
+    "Papka": ("Папка", "Klasör"),
+    "Asl matnni ko'rsatish": ("Показать оригинал", "Orijinal metni göster"),
+    "✓ Internetsiz ko'rsa bo'ladi": ("✓ Доступно офлайн", "✓ İnternetsiz izlenebilir"),
+    "Tarjima tayyorlanmoqda...": ("Готовится перевод...", "Çeviri hazırlanıyor..."),
+    "Tarjima hali tayyor emas. Joriy ish tugagach, qayta oching.": (
+        "Перевод ещё не готов. Откройте снова, когда текущая задача завершится.",
+        "Çeviri henüz hazır değil. Mevcut iş bitince tekrar açın."),
+    "Video egasi boshqa joyda ko'rsatishni taqiqlagan, video yuklanib dublyaj qilinadi": (
+        "Владелец запретил показ на других сайтах — видео будет скачано и дублировано",
+        "Video sahibi başka sitelerde gösterimi yasaklamış — video indirilip dublaj yapılacak"),
+    "Bu darsning tarjimasi yangidan qilinadi (lug'atdagi nomlar himoyalanadi).\n"
+    "Eski tarjima ovozi va dublyaj o'chiriladi, kerak bo'lganda qayta yasaladi.\n\n"
+    "Lug'atga so'z qo'shish: malumotlar/lugat.json\n\nDavom etaymi?": (
+        "Урок будет переведён заново (названия из словаря сохраняются).\n"
+        "Старая озвучка и дубляж будут удалены и при необходимости созданы снова.\n\n"
+        "Добавить слово в словарь: malumotlar/lugat.json\n\nПродолжить?",
+        "Bu dersin çevirisi yeniden yapılacak (sözlükteki adlar korunur).\n"
+        "Eski çeviri sesi ve dublaj silinecek, gerektiğinde yeniden oluşturulacak.\n\n"
+        "Sözlüğe kelime eklemek: malumotlar/lugat.json\n\nDevam edilsin mi?"),
+
+    # ---------- Kompyuterdagi video ----------
+    "Video faylni tanlang": ("Выберите видеофайл", "Video dosyasını seçin"),
+    "Video va audio": ("Видео и аудио", "Video ve ses"),
+    "Hamma fayllar": ("Все файлы", "Tüm dosyalar"),
+    "Nima kerak?": ("Что нужно?", "Ne gerekiyor?"),
+    "Dublyaj ham tayyorlansinmi?\n\n"
+    "Ha — dublyaj video + tarjima matni\n"
+    "      (faqat ovozli fayl bo'lsa: tarjima ovozi)\n"
+    "Yo'q — faqat tarjima matni (tezroq)": (
+        "Подготовить и дубляж?\n\n"
+        "Да — видео с дубляжом + текст перевода\n"
+        "      (если файл только звуковой: озвучка перевода)\n"
+        "Нет — только текст перевода (быстрее)",
+        "Dublaj da hazırlansın mı?\n\n"
+        "Evet — dublajlı video + çeviri metni\n"
+        "      (yalnızca ses dosyasıysa: çeviri sesi)\n"
+        "Hayır — yalnızca çeviri metni (daha hızlı)"),
+
+    # ---------- PDF ----------
+    "PDF kitobni tanlang": ("Выберите PDF-книгу", "PDF kitabı seçin"),
+    "PDF fayllar": ("PDF-файлы", "PDF dosyaları"),
+    "Sahifani eshitish": ("Прослушать страницу", "Sayfayı dinle"),
+    "Asl matn": ("Оригинал", "Orijinal metin"),
+    "Tarjima": ("Перевод", "Çeviri"),
+    "(Bu sahifada matn topilmadi: bo'sh yoki rasm bo'lishi mumkin.)": (
+        "(На этой странице нет текста: она пустая или это изображение.)",
+        "(Bu sayfada metin bulunamadı: boş veya resim olabilir.)"),
+    "Joriy ish tugagach, sahifani qayta oching.": (
+        "Откройте страницу снова, когда текущая задача завершится.",
+        "Mevcut iş bitince sayfayı tekrar açın."),
+    "{nomi} sahifa": ("{nomi} страница", "{nomi} sayfa"),
+    "Sariq": ("Жёлтая", "Sarı"),
+    "Oq": ("Белая", "Beyaz"),
+    "Kulrang": ("Серая", "Gri"),
+    "Tun": ("Ночная", "Gece"),
+
+    # ---------- Internetsiz videolar ----------
+    "Internetsiz videolar": ("Офлайн-видео", "Çevrimdışı videolar"),
+    "Bu videolar kompyuteringizda saqlangan — tasviri ham, tarjima ovozi ham internetsiz ochiladi.": (
+        "Эти видео сохранены на компьютере — и изображение, и озвучка открываются без интернета.",
+        "Bu videolar bilgisayarınızda kayıtlı — görüntü de çeviri sesi de internetsiz açılır."),
+    "Til": ("Язык", "Dil"),
+    "Hajmi": ("Размер", "Boyut"),
+    "Ko'rish": ("Смотреть", "İzle"),
+    "Darsni ochish": ("Открыть урок", "Dersi aç"),
+    "{n} ta video, jami {hajm}": ("Видео: {n}, всего {hajm}", "{n} video, toplam {hajm}"),
+    "Hozircha yuklangan video yo'q.\n\n"
+    "Videoni internetsiz ko'rish uchun: kutubxonadan YouTube darsini oching va\n"
+    "\"Internetsiz ko'rish uchun yuklash\" tugmasini bosing. Kompyuterdagi videolar\n"
+    "(\"Video fayl\" tugmasi) dublyaj qilingach ham shu yerda chiqadi.": (
+        "Скачанных видео пока нет.\n\n"
+        "Чтобы смотреть без интернета: откройте урок с YouTube в библиотеке и\n"
+        "нажмите «Скачать для офлайна». Видео с компьютера\n"
+        "(кнопка «Видеофайл») тоже появятся здесь после дубляжа.",
+        "Henüz indirilmiş video yok.\n\n"
+        "İnternetsiz izlemek için: kütüphaneden bir YouTube dersini açın ve\n"
+        "\"Çevrimdışı izlemek için indir\" düğmesine basın. Bilgisayardaki videolar\n"
+        "(\"Video dosyası\" düğmesi) dublajdan sonra burada da görünür."),
+
+    # ---------- Umumiy ----------
+    "Tayyor": ("Готово", "Hazır"),
+    "✓ Tayyor": ("✓ Готово", "✓ Hazır"),
+    "Kuting": ("Подождите", "Bekleyin"),
+    "Hozir boshqa ish bajarilmoqda. U tugashini kuting.": (
+        "Сейчас выполняется другая задача. Дождитесь её завершения.",
+        "Şu anda başka bir iş yapılıyor. Bitmesini bekleyin."),
+    "Xatolik": ("Ошибка", "Hata"),
+
+    # ---------- Haqida va yangilash ----------
+    "{nom} haqida": ("О программе {nom}", "{nom} hakkında"),
+    "Versiya {v}": ("Версия {v}", "Sürüm {v}"),
+    "Inglizcha video darslar va PDF kitoblarni\no'zbek, rus va turk tiliga tarjima qiladi.": (
+        "Переводит английские видеоуроки и PDF-книги\nна узбекский, русский и турецкий.",
+        "İngilizce video dersleri ve PDF kitapları\nÖzbekçe, Rusça ve Türkçeye çevirir."),
+    "Yangilanishni tekshirish": ("Проверить обновления", "Güncellemeleri denetle"),
+    "Xatolar jurnalini ochish": ("Открыть журнал ошибок", "Hata günlüğünü aç"),
+    "Ma'lumotlar papkasi": ("Папка данных", "Veri klasörü"),
+    "Sizda eng yangi versiya o'rnatilgan (v{v}).": (
+        "У вас установлена последняя версия (v{v}).",
+        "En son sürüm yüklü (v{v})."),
+    "Yangi versiya bor": ("Доступна новая версия", "Yeni sürüm var"),
+    "Nimalar o'zgardi:": ("Что изменилось:", "Neler değişti:"),
+    "Hozir yangilansinmi? Kutubxonangiz va sozlamalaringiz saqlanib qoladi.": (
+        "Обновить сейчас? Ваша библиотека и настройки сохранятся.",
+        "Şimdi güncellensin mi? Kütüphaneniz ve ayarlarınız korunur."),
+    "Yangilandi": ("Обновлено", "Güncellendi"),
+    "v{v} o'rnatildi. Ilova qayta ochilsinmi?": (
+        "Установлена v{v}. Перезапустить приложение?",
+        "v{v} yüklendi. Uygulama yeniden açılsın mı?"),
+    "⬇️ Yangi versiya yuklanmoqda...": ("⬇️ Загружается новая версия...", "⬇️ Yeni sürüm indiriliyor..."),
+    "📦 Yangi kutubxonalar o'rnatilmoqda...": ("📦 Устанавливаются новые библиотеки...", "📦 Yeni kütüphaneler kuruluyor..."),
+    "Kompyuterda git o'rnatilmagan.": ("На компьютере не установлен git.", "Bilgisayarda git kurulu değil."),
+    'Ilova papkasi git repozitoriy emas (README: "GitHub\'ga joylash").': (
+        "Папка приложения не является git-репозиторием (README: «GitHub'ga joylash»).",
+        "Uygulama klasörü bir git deposu değil (README: \"GitHub'ga joylash\")."),
+    'Ilova hali GitHub\'ga ulanmagan.\nREADME\'dagi "GitHub\'ga joylash" bo\'limidagi 3 ta buyruqni bajaring.': (
+        "Приложение ещё не подключено к GitHub.\nВыполните 3 команды из раздела README «GitHub'ga joylash».",
+        "Uygulama henüz GitHub'a bağlı değil.\nREADME'deki \"GitHub'ga joylash\" bölümündeki 3 komutu çalıştırın."),
+    "GitHub javob bermadi. Internetni tekshiring.": (
+        "GitHub не отвечает. Проверьте интернет.",
+        "GitHub yanıt vermedi. İnterneti kontrol edin."),
+    "GitHub bilan bog'lanib bo'lmadi:": ("Не удалось связаться с GitHub:", "GitHub'a bağlanılamadı:"),
+    "Ilova fayllarida o'zingiz qilgan o'zgarishlar bor, yangilash ularni bosib ketishi mumkin.\n"
+    "Ularni saqlab qo'yish uchun terminalda:  git stash\n(keyin qaytarish:  git stash pop)": (
+        "В файлах приложения есть ваши изменения — обновление может их перезаписать.\n"
+        "Чтобы сохранить их, в терминале:  git stash\n(вернуть потом:  git stash pop)",
+        "Uygulama dosyalarında kendi değişiklikleriniz var, güncelleme bunların üzerine yazabilir.\n"
+        "Saklamak için terminalde:  git stash\n(sonra geri almak için:  git stash pop)"),
+    "Kod yangilandi, lekin kutubxonalarni o'rnatib bo'lmadi:": (
+        "Код обновлён, но не удалось установить библиотеки:",
+        "Kod güncellendi ancak kütüphaneler kurulamadı:"),
+
+    # ---------- Jarayon xabarlari ----------
+    '🔎 "{soz}" qidirilmoqda...': ("🔎 Поиск «{soz}»...", "🔎 \"{soz}\" aranıyor..."),
+    "🔎 {n} ta natija topildi": ("🔎 Найдено результатов: {n}", "🔎 {n} sonuç bulundu"),
+    "✅ Tayyor!": ("✅ Готово!", "✅ Hazır!"),
+    "♻️ Bu dars kutubxonada bor, tayyor matndan foydalanamiz.": (
+        "♻️ Этот урок уже в библиотеке, используем готовый текст.",
+        "♻️ Bu ders kütüphanede var, hazır metin kullanılıyor."),
+    "♻️ Bu fayl kutubxonada bor, tayyor matndan foydalanamiz.": (
+        "♻️ Этот файл уже в библиотеке, используем готовый текст.",
+        "♻️ Bu dosya kütüphanede var, hazır metin kullanılıyor."),
+    "♻️ Bu kitob kutubxonada bor.": ("♻️ Эта книга уже в библиотеке.", "♻️ Bu kitap kütüphanede var."),
+    "📁 Fayl tekshirilmoqda...": ("📁 Проверка файла...", "📁 Dosya kontrol ediliyor..."),
+    "📁 Fayl kutubxonaga nusxalanmoqda...": ("📁 Файл копируется в библиотеку...", "📁 Dosya kütüphaneye kopyalanıyor..."),
+    "📄 Kitob qo'shilmoqda...": ("📄 Добавление книги...", "📄 Kitap ekleniyor..."),
+    "✅ Kitob qo'shildi: {n} sahifa": ("✅ Книга добавлена: {n} стр.", "✅ Kitap eklendi: {n} sayfa"),
+    "🔄 Tarjima qilinmoqda...": ("🔄 Перевод...", "🔄 Çevriliyor..."),
+    "🔄 {n}-sahifa tarjima qilinmoqda...": ("🔄 Перевод страницы {n}...", "🔄 {n}. sayfa çevriliyor..."),
+    "🔄 Tarjima: {i}/{jami}-bo'lak...": ("🔄 Перевод: часть {i}/{jami}...", "🔄 Çeviri: {i}/{jami}. bölüm..."),
+    "⚠️ Google band. {n} soniya kutamiz ({i}/{jami})...": (
+        "⚠️ Google занят. Ждём {n} с ({i}/{jami})...",
+        "⚠️ Google meşgul. {n} saniye bekleniyor ({i}/{jami})..."),
+    "🎚 Ovoz videodagi nutq vaqtiga moslanmoqda...": (
+        "🎚 Озвучка подгоняется под время речи в видео...",
+        "🎚 Ses, videodaki konuşma zamanlamasına uyarlanıyor..."),
+    "🎬 Dublyaj video yig'ilmoqda...": ("🎬 Сборка видео с дубляжом...", "🎬 Dublajlı video oluşturuluyor..."),
+    "🔊 Ovoz yozilmoqda: {nom}...": ("🔊 Запись озвучки: {nom}...", "🔊 Ses kaydediliyor: {nom}..."),
+    "⚠️ {nom} ishlamadi, keyingisiga o'tamiz.": ("⚠️ {nom} не сработал, пробуем следующий.", "⚠️ {nom} çalışmadı, sonrakine geçiliyor."),
+    "Piper, oflayn ({nom})": ("Piper, офлайн ({nom})", "Piper, çevrimdışı ({nom})"),
+    "⬇️ YouTube'dan ovoz yuklanmoqda...": ("⬇️ Загрузка звука с YouTube...", "⬇️ YouTube'dan ses indiriliyor..."),
+    "⬇️ Videoning tasviri yuklanmoqda (bu biroz vaqt oladi)...": (
+        "⬇️ Загрузка изображения видео (это займёт немного времени)...",
+        "⬇️ Video görüntüsü indiriliyor (biraz zaman alır)..."),
+    "⏳ YouTube'ni ortiqcha bezovta qilmaslik uchun {n} soniya kutamiz...": (
+        "⏳ Ждём {n} с, чтобы не перегружать YouTube...",
+        "⏳ YouTube'u fazla yormamak için {n} saniye bekleniyor..."),
+    "⏳ Nutqni tanish modeli yuklanmoqda (birinchi marta ~140 MB)...": (
+        "⏳ Загрузка модели распознавания речи (в первый раз ~140 МБ)...",
+        "⏳ Konuşma tanıma modeli indiriliyor (ilk sefer ~140 MB)..."),
+    "🎧 Nutq tinglanmoqda, bu bir necha daqiqa olishi mumkin...": (
+        "🎧 Распознавание речи, это может занять несколько минут...",
+        "🎧 Konuşma dinleniyor, bu birkaç dakika sürebilir..."),
+    "🎧 Tinglanmoqda: {vaqt}": ("🎧 Распознано: {vaqt}", "🎧 Dinleniyor: {vaqt}"),
+
+    # ---------- Xatolar ----------
+    "Bu faylda nutq topilmadi (faqat musiqa yoki jimlik bo'lishi mumkin).": (
+        "В файле не найдена речь (возможно, только музыка или тишина).",
+        "Bu dosyada konuşma bulunamadı (yalnızca müzik veya sessizlik olabilir)."),
+    "Bu faylda ovoz topilmadi yoki fayl video emas.": (
+        "В файле нет звука, или это не видео.",
+        "Bu dosyada ses bulunamadı veya dosya video değil."),
+    "Bu darsning matni topilmadi. Darsni o'chirib, qayta qo'shing.": (
+        "Текст урока не найден. Удалите урок и добавьте заново.",
+        "Bu dersin metni bulunamadı. Dersi silip yeniden ekleyin."),
+    "Bu dars YouTube'dan emas.": ("Этот урок не с YouTube.", "Bu ders YouTube'dan değil."),
+    "Bu faylda tasvir yo'q, dublyaj video yaratib bo'lmaydi. Tarjima ovozini eshitishingiz mumkin.": (
+        "В файле нет изображения — видео с дубляжом создать нельзя. Можно прослушать озвучку перевода.",
+        "Bu dosyada görüntü yok, dublajlı video oluşturulamaz. Çeviri sesini dinleyebilirsiniz."),
+    "Bu sahifada o'qiladigan matn yo'q.": ("На этой странице нет текста для чтения.", "Bu sayfada okunacak metin yok."),
+    "Videoning tasvirini yuklab bo'lmadi.": ("Не удалось загрузить изображение видео.", "Video görüntüsü indirilemedi."),
+    "Ovoz yaratib bo'lmadi. Internetni tekshirib, keyinroq urinib ko'ring.": (
+        "Не удалось создать озвучку. Проверьте интернет и попробуйте позже.",
+        "Ses oluşturulamadı. İnterneti kontrol edip daha sonra tekrar deneyin."),
+    "Google hozir tarjima qilishga ruxsat bermayapti. "
+    "Birozdan keyin qayta urinib ko'ring (VPN yoqilgan bo'lsa, o'chirib ko'ring).": (
+        "Google сейчас не разрешает переводить. Попробуйте чуть позже (если включён VPN — выключите его).",
+        "Google şu anda çeviriye izin vermiyor. Biraz sonra tekrar deneyin (VPN açıksa kapatmayı deneyin)."),
+    'YouTube bu internet manzilidan yuklashga vaqtincha ruxsat bermayapti ("bot emasligingizni tasdiqlang").\n\n'
+    "Nima qilish kerak:\n"
+    "• VPN yoqilgan bo'lsa, o'chiring yoki boshqa serverga o'ting\n"
+    "• yoki telefon internetiga (hotspot) ulanib ko'ring\n"
+    "• yoki 1-2 soat kutib, qayta urining": (
+        "YouTube временно не разрешает загрузку с этого интернет-адреса («подтвердите, что вы не бот»).\n\n"
+        "Что делать:\n"
+        "• если включён VPN — выключите его или смените сервер\n"
+        "• или подключитесь к интернету телефона (точка доступа)\n"
+        "• или подождите 1–2 часа и попробуйте снова",
+        "YouTube bu internet adresinden indirmeye geçici olarak izin vermiyor (\"bot olmadığınızı doğrulayın\").\n\n"
+        "Ne yapmalı:\n"
+        "• VPN açıksa kapatın veya başka bir sunucuya geçin\n"
+        "• ya da telefonun internetine (hotspot) bağlanın\n"
+        "• ya da 1-2 saat bekleyip tekrar deneyin"),
+
+    # ---------- Pleyer sahifasi ----------
+    "▶ Tarjima ovozi bilan ko'rish": ("▶ Смотреть с озвучкой", "▶ Çeviri sesiyle izle"),
+    "Tarjima ovozi": ("Озвучка", "Çeviri sesi"),
+    "Asl inglizcha ovozni ham past eshitish": (
+        "Тихо слышать и оригинальный английский звук",
+        "Orijinal İngilizce sesi de kısık duy"),
+    "Subtitr": ("Субтитры", "Altyazı"),
+    "Bu video egasi uni boshqa saytlarda ko'rsatishni taqiqlagan. Ilovaga qayting va "
+    '"Internetsiz ko\'rish uchun yuklash" tugmasini bosing: video yuklanib, tarjima ovozi '
+    'bilan pleyerda ochiladi. Yoki "Faqat ovoz" bilan tarjimani eshiting.': (
+        "Владелец этого видео запретил показ на других сайтах. Вернитесь в приложение и нажмите "
+        "«Скачать для офлайна»: видео скачается и откроется в плеере с озвучкой. "
+        "Или прослушайте перевод кнопкой «Только звук».",
+        "Bu videonun sahibi başka sitelerde gösterimi yasaklamış. Uygulamaya dönüp "
+        "\"Çevrimdışı izlemek için indir\" düğmesine basın: video indirilip çeviri sesiyle oynatıcıda açılır. "
+        "Ya da \"Yalnızca ses\" ile çeviriyi dinleyin."),
+    "YouTube videoni ocha olmadi (xato kodi {kod}).": (
+        "YouTube не смог открыть видео (код ошибки {kod}).",
+        "YouTube videoyu açamadı (hata kodu {kod})."),
+}

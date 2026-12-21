@@ -11,8 +11,10 @@ try:
 except ImportError:                    # o'rnatilmagan bo'lsa ham ilova ishlayveradi
     sv_ttk = None
 
+import til as til_tizimi
 import yangilash
 from boshqaruvchi import Boshqaruvchi
+from til import _
 from umumiy import JURNAL_FAYLI, MALUMOTLAR, NOMI, RASMLAR, TILLAR, VERSIYA, faylni_och, jurnalni_sozla
 
 jurnal = logging.getLogger("ilova")
@@ -93,12 +95,13 @@ class Ilova:
 
         sozlamalar = self.b.kutubxona.sozlamalar
         self.til = tk.StringVar(value=sozlamalar.get("til", "uz"))
+        til_tizimi.ornat(self.til.get())      # ilova interfeysi ham shu tilda
         self.mavzu = sozlamalar.get("mavzu", "light")
         self.oqish_rangi = tk.StringVar(value=sozlamalar.get("oqish_rangi", "sariq"))
         if self.oqish_rangi.get() not in OQISH_RANGLARI:
             self.oqish_rangi.set("sariq")
         self.filtr = tk.StringVar(value="hammasi")
-        self.holat = tk.StringVar(value="Tayyor")
+        self.holat = tk.StringVar(value=_("Tayyor"))
 
         self._uslub()
         self.oqish_shrift = tkfont.Font(root=self.root, family=self.shrift[0],
@@ -208,7 +211,7 @@ class Ilova:
             self.mavzu_tugma.configure(image=rasm)
 
     def _matnni_boya(self, maydon):
-        _, fon, rang, tanlov = OQISH_RANGLARI[self.oqish_rangi.get()]
+        _nom, fon, rang, tanlov = OQISH_RANGLARI[self.oqish_rangi.get()]
         olcham = self.oqish_shrift.cget("size")
         maydon.configure(background=fon, foreground=rang, insertbackground=rang, selectbackground=tanlov,
                          selectforeground=rang, highlightthickness=0,
@@ -236,7 +239,7 @@ class Ilova:
         """Rang tanlash tugmasi uchun kichik doiracha rasm."""
         nom = f"namuna_{kalit}"
         if nom not in self._rasmlar:
-            _, fon, rang, _ = OQISH_RANGLARI[kalit]
+            _nom, fon, rang, _tanlov = OQISH_RANGLARI[kalit]
             r = tk.PhotoImage(master=self.root, width=18, height=18)
             for y in range(18):
                 for x in range(18):
@@ -260,7 +263,7 @@ class Ilova:
             tugma = ttk.Radiobutton(ramka, image=self._rang_namunasi(kalit), value=kalit, variable=self.oqish_rangi,
                                     style="Toggle.TButton", command=self._oqish_rangi_ozgardi)
             tugma.pack(side="left", padx=1)
-            _Maslahat(tugma, f"{nomi} sahifa")
+            _Maslahat(tugma, _("{nomi} sahifa", nomi=_(nomi)))
         return ramka
 
     def _shrift_olchami(self, qadam):
@@ -304,13 +307,13 @@ class Ilova:
         self._mavzu_tugmasini_yangila()
         self.mavzu_tugma.pack(side="right")
         self._ikonka(ttk.Button(yuqori, command=self._haqida, style="Toolbutton"), "malumot").pack(side="right")
-        self.yangilash_tugma = self._tugma(yuqori, "Yangilash", self._yangilashni_tekshir, "yangilash",
+        self.yangilash_tugma = self._tugma(yuqori, _("Yangilash"), self._yangilashni_tekshir, "yangilash",
                                            uslub="Toolbutton")
         self.yangilash_tugma.pack(side="right", padx=(0, 4))
 
         til_ramka = ttk.Frame(yuqori)
         til_ramka.pack(side="right", padx=(0, 18))
-        ttk.Label(til_ramka, text="Tarjima tili", style="Xira.TLabel").pack(side="left", padx=(0, 8))
+        ttk.Label(til_ramka, text=_("Tarjima tili"), style="Xira.TLabel").pack(side="left", padx=(0, 8))
         for kod, nom in TILLAR.items():
             ttk.Radiobutton(til_ramka, text=nom, value=kod, variable=self.til,
                             style="Toggle.TButton", width=10).pack(side="left", padx=2)
@@ -325,14 +328,14 @@ class Ilova:
         chap.columnconfigure(1, weight=1)
         chap.rowconfigure(5, weight=1)
 
-        self._tugma(chap, "Yangi YouTube dars", self._bosh_sahifa, "qosh", urgu=True).grid(
+        self._tugma(chap, _("Yangi YouTube dars"), self._bosh_sahifa, "qosh", urgu=True).grid(
             row=0, column=0, columnspan=2, sticky="ew", ipady=4)
-        self._tugma(chap, "Video fayl", self._fayl_tanla, "video").grid(row=1, column=0, sticky="ew", pady=(8, 0), padx=(0, 4))
-        self._tugma(chap, "PDF kitob", self._pdf_tanla, "kitob").grid(row=1, column=1, sticky="ew", pady=(8, 0), padx=(4, 0))
+        self._tugma(chap, _("Video fayl"), self._fayl_tanla, "video").grid(row=1, column=0, sticky="ew", pady=(8, 0), padx=(0, 4))
+        self._tugma(chap, _("PDF kitob"), self._pdf_tanla, "kitob").grid(row=1, column=1, sticky="ew", pady=(8, 0), padx=(4, 0))
 
         sarlavha = ttk.Frame(chap)
         sarlavha.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(20, 6))
-        ttk.Label(sarlavha, text="Kutubxona", style="Qalin.TLabel").pack(side="left")
+        ttk.Label(sarlavha, text=_("Kutubxona"), style="Qalin.TLabel").pack(side="left")
         self.soni = tk.StringVar()
         ttk.Label(sarlavha, textvariable=self.soni, style="Xira.TLabel").pack(side="left", padx=6)
 
@@ -340,8 +343,8 @@ class Ilova:
         filtr.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, 8))
         filtr.columnconfigure(0, weight=1)
         filtr.columnconfigure(1, weight=1)
-        for ustun, (qiymat, matn, ikonka) in enumerate((("hammasi", "Hammasi", "hammasi"),
-                                                        ("internetsiz", "Internetsiz", "internetsiz"))):
+        for ustun, (qiymat, matn, ikonka) in enumerate((("hammasi", _("Hammasi"), "hammasi"),
+                                                        ("internetsiz", _("Internetsiz"), "internetsiz"))):
             tugma = ttk.Radiobutton(filtr, text=matn, value=qiymat, variable=self.filtr,
                                     style="Toggle.TButton", command=self._filtr_ozgardi)
             self._ikonka(tugma, ikonka)
@@ -357,7 +360,7 @@ class Ilova:
         self.royxat.bind("<<TreeviewSelect>>", self._royxatdan_tanlandi)
         self.bosh_royxat = ttk.Label(chap, style="Xira.TLabel", justify="center", wraplength=250)
 
-        self._tugma(chap, "O'chirish", self._ochir, "ochirish", uslub="Toolbutton").grid(
+        self._tugma(chap, _("O'chirish"), self._ochir, "ochirish", uslub="Toolbutton").grid(
             row=6, column=0, sticky="w", pady=(8, 0))
 
         # --- O'ng: tanlangan element ---
@@ -400,8 +403,8 @@ class Ilova:
     def _bosh_korinish(self, ota):
         ramka = ttk.Frame(ota)
         ttk.Label(ramka, style="Xira.TLabel", text=(
-            "Inglizcha darsni toping yoki havolasini qo'ying — video tarjima ovozi va subtitr bilan "
-            "brauzerda ochiladi.")).pack(anchor="w", pady=(0, 10))
+            _("Inglizcha darsni toping yoki havolasini qo'ying — video tarjima ovozi va subtitr bilan "
+              "brauzerda ochiladi."))).pack(anchor="w", pady=(0, 10))
 
         qator = ttk.Frame(ramka)
         qator.pack(fill="x")
@@ -409,13 +412,13 @@ class Ilova:
         maydon = ttk.Entry(qator, textvariable=self.qidiruv, font=self.shrift)
         maydon.pack(side="left", fill="x", expand=True, ipady=3)
         maydon.bind("<Return>", lambda e: self._qidir())
-        self._tugma(qator, "Qidirish", self._qidir, "qidirish", urgu=True).pack(side="left", padx=(8, 0), ipady=3)
+        self._tugma(qator, _("Qidirish"), self._qidir, "qidirish", urgu=True).pack(side="left", padx=(8, 0), ipady=3)
 
         jadval = ttk.Frame(ramka)
         jadval.pack(fill="both", expand=True, pady=12)
         self.natijalar = ttk.Treeview(jadval, columns=("nom", "kanal", "davom"), show="headings",
                                       selectmode="browse", style="Natijalar.Treeview")
-        for ustun, sarlavha, eni in (("nom", "Nomi", 430), ("kanal", "Kanal", 170), ("davom", "Davomi", 80)):
+        for ustun, sarlavha, eni in (("nom", _("Nomi"), 430), ("kanal", _("Kanal"), 170), ("davom", _("Davomi"), 80)):
             self.natijalar.heading(ustun, text=sarlavha, anchor="w")
             self.natijalar.column(ustun, width=eni, stretch=(ustun == "nom"))
         aylantirgich = ttk.Scrollbar(jadval, command=self.natijalar.yview)
@@ -427,19 +430,19 @@ class Ilova:
 
         qator2 = ttk.Frame(ramka)
         qator2.pack(fill="x")
-        ttk.Label(qator2, text="yoki havola").pack(side="left", padx=(0, 8))
+        ttk.Label(qator2, text=_("yoki havola")).pack(side="left", padx=(0, 8))
         self.havola = tk.StringVar()
         ttk.Entry(qator2, textvariable=self.havola, font=self.shrift).pack(side="left", fill="x", expand=True, ipady=2)
-        self._tugma(qator2, "Qo'yish", self._qoyish, "qoyish").pack(side="left", padx=(8, 0))
+        self._tugma(qator2, _("Qo'yish"), self._qoyish, "qoyish").pack(side="left", padx=(8, 0))
 
         pastki = ttk.Frame(ramka)
         pastki.pack(fill="x", pady=(14, 0))
         self.natija_turi = tk.StringVar(value="audio")
-        for qiymat, matn, ikonka in (("audio", "Video + tarjima ovozi", "play"), ("matn", "Faqat matn", "tarjima")):
+        for qiymat, matn, ikonka in (("audio", _("Video + tarjima ovozi"), "play"), ("matn", _("Faqat matn"), "tarjima")):
             tugma = ttk.Radiobutton(pastki, text=matn, value=qiymat, variable=self.natija_turi, style="Toggle.TButton")
             self._ikonka(tugma, ikonka)
             tugma.pack(side="left", padx=(0, 6))
-        self._tugma(pastki, "Boshlash", self._video_boshlash, "play", urgu=True).pack(side="right", ipadx=18, ipady=4)
+        self._tugma(pastki, _("Boshlash"), self._video_boshlash, "play", urgu=True).pack(side="right", ipadx=18, ipady=4)
         return ramka
 
     def _video_korinish(self, ota):
@@ -448,19 +451,19 @@ class Ilova:
         tugmalar.pack(fill="x", pady=(0, 10))
         self.asosiy_tugma = self._tugma(tugmalar, "", self._asosiy_tugma_bosildi, "play", urgu=True)
         self.asosiy_tugma.pack(side="left", ipadx=6, ipady=2)
-        self.ovoz_tugma = self._tugma(tugmalar, "Faqat ovoz", self._audio_eshit, "ovoz")
-        self.yuklash_tugma = self._tugma(tugmalar, "Internetsiz ko'rish uchun yuklash", self._yuklab_dublyaj, "yuklash")
-        self._tugma(tugmalar, "Papka", lambda: faylni_och(self.b.papka(self.joriy)), "papka",
+        self.ovoz_tugma = self._tugma(tugmalar, _("Faqat ovoz"), self._audio_eshit, "ovoz")
+        self.yuklash_tugma = self._tugma(tugmalar, _("Internetsiz ko'rish uchun yuklash"), self._yuklab_dublyaj, "yuklash")
+        self._tugma(tugmalar, _("Papka"), lambda: faylni_och(self.b.papka(self.joriy)), "papka",
                     uslub="Toolbutton").pack(side="right")
-        self._tugma(tugmalar, "Qayta tarjima", self._qayta_tarjima, "tarjima", uslub="Toolbutton").pack(side="right")
+        self._tugma(tugmalar, _("Qayta tarjima"), self._qayta_tarjima, "tarjima", uslub="Toolbutton").pack(side="right")
 
         ikkinchi = ttk.Frame(ramka)
         ikkinchi.pack(fill="x", pady=(0, 10))
         self.asl_korsat = tk.BooleanVar(value=False)
-        ttk.Checkbutton(ikkinchi, text="Asl matnni ko'rsatish", variable=self.asl_korsat,
+        ttk.Checkbutton(ikkinchi, text=_("Asl matnni ko'rsatish"), variable=self.asl_korsat,
                         style="Switch.TCheckbutton", command=self._video_matnini_korsat).pack(side="left")
         self._oqish_boshqaruvi(ikkinchi).pack(side="right")
-        self.internetsiz_belgi = ttk.Label(ikkinchi, text="✓ Internetsiz ko'rsa bo'ladi", style="Yashil.TLabel")
+        self.internetsiz_belgi = ttk.Label(ikkinchi, text=_("✓ Internetsiz ko'rsa bo'ladi"), style="Yashil.TLabel")
 
         maydon, self.video_matn = self._matn_maydoni(ramka)
         maydon.pack(fill="both", expand=True)
@@ -478,9 +481,9 @@ class Ilova:
         self.sahifa_jami = tk.StringVar()
         ttk.Label(tugmalar, textvariable=self.sahifa_jami, style="Xira.TLabel").pack(side="left", padx=(0, 8))
         self._ikonka(ttk.Button(tugmalar, command=lambda: self._sahifaga_ot(self.sahifa + 1)), "ong").pack(side="left")
-        self._tugma(tugmalar, "Papka", lambda: faylni_och(self.b.papka(self.joriy)), "papka",
+        self._tugma(tugmalar, _("Papka"), lambda: faylni_och(self.b.papka(self.joriy)), "papka",
                     uslub="Toolbutton").pack(side="right")
-        self._tugma(tugmalar, "Sahifani eshitish", self._sahifa_eshit, "ovoz", urgu=True).pack(side="right", padx=6)
+        self._tugma(tugmalar, _("Sahifani eshitish"), self._sahifa_eshit, "ovoz", urgu=True).pack(side="right", padx=6)
         self._oqish_boshqaruvi(tugmalar).pack(side="right", padx=(0, 14))
 
         ikki = ttk.Frame(ramka)
@@ -489,7 +492,7 @@ class Ilova:
         ikki.columnconfigure(1, weight=1, uniform="pdf")
         ikki.rowconfigure(1, weight=1)
         for ustun, nom in enumerate(("asl", "tarjima")):
-            ttk.Label(ikki, text="Asl matn" if nom == "asl" else "Tarjima", style="Qalin.TLabel").grid(
+            ttk.Label(ikki, text=_("Asl matn") if nom == "asl" else _("Tarjima"), style="Qalin.TLabel").grid(
                 row=0, column=ustun, sticky="w", pady=(0, 6))
             maydon, matn = self._matn_maydoni(ikki)
             maydon.grid(row=1, column=ustun, sticky="nsew", padx=(0, 6) if ustun == 0 else (6, 0))
@@ -499,27 +502,27 @@ class Ilova:
     def _internetsiz_korinish(self, ota):
         ramka = ttk.Frame(ota)
         ttk.Label(ramka, style="Xira.TLabel", text=(
-            "Bu videolar kompyuteringizda saqlangan — tasviri ham, tarjima ovozi ham internetsiz ochiladi.")
+            _("Bu videolar kompyuteringizda saqlangan — tasviri ham, tarjima ovozi ham internetsiz ochiladi."))
         ).pack(anchor="w", pady=(0, 10))
         jadval = ttk.Frame(ramka)
         jadval.pack(fill="both", expand=True)
         self.offline_jadval = ttk.Treeview(jadval, columns=("nom", "til", "hajm"), show="headings",
                                            selectmode="browse", style="Natijalar.Treeview")
-        for ustun, sarlavha, eni in (("nom", "Nomi", 460), ("til", "Til", 110), ("hajm", "Hajmi", 90)):
+        for ustun, sarlavha, eni in (("nom", _("Nomi"), 460), ("til", _("Til"), 110), ("hajm", _("Hajmi"), 90)):
             self.offline_jadval.heading(ustun, text=sarlavha, anchor="w")
             self.offline_jadval.column(ustun, width=eni, stretch=(ustun == "nom"))
         self.offline_jadval.pack(fill="both", expand=True)
         self.offline_jadval.bind("<Double-1>", lambda e: self._offline_kor())
         self._offline_fayllar = {}
         self.offline_bosh = ttk.Label(ramka, style="Xira.TLabel", justify="left", text=(
-            "Hozircha yuklangan video yo'q.\n\n"
-            "Videoni internetsiz ko'rish uchun: kutubxonadan YouTube darsini oching va\n"
-            "\"Internetsiz ko'rish uchun yuklash\" tugmasini bosing. Kompyuterdagi videolar\n"
-            "(\"Video fayl\" tugmasi) dublyaj qilingach ham shu yerda chiqadi."))
+            _("Hozircha yuklangan video yo'q.\n\n"
+              "Videoni internetsiz ko'rish uchun: kutubxonadan YouTube darsini oching va\n"
+              "\"Internetsiz ko'rish uchun yuklash\" tugmasini bosing. Kompyuterdagi videolar\n"
+              "(\"Video fayl\" tugmasi) dublyaj qilingach ham shu yerda chiqadi.")))
         tugmalar = ttk.Frame(ramka)
         tugmalar.pack(fill="x", pady=(10, 0))
-        self._tugma(tugmalar, "Ko'rish", self._offline_kor, "play", urgu=True).pack(side="left", ipadx=10, ipady=2)
-        self._tugma(tugmalar, "Darsni ochish", self._offline_dars, "hammasi").pack(side="left", padx=8)
+        self._tugma(tugmalar, _("Ko'rish"), self._offline_kor, "play", urgu=True).pack(side="left", ipadx=10, ipady=2)
+        self._tugma(tugmalar, _("Darsni ochish"), self._offline_dars, "hammasi").pack(side="left", padx=8)
         self.offline_jami = tk.StringVar()
         ttk.Label(tugmalar, textvariable=self.offline_jami, style="Xira.TLabel").pack(side="right")
         return ramka
@@ -556,7 +559,7 @@ class Ilova:
     def _fonda(self, vazifa, tayyor=None):
         """Uzoq ishni alohida oqimda bajaradi; tugagach tayyor(natija) oynada chaqiriladi."""
         if self.band:
-            messagebox.showinfo("Kuting", "Hozir boshqa ish bajarilmoqda. U tugashini kuting.")
+            messagebox.showinfo(_("Kuting"), _("Hozir boshqa ish bajarilmoqda. U tugashini kuting."))
             return False
         self._band_qil(True)
 
@@ -577,15 +580,16 @@ class Ilova:
                 self.holat.set(qiymat)
             elif tur == "natija":
                 self._band_qil(False)
-                self.holat.set("✓ Tayyor")
+                self.holat.set(_("✓ Tayyor"))
                 if tayyor:
                     tayyor(qiymat)
             elif tur == "xato":
                 self._band_qil(False)
                 self.holat.set("✗ " + qiymat.split("\n")[0])
-                messagebox.showerror("Xatolik", qiymat + f"\n\nBatafsil: {JURNAL_FAYLI}")
+                messagebox.showerror(_("Xatolik"), qiymat + "\n\n" + _("Batafsil: {fayl}", fayl=JURNAL_FAYLI))
             elif tur == "yangilanish":
-                self.yangilash_tugma.configure(text=f"Yangi versiya: v{qiymat}", style="Accent.TButton")
+                self._yangi_versiya = qiymat
+                self.yangilash_tugma.configure(text=_("Yangi versiya: v{v}", v=qiymat), style="Accent.TButton")
                 self._ikonkali = [(v, n, v is self.yangilash_tugma or u) for v, n, u in self._ikonkali]
                 rasm = self._rasm(self._ikonka_nomi("yangilash", True))
                 if rasm:
@@ -615,8 +619,8 @@ class Ilova:
             self.bosh_royxat.grid_forget()
         else:
             self.bosh_royxat.configure(text=(
-                "Internetsiz ko'rsa bo'ladigan video hali yo'q." if self.filtr.get() == "internetsiz"
-                else "Kutubxona bo'sh.\nYuqoridagi tugma bilan birinchi darsni qo'shing."))
+                _("Internetsiz ko'rsa bo'ladigan video hali yo'q.") if self.filtr.get() == "internetsiz"
+                else _("Kutubxona bo'sh.\nYuqoridagi tugma bilan birinchi darsni qo'shing.")))
             self.bosh_royxat.grid(row=5, column=0, columnspan=2, pady=30, sticky="n")
         if self.joriy and self.royxat.exists(self.joriy):
             self.royxat.selection_set(self.joriy)
@@ -651,7 +655,7 @@ class Ilova:
         if not self.joriy or self.band:
             return
         element = self.b.kutubxona.top(self.joriy)
-        if messagebox.askyesno("O'chirish", f"\"{element['sarlavha']}\" va uning barcha fayllari o'chirilsinmi?"):
+        if messagebox.askyesno(_("O'chirish"), _("\"{nom}\" va uning barcha fayllari o'chirilsinmi?", nom=element['sarlavha'])):
             self.b.ochir(self.joriy)
             self.joriy = None
             self._royxatni_yangila()
@@ -664,14 +668,14 @@ class Ilova:
             self.filtr.set("hammasi")
             self._royxatni_yangila()
         self.royxat.selection_remove(*self.royxat.selection())
-        self.sarlavha.set("Yangi YouTube dars")
+        self.sarlavha.set(_("Yangi YouTube dars"))
         self._korsat(self.bosh_kor)
         self._tugmalarni_yangila()
 
     def _internetsiz_sahifa(self):
         self.joriy = None
         self.royxat.selection_remove(*self.royxat.selection())
-        self.sarlavha.set("Internetsiz videolar")
+        self.sarlavha.set(_("Internetsiz videolar"))
         self.offline_jadval.delete(*self.offline_jadval.get_children())
         self._offline_fayllar = {}
         jami = 0
@@ -691,7 +695,7 @@ class Ilova:
             self.offline_jadval.selection_set(birinchi)
         else:
             self.offline_bosh.pack(anchor="w", pady=20, before=self.offline_jadval.master)
-        self.offline_jami.set(f"{len(self._offline_fayllar)} ta video, jami {_hajm(jami)}" if bor else "")
+        self.offline_jami.set(_("{n} ta video, jami {hajm}", n=len(self._offline_fayllar), hajm=_hajm(jami)) if bor else "")
         self._korsat(self.internetsiz_kor)
         self._tugmalarni_yangila()
 
@@ -711,8 +715,38 @@ class Ilova:
 
     def _til_ozgardi(self):
         self.b.kutubxona.sozlama_yoz("til", self.til.get())
-        if self.joriy:
+        if til_tizimi.joriy() != self.til.get():
+            til_tizimi.ornat(self.til.get())
+            # Tugma o'z buyrug'i ichida o'chirilmasligi uchun — bir lahzadan keyin
+            self.root.after_idle(self._qayta_qur)
+        elif self.joriy:
             self.och(self.joriy)
+
+    def _qayta_qur(self):
+        """Interfeys tili o'zgardi: oynani yangi tilda qayta quradi, holatni saqlaydi."""
+        qidiruv, havola = self.qidiruv.get(), self.havola.get()
+        natijalar = list(self._qidiruv_natijalari.values())
+        joriy, filtr = self.joriy, self.filtr.get()
+        for vidjet in self.root.winfo_children():
+            vidjet.destroy()
+        self._ikonkali, self._matn_maydonlari = [], []
+        self.holat.set(_("Tayyor"))
+        self._qur()
+        self.qidiruv.set(qidiruv)
+        self.havola.set(havola)
+        if natijalar:
+            self._natijalarni_korsat(natijalar)
+        self._royxatni_yangila()
+        if filtr == "internetsiz":
+            self._internetsiz_sahifa()
+        elif joriy and self.b.kutubxona.top(joriy):
+            self.och(joriy)
+        else:
+            self._bosh_sahifa()
+        if self.band:
+            self._band_qil(True)
+        if getattr(self, "_yangi_versiya", None):
+            self.navbat.put(("yangilanish", None, self._yangi_versiya))
 
     def och(self, eid):
         element = self.b.kutubxona.top(eid)
@@ -739,11 +773,11 @@ class Ilova:
         youtube = self.b.youtube_mi(eid)
         video_bor = self.b.video_bormi(eid)
         if video_bor or self.b.joylash_taqiqlanganmi(eid):
-            matn, ikonka = "Dublyajni ko'rish", "video"
+            matn, ikonka = _("Dublyajni ko'rish"), "video"
         elif youtube:
-            matn, ikonka = "Videoni ko'rish", "play"
+            matn, ikonka = _("Videoni ko'rish"), "play"
         else:
-            matn, ikonka = "Tarjimani eshitish", "ovoz"
+            matn, ikonka = _("Tarjimani eshitish"), "ovoz"
         self.asosiy_tugma.configure(text=matn)
         self._ikonkali = [(v, ikonka if v is self.asosiy_tugma else n, u) for v, n, u in self._ikonkali]
         rasm = self._rasm(self._ikonka_nomi(ikonka, True))
@@ -764,7 +798,7 @@ class Ilova:
     # ================= HAQIDA VA YANGILASH =================
     def _haqida(self):
         oyna = tk.Toplevel(self.root)
-        oyna.title(f"{NOMI} haqida")
+        oyna.title(_("{nom} haqida", nom=NOMI))
         oyna.resizable(False, False)
         oyna.transient(self.root)
         ichki = ttk.Frame(oyna, padding=26)
@@ -773,13 +807,13 @@ class Ilova:
         if logo:
             ttk.Label(ichki, image=logo).pack()
         ttk.Label(ichki, text=NOMI, style="Sarlavha.TLabel").pack(pady=(10, 0))
-        ttk.Label(ichki, text=f"Versiya {VERSIYA}", style="Xira.TLabel").pack()
+        ttk.Label(ichki, text=_("Versiya {v}", v=VERSIYA), style="Xira.TLabel").pack()
         ttk.Label(ichki, justify="center", text=(
-            "\nInglizcha video darslar va PDF kitoblarni\no'zbek va rus tiliga tarjima qiladi.\n")).pack()
+            "\n" + _("Inglizcha video darslar va PDF kitoblarni\no'zbek, rus va turk tiliga tarjima qiladi.") + "\n")).pack()
         for matn, buyruq, ikonka in (
-                ("Yangilanishni tekshirish", lambda: (oyna.destroy(), self._yangilashni_tekshir()), "yangilash"),
-                ("Xatolar jurnalini ochish", lambda: faylni_och(JURNAL_FAYLI) if JURNAL_FAYLI.exists() else None, "malumot"),
-                ("Ma'lumotlar papkasi", lambda: faylni_och(MALUMOTLAR), "papka")):
+                (_("Yangilanishni tekshirish"), lambda: (oyna.destroy(), self._yangilashni_tekshir()), "yangilash"),
+                (_("Xatolar jurnalini ochish"), lambda: faylni_och(JURNAL_FAYLI) if JURNAL_FAYLI.exists() else None, "malumot"),
+                (_("Ma'lumotlar papkasi"), lambda: faylni_och(MALUMOTLAR), "papka")):
             self._tugma(ichki, matn, buyruq, ikonka).pack(fill="x", pady=3)
         oyna.bind("<Escape>", lambda _h: oyna.destroy())
 
@@ -787,7 +821,7 @@ class Ilova:
         """Ilova ochilganda orqa fonda yangi versiya bor-yo'qligini bilib qo'yadi (xato bo'lsa — jim)."""
         def ish():
             try:
-                tayyor, _ = yangilash.holat()
+                tayyor, _sabab = yangilash.holat()
                 if tayyor:
                     natija = yangilash.tekshir()
                     if natija["bor"]:
@@ -799,16 +833,16 @@ class Ilova:
     def _yangilashni_tekshir(self):
         def natija(n):
             if not n["bor"]:
-                messagebox.showinfo("Yangilash", f"Sizda eng yangi versiya o'rnatilgan (v{VERSIYA}).")
+                messagebox.showinfo(_("Yangilash"), _("Sizda eng yangi versiya o'rnatilgan (v{v}).", v=VERSIYA))
                 return
             ozgarishlar = "\n".join(f"• {o}" for o in n["ozgarishlar"]) or "—"
-            if messagebox.askyesno("Yangi versiya bor",
-                                   f"v{VERSIYA}  →  v{n['versiya']}\n\nNimalar o'zgardi:\n{ozgarishlar}\n\n"
-                                   "Hozir yangilansinmi? Kutubxonangiz va sozlamalaringiz saqlanib qoladi."):
+            if messagebox.askyesno(_("Yangi versiya bor"),
+                                   f"v{VERSIYA}  →  v{n['versiya']}\n\n" + _("Nimalar o'zgardi:") + f"\n{ozgarishlar}\n\n"
+                                   + _("Hozir yangilansinmi? Kutubxonangiz va sozlamalaringiz saqlanib qoladi.")):
                 self._fonda(lambda: yangilash.yangila(self._xabar), yangilandi)
 
         def yangilandi(versiya):
-            if messagebox.askyesno("Yangilandi", f"v{versiya} o'rnatildi. Ilova qayta ochilsinmi?"):
+            if messagebox.askyesno(_("Yangilandi"), _("v{v} o'rnatildi. Ilova qayta ochilsinmi?", v=versiya)):
                 yangilash.qayta_ishga_tushir()
                 self.root.destroy()
 
@@ -819,24 +853,24 @@ class Ilova:
         try:
             self.havola.set(self.root.clipboard_get().strip())
         except tk.TclError:
-            messagebox.showinfo("Bo'sh", "Buferda matn yo'q. Avval havolani nusxalang.")
+            messagebox.showinfo(_("Bo'sh"), _("Buferda matn yo'q. Avval havolani nusxalang."))
 
     def _qidir(self):
         soz = self.qidiruv.get().strip()
         if not soz:
             return
 
-        def korsat(natijalar):
-            self.natijalar.delete(*self.natijalar.get_children())
-            self._qidiruv_natijalari = {}
-            for n in natijalar:
-                davom = f"{n['davom'] // 60}:{n['davom'] % 60:02d}" if n["davom"] else ""
-                self.natijalar.insert("", "end", iid=n["id"], values=(n["sarlavha"], n["kanal"], davom))
-                self._qidiruv_natijalari[n["id"]] = n
-            if not natijalar:
-                self.holat.set("Hech narsa topilmadi")
+        self._fonda(lambda: self.b.qidir(soz), self._natijalarni_korsat)
 
-        self._fonda(lambda: self.b.qidir(soz), korsat)
+    def _natijalarni_korsat(self, natijalar):
+        self.natijalar.delete(*self.natijalar.get_children())
+        self._qidiruv_natijalari = {}
+        for n in natijalar:
+            davom = f"{n['davom'] // 60}:{n['davom'] % 60:02d}" if n["davom"] else ""
+            self.natijalar.insert("", "end", iid=n["id"], values=(n["sarlavha"], n["kanal"], davom))
+            self._qidiruv_natijalari[n["id"]] = n
+        if not natijalar:
+            self.holat.set(_("Hech narsa topilmadi"))
 
     def _video_boshlash(self):
         tanlangan = self.natijalar.selection()
@@ -844,7 +878,7 @@ class Ilova:
         if tanlangan:
             havola = self._qidiruv_natijalari[tanlangan[0]]["havola"]
         if not havola.startswith("http"):
-            messagebox.showwarning("Dars tanlanmagan", "Qidiruv natijasidan darsni tanlang yoki havolani qo'ying.")
+            messagebox.showwarning(_("Dars tanlanmagan"), _("Qidiruv natijasidan darsni tanlang yoki havolani qo'ying."))
             return
         til = self.til.get()
         audio_kerak = self.natija_turi.get() == "audio"
@@ -870,14 +904,14 @@ class Ilova:
         if tayyor is not None:
             self._yoz(self.video_matn, tayyor)
             return
-        self._yoz(self.video_matn, f"{TILLAR[til]} tarjima tayyorlanmoqda...")
+        self._yoz(self.video_matn, _("Tarjima tayyorlanmoqda..."))
 
         def korsat(matn):
             if self.joriy == eid and self.til.get() == til and not self.asl_korsat.get():
                 self._yoz(self.video_matn, matn)
 
         if not self._fonda(lambda: self.b.video_tarjimasi(eid, til), korsat):
-            self._yoz(self.video_matn, "Tarjima hali tayyor emas. Joriy ish tugagach, qayta oching.")
+            self._yoz(self.video_matn, _("Tarjima hali tayyor emas. Joriy ish tugagach, qayta oching."))
 
     def _asosiy_tugma_bosildi(self):
         if self.b.video_bormi(self.joriy):
@@ -892,7 +926,7 @@ class Ilova:
         Video egasi buni taqiqlagan bo'lsa, video yuklab olinib dublyaj qilinadi."""
         eid, til = self.joriy, self.til.get()
         if self.b.joylash_taqiqlanganmi(eid):
-            self.holat.set("Video egasi boshqa joyda ko'rsatishni taqiqlagan, video yuklanib dublyaj qilinadi")
+            self.holat.set(_("Video egasi boshqa joyda ko'rsatishni taqiqlagan, video yuklanib dublyaj qilinadi"))
             self._dublyaj_kor()
         else:
             self._fonda(lambda: self.b.pleyer_tayyorla(eid, til), self.b.pleyer.och)
@@ -900,10 +934,10 @@ class Ilova:
     def _qayta_tarjima(self):
         eid, til = self.joriy, self.til.get()
         if not messagebox.askyesno(
-                "Qayta tarjima",
-                "Bu darsning tarjimasi yangidan qilinadi (lug'atdagi nomlar himoyalanadi).\n"
-                "Eski tarjima ovozi va dublyaj o'chiriladi, kerak bo'lganda qayta yasaladi.\n\n"
-                "Lug'atga so'z qo'shish: malumotlar/lugat.json\n\nDavom etaymi?"):
+                _("Qayta tarjima"),
+                _("Bu darsning tarjimasi yangidan qilinadi (lug'atdagi nomlar himoyalanadi).\n"
+                  "Eski tarjima ovozi va dublyaj o'chiriladi, kerak bo'lganda qayta yasaladi.\n\n"
+                  "Lug'atga so'z qo'shish: malumotlar/lugat.json\n\nDavom etaymi?")):
             return
         self._fonda(lambda: self.b.qayta_tarjima(eid, til), lambda _n: (self._royxatni_yangila(), self.och(eid)))
 
@@ -937,16 +971,16 @@ class Ilova:
     def _fayl_tanla(self):
         turlar = "*.mp4 *.mkv *.webm *.avi *.mov *.m4v *.wmv *.flv *.mpg *.mpeg *.mp3 *.m4a *.wav *.ogg"
         yol = filedialog.askopenfilename(
-            title="Video faylni tanlang",
-            filetypes=[("Video va audio", f"{turlar} {turlar.upper()}"), ("Hamma fayllar", "*.*")])
+            title=_("Video faylni tanlang"),
+            filetypes=[(_("Video va audio"), f"{turlar} {turlar.upper()}"), (_("Hamma fayllar"), "*.*")])
         if not yol:
             return
         javob = messagebox.askyesnocancel(
-            "Nima kerak?",
-            "Dublyaj ham tayyorlansinmi?\n\n"
-            "Ha — dublyaj video + tarjima matni\n"
-            "      (faqat ovozli fayl bo'lsa: tarjima ovozi)\n"
-            "Yo'q — faqat tarjima matni (tezroq)")
+            _("Nima kerak?"),
+            _("Dublyaj ham tayyorlansinmi?\n\n"
+              "Ha — dublyaj video + tarjima matni\n"
+              "      (faqat ovozli fayl bo'lsa: tarjima ovozi)\n"
+              "Yo'q — faqat tarjima matni (tezroq)"))
         if javob is None:
             return
         til = self.til.get()
@@ -963,8 +997,8 @@ class Ilova:
 
     # ================= PDF =================
     def _pdf_tanla(self):
-        yol = filedialog.askopenfilename(title="PDF kitobni tanlang",
-                                         filetypes=[("PDF fayllar", "*.pdf"), ("Hamma fayllar", "*.*")])
+        yol = filedialog.askopenfilename(title=_("PDF kitobni tanlang"),
+                                         filetypes=[(_("PDF fayllar"), "*.pdf"), (_("Hamma fayllar"), "*.*")])
         if yol:
             def tayyor(eid):
                 self._royxatni_yangila()
@@ -988,7 +1022,7 @@ class Ilova:
 
         eid, til = self.joriy, self.til.get()
         asl = self.b.pdf_asl(eid, raqam)
-        self._yoz(self.pdf_asl, asl or "(Bu sahifada matn topilmadi: bo'sh yoki rasm bo'lishi mumkin.)")
+        self._yoz(self.pdf_asl, asl or _("(Bu sahifada matn topilmadi: bo'sh yoki rasm bo'lishi mumkin.)"))
 
         tayyor = self.b.pdf_tayyor_tarjima(eid, raqam, til)
         if tayyor is not None:
@@ -997,14 +1031,14 @@ class Ilova:
         if not asl.strip():
             self._yoz(self.pdf_tarjima, "")
             return
-        self._yoz(self.pdf_tarjima, f"{TILLAR[til]} tarjima tayyorlanmoqda...")
+        self._yoz(self.pdf_tarjima, _("Tarjima tayyorlanmoqda..."))
 
         def korsat(matn):
             if self.joriy == eid and self.sahifa == raqam and self.til.get() == til:
                 self._yoz(self.pdf_tarjima, matn)
 
         if not self._fonda(lambda: self.b.pdf_tarjima(eid, raqam, til), korsat):
-            self._yoz(self.pdf_tarjima, "Joriy ish tugagach, sahifani qayta oching.")
+            self._yoz(self.pdf_tarjima, _("Joriy ish tugagach, sahifani qayta oching."))
 
     def _sahifa_eshit(self):
         eid, raqam, til = self.joriy, self.sahifa, self.til.get()

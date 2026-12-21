@@ -6,6 +6,7 @@ import time
 import requests
 
 import atamalar
+from til import _
 
 
 class GoogleBand(Exception):
@@ -40,12 +41,12 @@ class TarjimaXizmati:
                 if urinish == urinishlar:
                     break
                 kutish = urinish * 10
-                self.xabar(f"⚠️ Google band. {kutish} soniya kutamiz ({urinish}/{urinishlar})...")
+                self.xabar(_("⚠️ Google band. {n} soniya kutamiz ({i}/{jami})...", n=kutish, i=urinish, jami=urinishlar))
                 time.sleep(kutish)
-        raise RuntimeError(
+        raise RuntimeError(_(
             "Google hozir tarjima qilishga ruxsat bermayapti. "
             "Birozdan keyin qayta urinib ko'ring (VPN yoqilgan bo'lsa, o'chirib ko'ring)."
-        )
+        ))
 
     def _himoyali_sorov(self, matn, manba, maqsad):
         """Atamalarni (Rust, Linux, C++ ...) tarjimadan himoyalab tarjima qiladi.
@@ -98,7 +99,7 @@ class TarjimaXizmati:
         natija = []
         for raqam, guruh in enumerate(guruhlar, start=1):
             if len(guruhlar) > 1:
-                self.xabar(f"🔄 Tarjima: {raqam}/{len(guruhlar)}-bo'lak...")
+                self.xabar(_("🔄 Tarjima: {i}/{jami}-bo'lak...", i=raqam, jami=len(guruhlar)))
             if len(guruh) == 1 and len(guruh[0]) >= self.chegara:
                 tarjima = [self.tarjima(guruh[0], manba, maqsad).replace("\n", " ")]
             else:
@@ -153,7 +154,7 @@ class TarjimaXizmati:
         natijalar = []
         for raqam, bolak in enumerate(bolaklar, start=1):
             if len(bolaklar) > 1:
-                self.xabar(f"🔄 Tarjima: {raqam}/{len(bolaklar)}-bo'lak...")
+                self.xabar(_("🔄 Tarjima: {i}/{jami}-bo'lak...", i=raqam, jami=len(bolaklar)))
             natijalar.append(self._himoyali_sorov(bolak, manba, maqsad))
             if raqam < len(bolaklar):
                 time.sleep(1)

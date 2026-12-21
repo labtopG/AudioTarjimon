@@ -18,7 +18,9 @@ import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-TIL_NOMI = {"uz": "o'zbekcha", "ru": "ruscha", "tr": "turkcha"}
+import til as til_tizimi
+from til import _
+
 
 
 class _Ishlovchi(SimpleHTTPRequestHandler):
@@ -91,8 +93,23 @@ class Pleyer:
                       for g, m in zip(guruhlar, tarjimalar) if m.strip()]
         malumot = json.dumps({"id": video_id, "audio": f"sinxron_{til}.mp3", "sub": subtitrlar},
                              ensure_ascii=False).replace("</", "<\\/")
+        matnlar = {   # sahifadagi yozuvlar — ilova tilida
+            "boshla": _("▶ Tarjima ovozi bilan ko'rish"),
+            "ovoz": _("Tarjima ovozi"),
+            "asl": _("Asl inglizcha ovozni ham past eshitish"),
+            "sub": _("Subtitr"),
+            "taqiq": _("Bu video egasi uni boshqa saytlarda ko'rsatishni taqiqlagan. Ilovaga qayting va "
+                       "\"Internetsiz ko'rish uchun yuklash\" tugmasini bosing: video yuklanib, tarjima ovozi "
+                       "bilan pleyerda ochiladi. Yoki \"Faqat ovoz\" bilan tarjimani eshiting."),
+            "xato": _("YouTube videoni ocha olmadi (xato kodi {kod})."),
+        }
+        malumot = malumot[:-1] + ', "t": ' + json.dumps(matnlar, ensure_ascii=False).replace("</", "<\\/") + "}"
         matn = (SAHIFA.replace("__SARLAVHA__", html.escape(sarlavha))
-                      .replace("__TIL__", TIL_NOMI.get(til, til))
+                      .replace("__LANG__", til_tizimi.joriy())
+                      .replace("__T_BOSHLA__", html.escape(matnlar["boshla"]))
+                      .replace("__T_OVOZ__", html.escape(matnlar["ovoz"]))
+                      .replace("__T_ASL__", html.escape(matnlar["asl"]))
+                      .replace("__T_SUB__", html.escape(matnlar["sub"]))
                       .replace("__MALUMOT__", malumot))
         fayl = papka / f"pleyer_{til}.html"
         fayl.write_text(matn, encoding="utf-8")
@@ -124,7 +141,7 @@ def firefox():
 
 
 SAHIFA = r"""<!DOCTYPE html>
-<html lang="uz"><head><meta charset="utf-8">
+<html lang="__LANG__"><head><meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>__SARLAVHA__</title>
 <style>
@@ -145,13 +162,13 @@ SAHIFA = r"""<!DOCTYPE html>
   <h1>__SARLAVHA__</h1>
   <div class="ekran">
     <div id="yt"></div>
-    <button id="boshla"><span>▶ __TIL__ ovoz bilan ko'rish</span></button>
+    <button id="boshla"><span>__T_BOSHLA__</span></button>
   </div>
   <div id="sub"></div>
   <div class="boshqaruv">
-    <label>Tarjima ovozi <input id="tovush" type="range" min="0" max="1" step="0.05" value="1"></label>
-    <label><input id="asl" type="checkbox"> Asl inglizcha ovozni ham past eshitish</label>
-    <label><input id="subkor" type="checkbox" checked> Subtitr</label>
+    <label>__T_OVOZ__ <input id="tovush" type="range" min="0" max="1" step="0.05" value="1"></label>
+    <label><input id="asl" type="checkbox"> __T_ASL__</label>
+    <label><input id="subkor" type="checkbox" checked> __T_SUB__</label>
   </div>
   <div id="xato"></div>
   <audio id="ovoz" preload="auto"></audio>
@@ -173,10 +190,8 @@ window.onYouTubeIframeAPIReady = function () {
       onReady: () => { tayyor = true; pleyer.mute(); },
       onError: (h) => {
         if (h.data === 101 || h.data === 150 || h.data === 153)
-          xato("Bu video egasi uni boshqa saytlarda ko'rsatishni taqiqlagan. Ilovaga qayting va " +
-               "\"⬇ Yuklab dublyaj qilish\" tugmasini bosing: video yuklanib, o'zbekcha ovoz bilan " +
-               "pleyerda ochiladi. Yoki \"🔊 Faqat ovoz\" bilan tarjimani eshiting.");
-        else xato("YouTube videoni ocha olmadi (xato kodi " + h.data + ").");
+          xato(M.t.taqiq);
+        else xato(M.t.xato.replace("{kod}", h.data));
       },
     },
   });

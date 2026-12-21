@@ -7,6 +7,7 @@ import av
 import yt_dlp
 from faster_whisper import WhisperModel
 
+from til import _
 from umumiy import WHISPER_MODELI
 
 
@@ -40,13 +41,13 @@ def tushunarli_xato(xato):
     """yt-dlp xatosini rang kodlarisiz, o'zbekcha tushuntirish bilan qaytaradi."""
     matn = RANG_KODLARI.sub("", str(xato))
     if "not a bot" in matn or "confirm you" in matn or "429" in matn:
-        return RuntimeError(
+        return RuntimeError(_(
             "YouTube bu internet manzilidan yuklashga vaqtincha ruxsat bermayapti "
             "(\"bot emasligingizni tasdiqlang\").\n\n"
             "Nima qilish kerak:\n"
             "• VPN yoqilgan bo'lsa, o'chiring yoki boshqa serverga o'ting\n"
             "• yoki telefon internetiga (hotspot) ulanib ko'ring\n"
-            "• yoki 1-2 soat kutib, qayta urining")
+            "• yoki 1-2 soat kutib, qayta urining"))
     return RuntimeError(matn)
 
 
@@ -76,7 +77,7 @@ class VideoXizmati:
         """YouTube'ga so'rovlarni ketma-ket tez yubormaslik uchun kutadi."""
         qoldi = self._oxirgi_sorov + YOUTUBE_ORALIGI - time.monotonic()
         if qoldi > 0:
-            self.xabar(f"⏳ YouTube'ni ortiqcha bezovta qilmaslik uchun {qoldi:.0f} soniya kutamiz...")
+            self.xabar(_("⏳ YouTube'ni ortiqcha bezovta qilmaslik uchun {n} soniya kutamiz...", n=f"{qoldi:.0f}"))
             time.sleep(qoldi)
 
     def qidir(self, soz, soni=15):
@@ -108,7 +109,7 @@ class VideoXizmati:
 
         Natija: {"id", "sarlavha", "ovoz": Path, "davom": soniya yoki None}
         """
-        self.xabar("⬇️ YouTube'dan ovoz yuklanmoqda...")
+        self.xabar(_("⬇️ YouTube'dan ovoz yuklanmoqda..."))
         sozlama = {
             "format": "bestaudio/best",
             "outtmpl": str(Path(kutubxona_papkasi) / "v_%(id)s" / "manba.%(ext)s"),
@@ -133,7 +134,7 @@ class VideoXizmati:
     def video_yukla(self, havola, papka):
         """Faqat videoning tasvirini (720p gacha) yuklaydi: papka/video.<kengaytma>.
         Kerak bo'ladi, agar video egasi uni boshqa saytlarda ko'rsatishni taqiqlagan bo'lsa."""
-        self.xabar("⬇️ Videoning tasviri yuklanmoqda (bu biroz vaqt oladi)...")
+        self.xabar(_("⬇️ Videoning tasviri yuklanmoqda (bu biroz vaqt oladi)..."))
         sozlama = {
             "format": "bv[height<=720][vcodec^=avc1]/bv[height<=720][ext=mp4]/bv[height<=720]/b[height<=720]/b",
             "outtmpl": str(Path(papka) / "video.%(ext)s"),
@@ -152,19 +153,19 @@ class VideoXizmati:
             self._oxirgi_sorov = time.monotonic()
         if not oqimlarni_aniqla(fayl)[0]:
             fayl.unlink(missing_ok=True)
-            raise RuntimeError("Videoning tasvirini yuklab bo'lmadi.")
+            raise RuntimeError(_("Videoning tasvirini yuklab bo'lmadi."))
         return fayl
 
     def matnga(self, ovoz_fayl):
         """Nutqni matnga aylantiradi. ([{"bosh", "oxir", "matn"}], aniqlangan_til) qaytaradi."""
         if self._model is None:
-            self.xabar("⏳ Nutqni tanish modeli yuklanmoqda (birinchi marta ~140 MB)...")
+            self.xabar(_("⏳ Nutqni tanish modeli yuklanmoqda (birinchi marta ~140 MB)..."))
             self._model = WhisperModel(self.model_olchami, device="cpu", compute_type="int8")
 
-        self.xabar("🎧 Nutq tinglanmoqda, bu bir necha daqiqa olishi mumkin...")
+        self.xabar(_("🎧 Nutq tinglanmoqda, bu bir necha daqiqa olishi mumkin..."))
         bolaklar, malumot = self._model.transcribe(str(ovoz_fayl))
         natija = []
         for b in bolaklar:
             natija.append({"bosh": round(b.start, 2), "oxir": round(b.end, 2), "matn": b.text.strip()})
-            self.xabar(f"🎧 Tinglanmoqda: {int(b.end // 60)}:{int(b.end % 60):02d}")
+            self.xabar(_("🎧 Tinglanmoqda: {vaqt}", vaqt=f"{int(b.end // 60)}:{int(b.end % 60):02d}"))
         return natija, malumot.language

@@ -9,6 +9,7 @@ from ovoz_xizmati import OvozXizmati
 from pdf_xizmati import PdfXizmati, fayl_izi
 from pleyer import Pleyer
 from tarjima_xizmati import TarjimaXizmati
+from til import _
 from umumiy import TILLAR, KUTUBXONA_PAPKASI, json_oqi, json_yoz
 from video_xizmati import VideoXizmati, oqimlarni_aniqla, video_id_ajrat
 
@@ -32,9 +33,9 @@ class Boshqaruvchi:
 
     # ================= YOUTUBE =================
     def qidir(self, soz):
-        self.xabar(f"🔎 \"{soz}\" qidirilmoqda...")
+        self.xabar(_("🔎 \"{soz}\" qidirilmoqda...", soz=soz))
         natija = self.video.qidir(soz)
-        self.xabar(f"🔎 {len(natija)} ta natija topildi")
+        self.xabar(_("🔎 {n} ta natija topildi", n=len(natija)))
         return natija
 
     def video_qosh(self, havola, til="uz", audio_kerak=True):
@@ -44,7 +45,7 @@ class Boshqaruvchi:
         eid = f"v_{vid}" if vid else None
 
         if eid and (self.kutubxona.papka / eid / "guruhlar.json").exists():
-            self.xabar("♻️ Bu dars kutubxonada bor, tayyor matndan foydalanamiz.")
+            self.xabar(_("♻️ Bu dars kutubxonada bor, tayyor matndan foydalanamiz."))
         else:
             yuklangan = self.video.yuklab_ol(havola, self.kutubxona.papka)
             eid = f"v_{yuklangan['id']}"
@@ -64,7 +65,7 @@ class Boshqaruvchi:
         self.video_tarjimasi(eid, til)
         if audio_kerak:
             self.audio_yarat(eid, til)
-        self.xabar("✅ Tayyor!")
+        self.xabar(_("✅ Tayyor!"))
         return eid
 
     def _tingla_va_saqla(self, eid, ovoz_fayl):
@@ -73,7 +74,7 @@ class Boshqaruvchi:
         bolaklar, asl_til = self.video.matnga(ovoz_fayl)
         guruhlar = guruhlarga_ajrat(bolaklar)
         if not guruhlar:
-            raise RuntimeError("Bu faylda nutq topilmadi (faqat musiqa yoki jimlik bo'lishi mumkin).")
+            raise RuntimeError(_("Bu faylda nutq topilmadi (faqat musiqa yoki jimlik bo'lishi mumkin)."))
         json_yoz(papka / "guruhlar.json", guruhlar)
         (papka / "asl.txt").write_text("\n".join(g["matn"] for g in guruhlar), encoding="utf-8")
         return asl_til
@@ -84,20 +85,20 @@ class Boshqaruvchi:
         yol = Path(yol)
         tasvir_bor, ovoz_bor = oqimlarni_aniqla(yol)
         if not ovoz_bor:
-            raise RuntimeError("Bu faylda ovoz topilmadi yoki fayl video emas.")
+            raise RuntimeError(_("Bu faylda ovoz topilmadi yoki fayl video emas."))
 
-        self.xabar("📁 Fayl tekshirilmoqda...")
+        self.xabar(_("📁 Fayl tekshirilmoqda..."))
         eid = f"f_{fayl_izi(yol)[:12]}"
         papka = self.papka(eid)
         if (papka / "guruhlar.json").exists():
-            self.xabar("♻️ Bu fayl kutubxonada bor, tayyor matndan foydalanamiz.")
+            self.xabar(_("♻️ Bu fayl kutubxonada bor, tayyor matndan foydalanamiz."))
         else:
             joy = papka / (("video" if tasvir_bor else "ovoz") + yol.suffix.lower())
             if not joy.exists():
                 try:
                     os.link(yol, joy)            # qattiq havola: diskda qo'shimcha joy olmaydi
                 except OSError:
-                    self.xabar("📁 Fayl kutubxonaga nusxalanmoqda...")
+                    self.xabar(_("📁 Fayl kutubxonaga nusxalanmoqda..."))
                     shutil.copyfile(yol, joy)
             asl_til = self._tingla_va_saqla(eid, joy)
             if self.kutubxona.top(eid) is None:
@@ -111,7 +112,7 @@ class Boshqaruvchi:
             self.dublyaj_yarat(eid, til)
         elif dublyaj:
             self.audio_yarat(eid, til)   # tasvirsiz fayl (ma'ruza): tarjima ovozi
-        self.xabar("✅ Tayyor!")
+        self.xabar(_("✅ Tayyor!"))
         return eid
 
     def _video_fayli(self, eid):
@@ -137,7 +138,7 @@ class Boshqaruvchi:
         if element.get("asl_til") == til:
             tarjima = qatorlar
         else:
-            self.xabar("🔄 Tarjima qilinmoqda...")
+            self.xabar(_("🔄 Tarjima qilinmoqda..."))
             tarjima = self.tarjimon.qatorlarni_tarjima(qatorlar, element.get("asl_til") or "auto", til)
         matn = "\n".join(tarjima)
         (self.papka(eid) / f"tarjima_{til}.txt").write_text(matn, encoding="utf-8")
@@ -195,12 +196,12 @@ class Boshqaruvchi:
             return tayyor
         guruhlar = json_oqi(papka / "guruhlar.json", [])
         if not guruhlar:
-            raise RuntimeError("Bu darsning matni topilmadi. Darsni o'chirib, qayta qo'shing.")
+            raise RuntimeError(_("Bu darsning matni topilmadi. Darsni o'chirib, qayta qo'shing."))
         tarjimalar = self.video_tarjimasi(eid, til).split("\n")
         tarjimalar = (tarjimalar + [""] * len(guruhlar))[:len(guruhlar)]
 
         kliplar = self.ovoz.kliplar(tarjimalar, til)
-        self.xabar("🎚 Ovoz videodagi nutq vaqtiga moslanmoqda...")
+        self.xabar(_("🎚 Ovoz videodagi nutq vaqtiga moslanmoqda..."))
         element = self.kutubxona.top(eid) or {}
         video = self._video_fayli(eid)
         davom = (video_davomi(video) if video else 0) or element.get("davom") or guruhlar[-1]["oxir"] + 1
@@ -217,7 +218,7 @@ class Boshqaruvchi:
     def pleyer_tayyorla(self, eid, til):
         """YouTube videosi + tarjima ovozi pleyer sahifasini tayyorlaydi (video yuklanmaydi)."""
         if not self.youtube_mi(eid):
-            raise RuntimeError("Bu dars YouTube'dan emas.")
+            raise RuntimeError(_("Bu dars YouTube'dan emas."))
         self.audio_yarat(eid, til)
         papka = self.papka(eid)
         guruhlar = json_oqi(papka / "guruhlar.json", [])
@@ -239,18 +240,18 @@ class Boshqaruvchi:
         if video is None and self.youtube_mi(eid):
             video = self.video.video_yukla(self.kutubxona.top(eid)["manba"], papka)
         if video is None:
-            raise RuntimeError("Bu faylda tasvir yo'q, dublyaj video yaratib bo'lmaydi. "
-                               "Tarjima ovozini eshitishingiz mumkin.")
+            raise RuntimeError(_("Bu faylda tasvir yo'q, dublyaj video yaratib bo'lmaydi. "
+                                 "Tarjima ovozini eshitishingiz mumkin."))
 
         guruhlar = json_oqi(papka / "guruhlar.json", [])
         tarjimalar = self.video_tarjimasi(eid, til).split("\n")
         tarjimalar = (tarjimalar + [""] * len(guruhlar))[:len(guruhlar)]
 
         kliplar = self.ovoz.kliplar(tarjimalar, til)
-        self.xabar("🎚 Ovoz videodagi nutq vaqtiga moslanmoqda...")
+        self.xabar(_("🎚 Ovoz videodagi nutq vaqtiga moslanmoqda..."))
         trek = joylashtir(guruhlar, kliplar, video_davomi(video))
 
-        self.xabar("🎬 Dublyaj video yig'ilmoqda...")
+        self.xabar(_("🎬 Dublyaj video yig'ilmoqda..."))
         natija = papka / f"dublyaj_{til}.mp4"
         vaqtinchalik = papka / f"dublyaj_{til}.yigilmoqda.mp4"
         birlashtir(video, trek, vaqtinchalik)
@@ -262,17 +263,17 @@ class Boshqaruvchi:
         yol = Path(yol)
         eid = f"p_{fayl_izi(yol)[:12]}"
         if self.kutubxona.top(eid):
-            self.xabar("♻️ Bu kitob kutubxonada bor.")
+            self.xabar(_("♻️ Bu kitob kutubxonada bor."))
             return eid
 
-        self.xabar("📄 Kitob qo'shilmoqda...")
+        self.xabar(_("📄 Kitob qo'shilmoqda..."))
         kitob = self.papka(eid) / "kitob.pdf"
         shutil.copyfile(yol, kitob)
         sahifalar_soni, sarlavha = self.pdf.malumot(kitob)
         self.kutubxona.qosh({"id": eid, "tur": "pdf", "sarlavha": sarlavha or yol.stem,
                              "manba": yol.name, "sahifalar_soni": sahifalar_soni,
                              "oxirgi_sahifa": 0})
-        self.xabar(f"✅ Kitob qo'shildi: {sahifalar_soni} sahifa")
+        self.xabar(_("✅ Kitob qo'shildi: {n} sahifa", n=sahifalar_soni))
         return eid
 
     def pdf_asl(self, eid, raqam):
@@ -291,7 +292,7 @@ class Boshqaruvchi:
 
         asl = self.pdf_asl(eid, raqam)
         if asl.strip():
-            self.xabar(f"🔄 {raqam + 1}-sahifa tarjima qilinmoqda...")
+            self.xabar(_("🔄 {n}-sahifa tarjima qilinmoqda...", n=raqam + 1))
             tarjima = self.tarjimon.tarjima(asl, "auto", til)
         else:
             tarjima = ""
@@ -317,7 +318,7 @@ class Boshqaruvchi:
             return tayyor
         tarjima = self.pdf_tarjima(eid, raqam, til)
         if not tarjima.strip():
-            raise RuntimeError("Bu sahifada o'qiladigan matn yo'q.")
+            raise RuntimeError(_("Bu sahifada o'qiladigan matn yo'q."))
         return self.ovoz.yoz(tarjima, self.papka(eid) / f"audio_{til}_s{raqam + 1}", til)
 
     # ================= UMUMIY =================

@@ -1,5 +1,12 @@
 # O'zgarishlar tarixi
 
+## v1.4.0 — 2026-12-21
+
+- **Ilova interfeysi 3 tilda**: tarjima tili tanlansa (O'zbekcha / Русский / Türkçe), butun ilova
+  shu tilga o'tadi — tugmalar, sahifalar, xabarlar, xatolar, "kuting" oynasi va brauzerdagi pleyer
+- Til almashganda ochiq dars, filtr va qidiruv natijalari saqlanib qoladi
+- `til.py` + `matnlar.py` (136 ta matn), `dev/matnlarni_yig.py` — tarjimasi yo'q matnlarni topadi
+
 ## v1.3.0 — 2026-12-21
 
 - **Turk tili**: tarjima, subtitr, sinxron ovoz, dublyaj, PDF — hammasi turkcha ham

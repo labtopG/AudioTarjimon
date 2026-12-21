@@ -23,6 +23,19 @@ BELGI = MUHIT / "tayyor"                      # o'rnatilgan requirements.txt nus
 YT_BELGI = MUHIT / "yt-dlp-yangilangan"
 YASHIRIN = 0x08000000 if os.name == "nt" else 0   # Windows: qora oyna ochilmasin
 
+try:                                   # "kuting" oynasi ham ilova tilida bo'lsin
+    import json
+    import til as til_tizimi
+    from til import _
+    _sozlamalar = json.loads((PAPKA / "malumotlar" / "kutubxona" / "kutubxona.json").read_text(encoding="utf-8"))
+    til_tizimi.ornat(_sozlamalar.get("sozlamalar", {}).get("til", "uz"))
+except Exception:                      # noqa: BLE001 — birinchi ishga tushish yoki buzilgan fayl
+    try:
+        from til import _
+    except Exception:                  # noqa: BLE001
+        def _(matn, **q):
+            return matn.format(**q) if q else matn
+
 
 def _deno_yoli():
     """Yorliqdan ochilganda PATH qisqa bo'ladi — Deno'ni o'zimiz qo'shamiz."""
@@ -44,9 +57,9 @@ def _vazifalar():
         def ornat():
             natija = _pip("install", "-q", "-r", str(talablar))
             if natija.returncode != 0:
-                raise RuntimeError("Kutubxonalarni o'rnatib bo'lmadi:\n" + natija.stderr.strip()[-600:])
+                raise RuntimeError(_("Kutubxonalarni o'rnatib bo'lmadi:") + "\n" + natija.stderr.strip()[-600:])
             BELGI.write_bytes(talablar.read_bytes())
-        ishlar.append(("Yangi kutubxonalar o'rnatilmoqda...", ornat))
+        ishlar.append((_("Yangi kutubxonalar o'rnatilmoqda..."), ornat))
 
     if not YT_BELGI.exists() or time.time() - YT_BELGI.stat().st_mtime > 24 * 3600:
         def yt_dlp():
@@ -55,7 +68,7 @@ def _vazifalar():
             except subprocess.TimeoutExpired:
                 return                      # internet yo'q yoki sekin — keyingi safar
             YT_BELGI.touch()
-        ishlar.append(("YouTube yuklovchisi tekshirilmoqda...", yt_dlp))
+        ishlar.append((_("YouTube yuklovchisi tekshirilmoqda..."), yt_dlp))
     return ishlar
 
 
@@ -72,7 +85,7 @@ def _kutish_oynasi(ishlar):
     except tk.TclError:
         pass
     tk.Label(oyna, text="Audio Tarjimon", font=("TkDefaultFont", 13, "bold"), bg="#fafafa").pack()
-    matn = tk.StringVar(value="Tayyorlanmoqda...")
+    matn = tk.StringVar(value=_("Tayyorlanmoqda..."))
     tk.Label(oyna, textvariable=matn, bg="#fafafa", fg="#555").pack(padx=30, pady=(6, 24))
     oyna.update_idletasks()
     x = (oyna.winfo_screenwidth() - oyna.winfo_width()) // 2
@@ -116,7 +129,7 @@ def main():
     if ishlar:
         xato = _kutish_oynasi(ishlar)
         if xato and not BELGI.exists():
-            _xato_korsat(xato + "\n\nInternetni tekshirib, qayta oching.")
+            _xato_korsat(xato + "\n\n" + _("Internetni tekshirib, qayta oching."))
             return
     try:
         import ilova
@@ -128,10 +141,10 @@ def main():
             jurnalni_sozla()
             import logging
             logging.getLogger("boshlash").exception("Ilova ochilmadi")
-            qayerda = f"\n\nBatafsil: {JURNAL_FAYLI}"
+            qayerda = "\n\n" + _("Batafsil: {fayl}", fayl=JURNAL_FAYLI)
         except Exception:                  # noqa: BLE001
             qayerda = "\n\n" + traceback.format_exc()[-800:]
-        _xato_korsat(f"Ilova ochilmadi: {xato}{qayerda}")
+        _xato_korsat(_("Ilova ochilmadi: {xato}", xato=xato) + qayerda)
 
 
 if __name__ == "__main__":

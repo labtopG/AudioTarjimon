@@ -11,6 +11,7 @@ from piper_tts.download_voices import download_voice
 
 from atamalar import talaffuz
 from dublyaj_xizmati import SR, chastotani_ozgartir, chegaralarni_guruhlarga, ovozni_ochish
+from til import _
 from umumiy import MODELLAR_PAPKASI
 
 
@@ -49,7 +50,7 @@ class EdgeOvoz:
         """Butun matnni bitta MP3 faylga yozadi (PDF sahifasini eshitish uchun)."""
         fayl = Path(fayl_asosi).with_suffix(".mp3")
         try:
-            ovoz, _ = asyncio.run(self._oqim(talaffuz(matn, self.til)))
+            ovoz, _chegaralar = asyncio.run(self._oqim(talaffuz(matn, self.til)))
         except (EdgeTTSException, OSError) as xato:
             raise OvozXatosi(str(xato)) from xato
         fayl.write_bytes(ovoz)
@@ -68,7 +69,7 @@ class EdgeOvoz:
 
         ovoz = ovozni_ochish(ovoz_baytlari)
         oraliqlar = chegaralarni_guruhlarga(chegaralar, gaplar)
-        natija = [np.zeros(0, np.float32) for _ in matnlar]
+        natija = [np.zeros(0, np.float32) for _i in matnlar]
         for i, oraliq in zip(indekslar, oraliqlar):
             if oraliq:
                 natija[i] = ovoz[int(oraliq[0] * SR):int(oraliq[1] * SR)]
@@ -84,7 +85,7 @@ class PiperOvoz:
         self._ovoz = None
 
     def __str__(self):
-        return f"Piper, oflayn ({self.nom})"
+        return _("Piper, oflayn ({nom})", nom=self.nom)
 
     def _yukla(self):
         if self._ovoz is None:
@@ -131,12 +132,12 @@ class OvozXizmati:
 
     def _dvigatellar_bilan(self, til, ish):
         for dvigatel in self.OVOZLAR[til]:
-            self.xabar(f"🔊 Ovoz yozilmoqda: {dvigatel}...")
+            self.xabar(_("🔊 Ovoz yozilmoqda: {nom}...", nom=dvigatel))
             try:
                 return ish(dvigatel)
             except OvozXatosi:
-                self.xabar(f"⚠️ {dvigatel} ishlamadi, keyingisiga o'tamiz.")
-        raise RuntimeError("Ovoz yaratib bo'lmadi. Internetni tekshirib, keyinroq urinib ko'ring.")
+                self.xabar(_("⚠️ {nom} ishlamadi, keyingisiga o'tamiz.", nom=dvigatel))
+        raise RuntimeError(_("Ovoz yaratib bo'lmadi. Internetni tekshirib, keyinroq urinib ko'ring."))
 
     def yoz(self, matn, fayl_asosi, til="uz"):
         """Bitta ovozli fayl (.mp3 yoki .wav) yaratadi."""
