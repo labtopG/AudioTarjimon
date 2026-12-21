@@ -17,7 +17,8 @@ from video_xizmati import VideoXizmati, oqimlarni_aniqla, video_id_ajrat
 # Sinxron ovoz yasash usulining raqami. Usul yaxshilanganda oshiriladi — shunda eski usulda
 # yasalgan ovozlar (masalan, gap boshi kesilganlari) keyingi safar avtomatik qayta yasaladi.
 #   1 — Microsoft vaqtlari bo'yicha kesish;  2 — gaplar orasidagi jimlikdan kesish (v1.6.1)
-OVOZ_USULI = "2"
+#   3 — o'lchov birliklari va pul so'z bilan aytiladi: "16km" -> "o'n olti kilometr" (v1.6.2)
+OVOZ_USULI = "3"
 
 
 class Boshqaruvchi:

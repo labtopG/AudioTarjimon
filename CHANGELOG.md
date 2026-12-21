@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v1.6.2 — 2026-12-21
+
+- **O'lchov birliklari va pul ovozda to'liq aytiladi**: "16km" → "o'n olti kilometr", "60 km/soat" →
+  "soatiga oltmish kilometr", "$16" → "o'n olti dollar", "512GB", "3.5GHz", "25°C", "5 min" va boshqalar;
+  ruschada kelishik to'g'ri ("2 километра", "5 километров"), o'zbekcha qo'shimcha saqlanadi ("16 kmda")
+- Tuzatildi: "25°C" dagi "C" dasturlash tili deb o'qilardi
+- Eski tarjima ovozlari avtomatik yangilanadi
+
 ## v1.6.1 — 2026-12-21
 
 - **Tuzatildi: gap boshidagi harflar tushib qolardi.** Ovoz endi gaplar orasidagi jimlikdan kesiladi

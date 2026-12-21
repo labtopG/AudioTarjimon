@@ -146,7 +146,7 @@ def _naqsh(atama, qoshimcha_bilan):
     Birinchi harf aynan mos kelishi kerak: "Rust" (til) topiladi, "rust" (zang) esa yo'q.
     Qolgan harflar katta-kichikligi muhim emas: "Javascript", "Github" ham topiladi.
     Qisqa va bosh harfli atamalar (C, AI, CPU) faqat aynan shunday yozilganda topiladi."""
-    bosh = r"(?<![\w+#.])"
+    bosh = r"(?<![\w+#.°])"
     oxir = r"(?=" + _QOSHIMCHA + r"(?![\w+#]))" if qoshimcha_bilan else r"(?![\w+#])"
     if len(atama) <= 3 or atama.isupper():
         tana = re.escape(atama)
@@ -274,10 +274,89 @@ _SON = re.compile(
     r"(?(tartib)|(?![\w]))")
 
 
-def raqamlarni_soz(matn, til):
+# ---------- O'lchov birliklari va pul ----------
+# Ovoz "16km" ni harflab o'qiydi. Son + birlik to'liq so'z bilan yoziladi: "o'n olti kilometr".
+# uz/tr: "{n}" o'rniga son qo'yiladi (bu tillarda sondan keyin ko'plik qo'shimchasi yo'q).
+# ru: (1 ta uchun, 2–4 ta uchun, 5+ ta uchun) — "1 километр", "2 километра", "16 километров".
+_BIRLIKLAR = {
+    "km": ("{n} kilometr", ("{n} километр", "{n} километра", "{n} километров"), "{n} kilometre"),
+    "km/h": ("soatiga {n} kilometr", ("{n} километр в час", "{n} километра в час", "{n} километров в час"), "saatte {n} kilometre"),
+    "mph": ("soatiga {n} mil", ("{n} миля в час", "{n} мили в час", "{n} миль в час"), "saatte {n} mil"),
+    "cm": ("{n} santimetr", ("{n} сантиметр", "{n} сантиметра", "{n} сантиметров"), "{n} santimetre"),
+    "mm": ("{n} millimetr", ("{n} миллиметр", "{n} миллиметра", "{n} миллиметров"), "{n} milimetre"),
+    "kg": ("{n} kilogramm", ("{n} килограмм", "{n} килограмма", "{n} килограммов"), "{n} kilogram"),
+    "mg": ("{n} milligramm", ("{n} миллиграмм", "{n} миллиграмма", "{n} миллиграммов"), "{n} miligram"),
+    "TB": ("{n} terabayt", ("{n} терабайт", "{n} терабайта", "{n} терабайт"), "{n} terabayt"),
+    "GB": ("{n} gigabayt", ("{n} гигабайт", "{n} гигабайта", "{n} гигабайт"), "{n} gigabayt"),
+    "MB": ("{n} megabayt", ("{n} мегабайт", "{n} мегабайта", "{n} мегабайт"), "{n} megabayt"),
+    "KB": ("{n} kilobayt", ("{n} килобайт", "{n} килобайта", "{n} килобайт"), "{n} kilobayt"),
+    "GHz": ("{n} gigagers", ("{n} гигагерц", "{n} гигагерца", "{n} гигагерц"), "{n} gigahertz"),
+    "MHz": ("{n} megagers", ("{n} мегагерц", "{n} мегагерца", "{n} мегагерц"), "{n} megahertz"),
+    "Hz": ("{n} gers", ("{n} герц", "{n} герца", "{n} герц"), "{n} hertz"),
+    "ms": ("{n} millisoniya", ("{n} миллисекунда", "{n} миллисекунды", "{n} миллисекунд"), "{n} milisaniye"),
+    "min": ("{n} daqiqa", ("{n} минута", "{n} минуты", "{n} минут"), "{n} dakika"),
+    "px": ("{n} piksel", ("{n} пиксель", "{n} пикселя", "{n} пикселей"), "{n} piksel"),
+    "fps": ("soniyasiga {n} kadr", ("{n} кадр в секунду", "{n} кадра в секунду", "{n} кадров в секунду"), "saniyede {n} kare"),
+    "mAh": ("{n} milliamper-soat", ("{n} миллиампер-час", "{n} миллиампер-часа", "{n} миллиампер-часов"), "{n} miliamper saat"),
+    "W": ("{n} vatt", ("{n} ватт", "{n} ватта", "{n} ватт"), "{n} vat"),
+    "°C": ("{n} daraja", ("{n} градус", "{n} градуса", "{n} градусов"), "{n} derece"),
+    "°F": ("Farengeyt bo'yicha {n} daraja", ("{n} градус по Фаренгейту", "{n} градуса по Фаренгейту", "{n} градусов по Фаренгейту"), "{n} Fahrenhayt derece"),
+    "$": ("{n} dollar", ("{n} доллар", "{n} доллара", "{n} долларов"), "{n} dolar"),
+    "€": ("{n} yevro", ("{n} евро", "{n} евро", "{n} евро"), "{n} avro"),
+    "£": ("{n} funt sterling", ("{n} фунт", "{n} фунта", "{n} фунтов"), "{n} sterlin"),
+    "₽": ("{n} rubl", ("{n} рубль", "{n} рубля", "{n} рублей"), "{n} ruble"),
+}
+_RU_AYOLCHA = {"min", "ms"}          # "одна минута", "две минуты"
+# Tarjimada uchraydigan yozilishlar -> asosiy birlik
+_TAXALLUSLAR = {
+    "km": "km", "км": "km", "km/h": "km/h", "km/soat": "km/h", "km/s": "km/h", "км/ч": "km/h", "km/sa": "km/h",
+    "mph": "mph", "cm": "cm", "sm": "cm", "см": "cm", "mm": "mm", "мм": "mm", "kg": "kg", "кг": "kg",
+    "mg": "mg", "мг": "mg", "tb": "TB", "тб": "TB", "gb": "GB", "гб": "GB", "mb": "MB", "мб": "MB",
+    "kb": "KB", "кб": "KB", "ghz": "GHz", "ггц": "GHz", "mhz": "MHz", "мгц": "MHz", "hz": "Hz", "гц": "Hz",
+    "ms": "ms", "мс": "ms", "min": "min", "мин": "min", "daq": "min", "dk": "min", "px": "px", "fps": "fps",
+    "mah": "mAh", "мач": "mAh", "w": "W", "вт": "W", "°c": "°C", "°f": "°F",
+}
+_SON_QISMI = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:[.,]\d+)?"
+_BIRLIK_NAQSHI = re.compile(
+    r"(?<![\w.,:+#])(?P<son>" + _SON_QISMI + r")\s?(?P<birlik>"
+    + "|".join(re.escape(t) for t in sorted(_TAXALLUSLAR, key=len, reverse=True)) + r")"
+    r"(?P<qosh>dan|da|ga|ni|ning|dagi|lik|cha)?(?![\w/])",
+    re.IGNORECASE)
+_PUL_NAQSHI = re.compile(r"(?P<belgi>[$€£₽])\s?(?P<son>" + _SON_QISMI + r")(?![\w])|"
+                         r"(?<![\w.,])(?P<son2>" + _SON_QISMI + r")\s?(?P<belgi2>[$€£₽])")
+
+
+def _ru_shakl(son, shakllar):
+    if not re.fullmatch(r"\d+", son):
+        return shakllar[1]                      # kasr son: "16,5 километра"
+    n = int(son)
+    if 11 <= n % 100 <= 14:
+        return shakllar[2]
+    return shakllar[0] if n % 10 == 1 else shakllar[1] if 2 <= n % 10 <= 4 else shakllar[2]
+
+
+def _birlik_bilan(son, birlik, til):
+    """'16', 'km', 'uz' -> "o'n olti kilometr"."""
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+", son):        # 1,400 — inglizcha minglik vergul
+        son = son.replace(",", "")
+    sozda = raqamlarni_soz(son, til, birliklarsiz=True)
+    uz, ru, tr = _BIRLIKLAR[birlik]
+    if til == "ru":
+        if birlik in _RU_AYOLCHA:
+            sozda = re.sub(r"(?:^|(?<= ))один$", "одна", re.sub(r"(?:^|(?<= ))два$", "две", sozda))
+        return _ru_shakl(son, ru).format(n=sozda)
+    return (uz if til == "uz" else tr).format(n=sozda)
+
+
+def raqamlarni_soz(matn, til, birliklarsiz=False):
     """Matndagi raqamlarni so'z bilan yozadi (faqat ovoz uchun)."""
     if til not in ("uz", "ru", "tr"):
         return matn
+    if not birliklarsiz:                      # avval son + birlik ("16km", "$16") birga
+        matn = _PUL_NAQSHI.sub(lambda m: _birlik_bilan(m.group("son") or m.group("son2"),
+                                                       m.group("belgi") or m.group("belgi2"), til), matn)
+        matn = _BIRLIK_NAQSHI.sub(lambda m: _birlik_bilan(m.group("son"), _TAXALLUSLAR[m.group("birlik").lower()], til)
+                                  + (m.group("qosh") or ""), matn)
     if til == "tr":                          # turkchada foiz oldinda yoziladi: %50 -> yüzde elli
         matn = re.sub(r"%\s?(?=\d)", "yüzde ", matn)
 
