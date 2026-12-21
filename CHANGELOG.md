@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v1.6.1 — 2026-12-21
+
+- **Tuzatildi: gap boshidagi harflar tushib qolardi.** Ovoz endi gaplar orasidagi jimlikdan kesiladi
+  (Microsoft bergan vaqtlar kechikishi kuzatib boriladi), kesilgan joylar yumshoq kiritiladi
+- **Shoshilish kamaydi**: eng katta tezlashtirish 1.5x dan 1.3x ga tushirildi
+- Eski usulda yasalgan tarjima ovozi "Videoni ko'rish" / "Faqat ovoz" bosilganda avtomatik qayta
+  yasaladi (tarjima qaytadan qilinmaydi). Yuklangan dublyaj videolar uchun — "Qayta tarjima"
+
 ## v1.6.0 — 2026-12-21
 
 - **Sodda til**: tarjimadagi kitobiy so'zlar oddiysiga almashtiriladi ("ushbu" → "bu",

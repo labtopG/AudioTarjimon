@@ -14,6 +14,12 @@ from umumiy import TILLAR, KUTUBXONA_PAPKASI, json_oqi, json_yoz
 from video_xizmati import VideoXizmati, oqimlarni_aniqla, video_id_ajrat
 
 
+# Sinxron ovoz yasash usulining raqami. Usul yaxshilanganda oshiriladi — shunda eski usulda
+# yasalgan ovozlar (masalan, gap boshi kesilganlari) keyingi safar avtomatik qayta yasaladi.
+#   1 — Microsoft vaqtlari bo'yicha kesish;  2 — gaplar orasidagi jimlikdan kesish (v1.6.1)
+OVOZ_USULI = "2"
+
+
 class Boshqaruvchi:
     def __init__(self, xabar=print, kutubxona_papkasi=KUTUBXONA_PAPKASI):
         self.xabar = xabar
@@ -148,7 +154,7 @@ class Boshqaruvchi:
         """Eski tarjima va undan yasalgan ovoz/dublyajni o'chirib, yangidan tarjima qiladi
         (masalan, lug'atga yangi so'z qo'shilgandan keyin)."""
         papka = self.papka(eid)
-        for naqsh in (f"tarjima_{til}.txt", f"sinxron_{til}.mp3", f"pleyer_{til}.html",
+        for naqsh in (f"tarjima_{til}.txt", f"sinxron_{til}.mp3", f"sinxron_{til}.usul", f"pleyer_{til}.html",
                       f"dublyaj_{til}.mp4", f"audio_{til}.mp3", f"audio_{til}.wav"):
             (papka / naqsh).unlink(missing_ok=True)
         return self.video_tarjimasi(eid, til)
@@ -178,9 +184,16 @@ class Boshqaruvchi:
         element = self.kutubxona.top(eid) or {}
         return element.get("manba_turi", "youtube") == "youtube" and eid.startswith("v_")
 
+    def _sinxron_eskimi(self, papka, til):
+        belgi = papka / f"sinxron_{til}.usul"
+        return not belgi.exists() or belgi.read_text(encoding="utf-8").strip() != OVOZ_USULI
+
     def tayyor_audio(self, eid, til):
-        """Tarjima ovozi: avval videoga moslangani (sinxron), bo'lmasa eski uzluksiz mp3."""
+        """Tarjima ovozi: avval videoga moslangani (sinxron), bo'lmasa eski uzluksiz mp3.
+        Eski usulda yasalgan sinxron ovoz "tayyor emas" hisoblanadi — u qayta yasaladi."""
         papka = self.papka(eid)
+        if (papka / f"sinxron_{til}.mp3").exists() and self._sinxron_eskimi(papka, til):
+            return None
         for nom in (f"sinxron_{til}.mp3", f"audio_{til}.mp3", f"audio_{til}.wav"):
             fayl = self._bor(papka / nom)
             if fayl:
@@ -192,7 +205,7 @@ class Boshqaruvchi:
         Shuning uchun uni video bilan bir vaqtda o'ynatsa, ovoz tasvirga mos keladi."""
         papka = self.papka(eid)
         tayyor = self._bor(papka / f"sinxron_{til}.mp3")
-        if tayyor:
+        if tayyor and not self._sinxron_eskimi(papka, til):
             return tayyor
         guruhlar = json_oqi(papka / "guruhlar.json", [])
         if not guruhlar:
@@ -209,6 +222,7 @@ class Boshqaruvchi:
         vaqtinchalik = papka / f"sinxron_{til}.yozilmoqda.mp3"
         trekni_yoz(trek, vaqtinchalik)
         os.replace(vaqtinchalik, papka / f"sinxron_{til}.mp3")
+        (papka / f"sinxron_{til}.usul").write_text(OVOZ_USULI, encoding="utf-8")
         return papka / f"sinxron_{til}.mp3"
 
     def joylash_taqiqlanganmi(self, eid):

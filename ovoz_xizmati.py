@@ -10,7 +10,8 @@ from piper_tts import PiperVoice
 from piper_tts.download_voices import download_voice
 
 from atamalar import talaffuz
-from dublyaj_xizmati import SR, chastotani_ozgartir, chegaralarni_guruhlarga, ovozni_ochish
+from dublyaj_xizmati import (SR, chastotani_ozgartir, chegaralarni_guruhlarga, oraliqlarni_aniqla,
+                              ovozni_ochish, yumshat)
 from til import _
 from umumiy import MODELLAR_PAPKASI
 
@@ -69,10 +70,11 @@ class EdgeOvoz:
 
         ovoz = ovozni_ochish(ovoz_baytlari)
         oraliqlar = chegaralarni_guruhlarga(chegaralar, gaplar)
+        oraliqlar = oraliqlarni_aniqla(ovoz, oraliqlar)      # gaplar orasidagi jimlikdan kesish
         natija = [np.zeros(0, np.float32) for _i in matnlar]
         for i, oraliq in zip(indekslar, oraliqlar):
             if oraliq:
-                natija[i] = ovoz[int(oraliq[0] * SR):int(oraliq[1] * SR)]
+                natija[i] = yumshat(ovoz[int(oraliq[0] * SR):int(oraliq[1] * SR)])
         return natija
 
 

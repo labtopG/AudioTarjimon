@@ -7,7 +7,7 @@ import av.filter
 import numpy as np
 
 SR = 24000            # dublyaj ovozining chastotasi (Hz)
-MAX_TEZLIK = 1.5      # gap o'z vaqtiga sig'masa, eng ko'pi shuncha marta tezlashtiriladi
+MAX_TEZLIK = 1.3      # gap o'z vaqtiga sig'masa, eng ko'pi shuncha marta tezlashtiriladi (bundan tezi shoshilgandek eshitiladi)
 
 
 # ---------- Gaplarni guruhlash ----------
@@ -207,6 +207,98 @@ def birlashtir(video_fayl, trek, natija_fayl):
     except ValueError:
         _yigish(video_fayl, trek, natija_fayl, qayta_kodlash=True)
     return natija_fayl
+
+
+def _energiya(ovoz, qadam):
+    """Har qadam (10 ms) uchun ovoz kuchi, 50 ms bo'yicha silliqlangan."""
+    n = len(ovoz) // qadam
+    if n == 0:
+        return np.zeros(0, np.float32)
+    kuch = np.sqrt(np.mean(ovoz[:n * qadam].reshape(n, qadam) ** 2, axis=1))
+    return np.convolve(kuch, np.ones(5) / 5, mode="same")
+
+
+def _eng_uzun_jimlik(jim, kutilgan):
+    """Jim kadrlar ketma-ketliklaridan eng uzunini topadi (teng bo'lsa — kutilgan joyga yaqinini).
+    Gap ichidagi so'zlar orasidagi qisqa pauzalar emas, gaplar orasidagi uzun pauza kerak."""
+    eng, i, n = None, 0, len(jim)
+    while i < n:
+        if jim[i]:
+            j = i
+            while j < n and jim[j]:
+                j += 1
+            uzunlik, masofa = j - i, abs((i + j) / 2 - kutilgan)
+            if eng is None or (uzunlik, -masofa) > (eng[1] - eng[0], -abs((eng[0] + eng[1]) / 2 - kutilgan)):
+                eng = (i, j)
+            i = j
+        else:
+            i += 1
+    return eng if eng and eng[1] - eng[0] >= 8 else None       # kamida 80 ms
+
+
+def oraliqlarni_aniqla(ovoz, oraliqlar):
+    """Microsoft bergan gap vaqtlarini ovozning o'ziga qarab aniqlashtiradi.
+
+    Microsoft aytgan gap boshlanish vaqti biroz kechikadi, uzun matnda bu xato yig'ilib boradi.
+    Aynan o'sha vaqtdan kesilsa, gap boshidagi harflar tushib qoladi. Shuning uchun har bir
+    chegara atrofida eng JIM joyni (gaplar orasidagi pauzani) topib, o'sha yerdan kesamiz va
+    topilgan farqni (kechikishni) keyingi gaplar uchun hisobga olib boramiz.
+    Natija: har bir guruh uchun (boshi, oxiri) soniyalarda yoki None — chetlaridagi ortiqcha jimliksiz.
+    """
+    qadam = SR // 100
+    kuch = _energiya(ovoz, qadam)
+    if len(kuch) == 0:
+        return oraliqlar
+    jimlik = max(float(np.percentile(kuch, 20)) * 2.5, float(kuch.max()) * 0.02)
+    soni = len(kuch)
+
+    def kadr(soniya):
+        return min(max(int(round(soniya * 100)), 0), soni - 1)
+
+    bor = [i for i, o in enumerate(oraliqlar) if o]
+    kesimlar = {}                       # guruh -> uning boshlanishidagi kesish nuqtasi (kadr)
+    siljish = 0.0                       # Microsoft vaqti bilan haqiqiy ovoz orasidagi farq (soniya)
+    oldingi = 0
+    for tartib, g in enumerate(bor):
+        if tartib == 0:
+            kesimlar[g] = 0
+            continue
+        kutilgan = oraliqlar[g][0] + siljish
+        a, b = kadr(max(kutilgan - 0.9, oldingi / 100 + 0.15)), kadr(kutilgan + 0.35)
+        if b <= a:
+            a, b = kadr(oldingi / 100 + 0.05), kadr(oldingi / 100 + 0.6)
+        pauza = _eng_uzun_jimlik(kuch[a:b + 1] <= jimlik, kutilgan * 100 - a)
+        if pauza:                       # gaplar orasidagi pauzaning o'rtasidan kesamiz
+            p_bosh, p_oxir = a + pauza[0], a + pauza[1]
+            eng_jim = (p_bosh + p_oxir) // 2
+            haqiqiy = p_oxir / 100      # pauza tugagan joyda nutq boshlanadi
+            siljish = 0.5 * siljish + 0.5 * (haqiqiy - oraliqlar[g][0])
+        else:                           # pauza yo'q (juda tez nutq) — eng jim nuqta
+            eng_jim = a + int(np.argmin(kuch[a:b + 1]))
+        kesimlar[g] = eng_jim
+        oldingi = eng_jim
+
+    natija = [None] * len(oraliqlar)
+    for tartib, g in enumerate(bor):
+        bosh_k = kesimlar[g]
+        oxir_k = kesimlar[bor[tartib + 1]] if tartib + 1 < len(bor) else soni
+        # chetlaridagi jimlikni olib tashlaymiz, lekin 60 ms zaxira qoldiramiz
+        ichida = np.nonzero(kuch[bosh_k:oxir_k] > jimlik)[0]
+        if len(ichida):
+            bosh_k, oxir_k = max(bosh_k, bosh_k + ichida[0] - 6), min(oxir_k, bosh_k + ichida[-1] + 1 + 6)
+        natija[g] = (bosh_k / 100, oxir_k / 100)
+    return natija
+
+
+def yumshat(klip, ms=5):
+    """Kesilgan joyda "chiqillash" bo'lmasligi uchun boshi va oxirini 5 ms da yumshoq kiritadi."""
+    n = min(len(klip) // 2, SR * ms // 1000)
+    if n > 0:
+        klip = klip.copy()
+        oyna = np.linspace(0.0, 1.0, n, dtype=np.float32)
+        klip[:n] *= oyna
+        klip[-n:] *= oyna[::-1]
+    return klip
 
 
 def chegaralarni_guruhlarga(chegaralar, matnlar):
