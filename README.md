@@ -24,6 +24,8 @@ uchun dastur. Windows va Linux'da ishlaydi.
   ikki tilli videolarda ham hamma gaplar tarjima qilinadi
 - **Hamma uchun tushunarli** — tarjimadagi kitobiy so'zlar soddalashtiriladi, murakkab atamalar
   belgilanadi va sichqoncha ustiga borganda oddiy tilda tushuntiriladi
+- **Oflayn tarjimon** — Google bloklasa yoki internet bo'lmasa, tarjima kompyuterning o'zida davom
+  etadi (Meta NLLB-200 modeli, bir marta ~600 MB yuklanadi). Xohlasangiz, "Doim oflayn" rejimi
 - **Ilova 3 tilda** — interfeys tanlangan tarjima tiliga o'tadi
 - **Yorug' va qorong'i mavzu**, **yangilanishni bir tugma bilan o'rnatish**
 
@@ -176,6 +178,7 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `pleyer.py` | YouTube videosini brauzerda tarjima ovozi bilan sinxron o'ynatish (127.0.0.1 server) |
 | `dublyaj_xizmati.py` | Ovozni gaplar vaqtiga moslash va video bilan birlashtirish (PyAV) |
 | `tarjima_xizmati.py` | Google Tarjimon: bo'laklash, qayta urinish, aralash tillarni aniqlash |
+| `oflayn_tarjima.py` | Oflayn tarjimon: NLLB-200 (CTranslate2 + SentencePiece), yuklab olish |
 | `sodda_til.py` | Kitobiy so'zlarni oddiysiga almashtirish (uz/ru/tr) |
 | `izohlar.py` | Murakkab atamalar va ularning sodda izohlari (uz/ru/tr) |
 | `atamalar.py` | Nomlar lug'ati, talaffuz, raqamlarni so'z bilan yozish, gʻ/oʻ imlosi |
@@ -198,7 +201,7 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 |-------|--------|
 | `YouTube bu internet manzilidan yuklashga vaqtincha ruxsat bermayapti` | VPN'ni o'chiring yoki telefon internetiga ulaning, yoki 1-2 soat kuting. `pip install -U "yt-dlp[default]"` ham yordam beradi |
 | Brauzerda "Video unavailable" | Video egasi boshqa saytda ko'rsatishni taqiqlagan → **Internetsiz ko'rish uchun yuklash** |
-| `Google hozir tarjima qilishga ruxsat bermayapti` | Biroz kutib qayta urining, VPN'ni o'chirib ko'ring |
+| "Google javob bermayapti — oflayn tarjimon bilan davom etamiz" | Xato emas: tarjima oflayn davom etadi. Doim shunday bo'lsin desangiz — (i) → "Doim oflayn" |
 | `Microsoft (...) ishlamadi` | Ovoz xizmati band. Ruscha va turkcha uchun dastur o'zi Piper ovoziga o'tadi |
 | Yangilash: "o'zingiz qilgan o'zgarishlar bor" | Terminalda `git stash`, yangilang, keyin `git stash pop` |
 | Yangilash: "git o'rnatilmagan" / "GitHub'ga ulanmagan" | Yuqoridagi "GitHub'ga joylash" bo'limi |
@@ -218,4 +221,9 @@ Keyin `matnlar.py` ga ruscha va turkcha tarjimasini qo'shing va tekshiring:
 ```bash
 python dev/matnlarni_yig.py      # "tarjimasi yo'q: 0" chiqishi kerak
 ```
+
+## Litsenziyalar
+
+Oflayn tarjimon modeli — Meta NLLB-200 (distilled 600M), litsenziyasi **CC-BY-NC-4.0**: faqat
+notijorat maqsadda foydalanish mumkin. Shaxsiy o'qish uchun — bemalol.
 

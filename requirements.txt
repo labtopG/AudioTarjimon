@@ -8,3 +8,5 @@ av
 numpy
 num2words
 sv-ttk
+sentencepiece
+huggingface_hub

@@ -12,6 +12,7 @@ except ImportError:                    # o'rnatilmagan bo'lsa ham ilova ishlayve
     sv_ttk = None
 
 import izohlar
+import oflayn_tarjima
 import kochirish
 import til as til_tizimi
 import yangilash
@@ -927,6 +928,31 @@ class Ilova:
         ttk.Label(ichki, text=_("Versiya {v}", v=VERSIYA), style="Xira.TLabel").pack()
         ttk.Label(ichki, justify="center", text=(
             "\n" + _("Inglizcha video darslar va PDF kitoblarni\no'zbek, rus va turk tiliga tarjima qiladi.") + "\n")).pack()
+        # --- Tarjima usuli ---
+        ttk.Separator(ichki).pack(fill="x", pady=(4, 12))
+        ttk.Label(ichki, text=_("Tarjima usuli"), style="Qalin.TLabel").pack(anchor="w")
+        usul = tk.StringVar(value=self.b.tarjimon.usul)
+        for qiymat, matn in (("google", _("Google + oflayn zaxira (tavsiya)")),
+                             ("oflayn", _("Doim oflayn — internetsiz, Google'siz"))):
+            ttk.Radiobutton(ichki, text=matn, value=qiymat, variable=usul,
+                            command=lambda: self.b.tarjima_usulini_ornat(usul.get())).pack(anchor="w", pady=1)
+        holat = tk.StringVar()
+
+        def holatni_yangila():
+            tayyor = oflayn_tarjima.tarjimon().tayyormi()
+            holat.set(_("✓ Oflayn tarjimon o'rnatilgan") if tayyor else
+                      _("Oflayn tarjimon hali yuklanmagan (~600 MB, kerak bo'lganda o'zi yuklanadi)"))
+            yuklash.state(["disabled"] if tayyor or self.band else ["!disabled"])
+        ttk.Label(ichki, textvariable=holat, style="Xira.TLabel", wraplength=330, justify="left").pack(
+            anchor="w", pady=(6, 4))
+        yuklash = self._tugma(ichki, _("Oflayn tarjimonni hozir yuklab olish"),
+                              lambda: (oyna.destroy(), self._fonda(
+                                  lambda: oflayn_tarjima.tarjimon(self._xabar).yuklab_ol(),
+                                  lambda _n: self.holat.set(_("✓ Oflayn tarjimon o'rnatilgan")))), "yuklash")
+        yuklash.pack(fill="x", pady=(0, 12))
+        holatni_yangila()
+        oyna._ozgaruvchilar = (usul, holat)        # Python ularni xotiradan tozalab yubormasligi uchun
+        ttk.Separator(ichki).pack(fill="x", pady=(0, 12))
         for matn, buyruq, ikonka in (
                 (_("Yangilanishni tekshirish"), lambda: (oyna.destroy(), self._yangilashni_tekshir()), "yangilash"),
                 (_("Xatolar jurnalini ochish"), lambda: faylni_och(JURNAL_FAYLI) if JURNAL_FAYLI.exists() else None, "malumot"),

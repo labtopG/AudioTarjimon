@@ -1,5 +1,14 @@
 # O'zgarishlar tarixi
 
+## v1.7.0 — 2026-12-22
+
+- **Oflayn tarjimon (NLLB-200)**: Google bloklasa yoki internet bo'lmasa, ilova xato bermasdan
+  kompyuterning o'zidagi tarjimonga o'tadi. Model bir marta yuklanadi (~600 MB)
+- **Tarjima usuli** sozlamasi ((i) tugmasi): "Google + oflayn zaxira" yoki "Doim oflayn" — Google'siz,
+  matn kompyuterdan chiqmaydi
+- **Ish yo'qolmaydi**: tarjima yarmida to'xtasa, keyingi safar o'sha joydan davom etadi
+- Google band bo'lsa uzoq kutilmaydi (5 soniya, keyin oflayn)
+
 ## v1.6.2 — 2026-12-21
 
 - **O'lchov birliklari va pul ovozda to'liq aytiladi**: "16km" → "o'n olti kilometr", "60 km/soat" →

@@ -25,7 +25,7 @@ class Boshqaruvchi:
     def __init__(self, xabar=print, kutubxona_papkasi=KUTUBXONA_PAPKASI):
         self.xabar = xabar
         self.kutubxona = Kutubxona(kutubxona_papkasi)
-        self.tarjimon = TarjimaXizmati(xabar)
+        self.tarjimon = TarjimaXizmati(xabar, usul=self.kutubxona.sozlamalar.get("tarjima_usuli", "google"))
         self.video = VideoXizmati(xabar)
         self.pdf = PdfXizmati()
         self.ovoz = OvozXizmati(xabar)
@@ -146,10 +146,18 @@ class Boshqaruvchi:
             tarjima = qatorlar
         else:
             self.xabar(_("🔄 Tarjima qilinmoqda..."))
-            tarjima = self.tarjimon.qatorlarni_tarjima(qatorlar, element.get("asl_til") or "auto", til)
+            kesh = self.papka(eid) / f".tarjima_{til}.qisman.json"
+            tarjima = self.tarjimon.qatorlarni_tarjima(qatorlar, element.get("asl_til") or "auto", til,
+                                                       kesh_fayl=str(kesh))
+            kesh.unlink(missing_ok=True)
         matn = "\n".join(tarjima)
         (self.papka(eid) / f"tarjima_{til}.txt").write_text(matn, encoding="utf-8")
         return matn
+
+    def tarjima_usulini_ornat(self, usul):
+        """"google" (Google + oflayn zaxira) yoki "oflayn" (doim oflayn)."""
+        self.tarjimon.usul = usul
+        self.kutubxona.sozlama_yoz("tarjima_usuli", usul)
 
     def qayta_tarjima(self, eid, til):
         """Eski tarjima va undan yasalgan ovoz/dublyajni o'chirib, yangidan tarjima qiladi

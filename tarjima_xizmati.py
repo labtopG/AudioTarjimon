@@ -1,10 +1,21 @@
-"""Google Tarjimon orqali matn tarjima qilish (bo'laklab, qayta urinish bilan)."""
+"""Matn tarjima qilish: Google Tarjimon, u bloklasa — oflayn tarjimon (NLLB).
+
+Usullar (sozlamalarda tanlanadi):
+  "google" — avval Google (sifatliroq). Google bloklasa yoki internet bo'lmasa, xato bermasdan
+             oflayn tarjimonga o'tadi va 15 daqiqa davomida shu bilan ishlaydi.
+  "oflayn" — doim oflayn: Google ishlatilmaydi, matn kompyuterdan chiqmaydi.
+Tarjima qilingan bo'laklar faylga saqlab boriladi: ish to'xtasa, keyingi safar o'sha joydan davom etadi.
+"""
+import hashlib
+import json
+import os
 import re
 import textwrap
 import time
 
 import requests
 
+import oflayn_tarjima
 import atamalar
 from sodda_til import soddalashtir
 from til import _
@@ -17,9 +28,20 @@ class GoogleBand(Exception):
 class TarjimaXizmati:
     URL = "https://translate.googleapis.com/translate_a/single"
 
-    def __init__(self, xabar=print, chegara=1800):
+    GOOGLE_TANAFFUS = 15 * 60          # Google bloklasa, shuncha vaqt oflayn ishlaymiz
+
+    def __init__(self, xabar=print, chegara=1800, usul="google"):
         self.xabar = xabar
         self.chegara = chegara
+        self.usul = usul                 # "google" yoki "oflayn"
+        self._google_toxtagan = 0.0
+
+    def oflayn_ishlayaptimi(self):
+        return self.usul == "oflayn" or time.monotonic() < self._google_toxtagan
+
+    def _oflayn(self, matn, manba, maqsad):
+        qatorlar = matn.split("\n")
+        return "\n".join(oflayn_tarjima.tarjimon(self.xabar).tarjima(qatorlar, manba, maqsad))
 
     def _sorov(self, matn, manba, maqsad):
         parametrlar = {"client": "gtx", "sl": manba, "tl": maqsad, "dt": "t", "q": matn}
@@ -34,20 +56,22 @@ class TarjimaXizmati:
                 natija += qism[0]
         return natija
 
-    def _xavfsiz_sorov(self, matn, manba, maqsad, urinishlar=3):
+    def _xavfsiz_sorov(self, matn, manba, maqsad, urinishlar=2):
+        if self.oflayn_ishlayaptimi():
+            return self._oflayn(matn, manba, maqsad)
         for urinish in range(1, urinishlar + 1):
             try:
                 return self._sorov(matn, manba, maqsad)
-            except GoogleBand:
+            except (GoogleBand, requests.RequestException, ValueError, IndexError) as xato:
                 if urinish == urinishlar:
-                    break
-                kutish = urinish * 10
-                self.xabar(_("⚠️ Google band. {n} soniya kutamiz ({i}/{jami})...", n=kutish, i=urinish, jami=urinishlar))
-                time.sleep(kutish)
-        raise RuntimeError(_(
-            "Google hozir tarjima qilishga ruxsat bermayapti. "
-            "Birozdan keyin qayta urinib ko'ring (VPN yoqilgan bo'lsa, o'chirib ko'ring)."
-        ))
+                    # Google bloklagan yoki internet yo'q — xato bermasdan oflayn tarjimonga o'tamiz
+                    self._google_toxtagan = time.monotonic() + self.GOOGLE_TANAFFUS
+                    self.xabar(_("⚠️ Google javob bermayapti — oflayn tarjimon bilan davom etamiz"))
+                    oflayn_tarjima.jurnal.info("Google ishlamadi (%s), oflayn tarjimonga o'tildi", xato)
+                    return self._oflayn(matn, manba, maqsad)
+                if isinstance(xato, GoogleBand):
+                    self.xabar(_("⚠️ Google band. {n} soniya kutamiz ({i}/{jami})...", n=5, i=urinish, jami=urinishlar))
+                time.sleep(5)
 
     def _himoyali_sorov(self, matn, manba, maqsad):
         """Atamalarni (Rust, Linux, C++ ...) tarjimadan himoyalab tarjima qiladi.
@@ -86,9 +110,18 @@ class TarjimaXizmati:
             bolaklar.append("\n".join(joriy))
         return [b for b in bolaklar if b.strip()]
 
-    def qatorlarni_tarjima(self, qatorlar, manba, maqsad):
+    def qatorlarni_tarjima(self, qatorlar, manba, maqsad, kesh_fayl=None):
         """Qatorlar ro'yxatini tarjima qiladi. Natija AYNAN shuncha qatordan iborat bo'ladi
-        (dublyajda har bir gap o'z vaqtiga mos kelishi uchun)."""
+        (dublyajda har bir gap o'z vaqtiga mos kelishi uchun).
+        kesh_fayl berilsa, har bir tayyor bo'lak shu faylga yoziladi: ish yarmida to'xtasa,
+        keyingi safar tayyor bo'laklar qayta tarjima qilinmaydi."""
+        kesh = {}
+        if kesh_fayl and os.path.exists(kesh_fayl):
+            try:
+                with open(kesh_fayl, encoding="utf-8") as f:
+                    kesh = json.load(f)
+            except (OSError, ValueError):
+                kesh = {}
         guruhlar, joriy, uzunlik = [], [], 0
         for qator in qatorlar:
             if joriy and uzunlik + len(qator) + 1 > self.chegara:
@@ -101,6 +134,10 @@ class TarjimaXizmati:
 
         natija = []
         for raqam, guruh in enumerate(guruhlar, start=1):
+            kalit = hashlib.sha1((maqsad + "\n" + "\n".join(guruh)).encode("utf-8")).hexdigest()
+            if isinstance(kesh.get(kalit), list) and len(kesh[kalit]) == len(guruh):
+                natija.extend(kesh[kalit])            # oldingi safar tarjima qilingan
+                continue
             if len(guruhlar) > 1:
                 self.xabar(_("🔄 Tarjima: {i}/{jami}-bo'lak...", i=raqam, jami=len(guruhlar)))
             if len(guruh) == 1 and len(guruh[0]) >= self.chegara:
@@ -113,8 +150,15 @@ class TarjimaXizmati:
                 for qator in guruh:
                     tarjima.append(self._himoyali_sorov(qator, manba, maqsad).strip() if qator.strip() else "")
                     time.sleep(0.3)
-            natija.extend(self._qolganlarni_tarjima(guruh, tarjima, maqsad))
-            if raqam < len(guruhlar):
+            tarjima = self._qolganlarni_tarjima(guruh, tarjima, maqsad)
+            natija.extend(tarjima)
+            if kesh_fayl:
+                kesh[kalit] = tarjima
+                vaqtinchalik = f"{kesh_fayl}.yozilmoqda"
+                with open(vaqtinchalik, "w", encoding="utf-8") as f:
+                    json.dump(kesh, f, ensure_ascii=False)
+                os.replace(vaqtinchalik, kesh_fayl)
+            if raqam < len(guruhlar) and not self.oflayn_ishlayaptimi():
                 time.sleep(1)
         return natija
 
@@ -136,6 +180,8 @@ class TarjimaXizmati:
         """Google o'zgarishsiz qaytargan qatorlarni topib, tilni o'zi aniqlash ("auto") bilan qayta
         tarjima qiladi. Bu videoda ikki til aralash bo'lsa kerak (masalan, inglizcha va portugalcha):
         nutqni tanish tilni faqat boshidan aniqlaydi, boshqa tildagi gaplar esa tarjimasiz qolib ketadi."""
+        if self.oflayn_ishlayaptimi():           # oflayn tarjimonda "auto" yo'q — qayta urinish foydasiz
+            return tarjima
         qolgan = [i for i, (a, b) in enumerate(zip(asl, tarjima)) if self._tarjima_qilinmaganmi(a, b)]
         if not qolgan:
             return tarjima
@@ -159,6 +205,6 @@ class TarjimaXizmati:
             if len(bolaklar) > 1:
                 self.xabar(_("🔄 Tarjima: {i}/{jami}-bo'lak...", i=raqam, jami=len(bolaklar)))
             natijalar.append(self._himoyali_sorov(bolak, manba, maqsad))
-            if raqam < len(bolaklar):
+            if raqam < len(bolaklar) and not self.oflayn_ishlayaptimi():
                 time.sleep(1)
         return "\n".join(natijalar)

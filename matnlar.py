@@ -204,6 +204,33 @@ TARJIMALAR = {
         "Код обновлён, но не удалось установить библиотеки:",
         "Kod güncellendi ancak kütüphaneler kurulamadı:"),
 
+    # ---------- Oflayn tarjimon ----------
+    "Tarjima usuli": ("Способ перевода", "Çeviri yöntemi"),
+    "Google + oflayn zaxira (tavsiya)": ("Google + офлайн-резерв (рекомендуется)", "Google + çevrimdışı yedek (önerilir)"),
+    "Doim oflayn — internetsiz, Google'siz": ("Всегда офлайн — без интернета и Google", "Her zaman çevrimdışı — internetsiz, Google'sız"),
+    "✓ Oflayn tarjimon o'rnatilgan": ("✓ Офлайн-переводчик установлен", "✓ Çevrimdışı çevirmen kurulu"),
+    "Oflayn tarjimon hali yuklanmagan (~600 MB, kerak bo'lganda o'zi yuklanadi)": (
+        "Офлайн-переводчик ещё не загружен (~600 МБ, загрузится сам, когда понадобится)",
+        "Çevrimdışı çevirmen henüz indirilmedi (~600 MB, gerektiğinde kendisi indirilir)"),
+    "Oflayn tarjimonni hozir yuklab olish": ("Скачать офлайн-переводчик сейчас", "Çevrimdışı çevirmeni şimdi indir"),
+    "⬇️ Oflayn tarjimon yuklanmoqda (bir marta): {foiz}%": (
+        "⬇️ Загрузка офлайн-переводчика (один раз): {foiz}%",
+        "⬇️ Çevrimdışı çevirmen indiriliyor (bir kez): %{foiz}"),
+    "⏳ Oflayn tarjimon ishga tushirilmoqda...": ("⏳ Запуск офлайн-переводчика...", "⏳ Çevrimdışı çevirmen başlatılıyor..."),
+    "🔄 Oflayn tarjima: {i}/{jami} gap...": ("🔄 Офлайн-перевод: {i}/{jami} предложений...", "🔄 Çevrimdışı çeviri: {i}/{jami} cümle..."),
+    "⚠️ Google javob bermayapti — oflayn tarjimon bilan davom etamiz": (
+        "⚠️ Google не отвечает — продолжаем офлайн-переводчиком",
+        "⚠️ Google yanıt vermiyor — çevrimdışı çevirmenle devam ediliyor"),
+    "Oflayn tarjimon uchun huggingface_hub kutubxonasi kerak.": (
+        "Для офлайн-переводчика нужна библиотека huggingface_hub.",
+        "Çevrimdışı çevirmen için huggingface_hub kütüphanesi gerekli."),
+    "Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining.": (
+        "Не удалось загрузить офлайн-переводчик. Проверьте интернет и попробуйте снова.",
+        "Çevrimdışı çevirmen indirilemedi. İnterneti kontrol edip tekrar deneyin."),
+    "Oflayn tarjimon uchun kutubxona yetishmayapti: {nom}. Terminalda: pip install -r requirements.txt": (
+        "Для офлайн-переводчика не хватает библиотеки: {nom}. В терминале: pip install -r requirements.txt",
+        "Çevrimdışı çevirmen için kütüphane eksik: {nom}. Terminalde: pip install -r requirements.txt"),
+
     # ---------- Jarayon xabarlari ----------
     "♻️ Oldingi versiyadan {n} ta dars kutubxonaga qo'shildi": (
         "♻️ Из предыдущей версии в библиотеку добавлено уроков: {n}",
@@ -269,10 +296,6 @@ TARJIMALAR = {
     "Ovoz yaratib bo'lmadi. Internetni tekshirib, keyinroq urinib ko'ring.": (
         "Не удалось создать озвучку. Проверьте интернет и попробуйте позже.",
         "Ses oluşturulamadı. İnterneti kontrol edip daha sonra tekrar deneyin."),
-    "Google hozir tarjima qilishga ruxsat bermayapti. "
-    "Birozdan keyin qayta urinib ko'ring (VPN yoqilgan bo'lsa, o'chirib ko'ring).": (
-        "Google сейчас не разрешает переводить. Попробуйте чуть позже (если включён VPN — выключите его).",
-        "Google şu anda çeviriye izin vermiyor. Biraz sonra tekrar deneyin (VPN açıksa kapatmayı deneyin)."),
     'YouTube bu internet manzilidan yuklashga vaqtincha ruxsat bermayapti ("bot emasligingizni tasdiqlang").\n\n'
     "Nima qilish kerak:\n"
     "• VPN yoqilgan bo'lsa, o'chiring yoki boshqa serverga o'ting\n"
