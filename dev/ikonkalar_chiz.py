@@ -134,9 +134,25 @@ def malumot(c):
     c.arc(12, 7.8, 0.6, 0, 2 * math.pi); c.fill()
 
 
+def sozlama(c):        # tishli g'ildirak
+    tishlar = 8
+    c.new_sub_path()
+    for i in range(tishlar * 2):
+        a = i * math.pi / tishlar
+        r = 9.0 if i % 2 == 0 else 6.8
+        for da in (-0.17, 0.17):
+            x, y = 12 + r * math.cos(a + da), 12 + r * math.sin(a + da)
+            if i == 0 and da < 0:
+                c.move_to(x, y)
+            else:
+                c.line_to(x, y)
+    c.close_path(); c.stroke()
+    c.arc(12, 12, 3, 0, 2 * math.pi); c.stroke()
+
+
 CHIZIQLI = dict(qidirish=qidirish, qosh=qosh, video=video, kitob=kitob, ochirish=ochirish, chap=chap, ong=ong,
                 play=play, ovoz=ovoz, yuklash=yuklash, yangilash=yangilash, papka=papka, quyosh=quyosh, oy=oy,
-                internetsiz=internetsiz, hammasi=hammasi, qoyish=qoyish, tarjima=tarjima, malumot=malumot)
+                internetsiz=internetsiz, hammasi=hammasi, qoyish=qoyish, tarjima=tarjima, malumot=malumot, sozlama=sozlama)
 
 
 def chiziqli(nom, rang, olcham=20, xira=False):

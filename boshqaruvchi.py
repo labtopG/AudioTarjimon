@@ -155,7 +155,7 @@ class Boshqaruvchi:
         return matn
 
     def tarjima_usulini_ornat(self, usul):
-        """"google" (Google + oflayn zaxira) yoki "oflayn" (doim oflayn)."""
+        """"google" (avtomatik: Google, to'xtasa — oflayn) yoki "oflayn" (doim oflayn)."""
         self.tarjimon.usul = usul
         self.kutubxona.sozlama_yoz("tarjima_usuli", usul)
 

@@ -206,8 +206,18 @@ TARJIMALAR = {
 
     # ---------- Oflayn tarjimon ----------
     "Tarjima usuli": ("Способ перевода", "Çeviri yöntemi"),
-    "Google + oflayn zaxira (tavsiya)": ("Google + офлайн-резерв (рекомендуется)", "Google + çevrimdışı yedek (önerilir)"),
-    "Doim oflayn — internetsiz, Google'siz": ("Всегда офлайн — без интернета и Google", "Her zaman çevrimdışı — internetsiz, Google'sız"),
+    "Avtomatik (tavsiya)": ("Автоматически (рекомендуется)", "Otomatik (önerilir)"),
+    "Google bilan tarjima qiladi. Google to'xtasa yoki internet uzilsa — o'zi oflayn tarjimonga o'tib, ishni oxirigacha yetkazadi.": (
+        "Переводит через Google. Если Google остановится или пропадёт интернет — сам перейдёт на офлайн-переводчик и доведёт работу до конца.",
+        "Google ile çevirir. Google durursa veya internet kesilirse kendiliğinden çevrimdışı çevirmene geçer ve işi sonuna kadar tamamlar."),
+    "Doim oflayn": ("Всегда офлайн", "Her zaman çevrimdışı"),
+    "Google ishlatilmaydi, matn kompyuterdan chiqmaydi. Sifati biroz soddaroq.": (
+        "Google не используется, текст не покидает компьютер. Качество немного проще.",
+        "Google kullanılmaz, metin bilgisayardan çıkmaz. Kalitesi biraz daha basittir."),
+    "Sozlamalar": ("Настройки", "Ayarlar"),
+    "Ko'rinish": ("Внешний вид", "Görünüm"),
+    "Qorong'i mavzu": ("Тёмная тема", "Koyu tema"),
+    "Boshqa": ("Прочее", "Diğer"),
     "✓ Oflayn tarjimon o'rnatilgan": ("✓ Офлайн-переводчик установлен", "✓ Çevrimdışı çevirmen kurulu"),
     "Oflayn tarjimon hali yuklanmagan (~600 MB, kerak bo'lganda o'zi yuklanadi)": (
         "Офлайн-переводчик ещё не загружен (~600 МБ, загрузится сам, когда понадобится)",

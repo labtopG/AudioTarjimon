@@ -356,6 +356,8 @@ class Ilova:
         self._mavzu_tugmasini_yangila()
         self.mavzu_tugma.pack(side="right")
         self._ikonka(ttk.Button(yuqori, command=self._haqida, style="Toolbutton"), "malumot").pack(side="right")
+        self._tugma(yuqori, _("Sozlamalar"), self._sozlamalar, "sozlama", uslub="Toolbutton").pack(
+            side="right", padx=(0, 2))
         self.yangilash_tugma = self._tugma(yuqori, _("Yangilash"), self._yangilashni_tekshir, "yangilash",
                                            uslub="Toolbutton")
         self.yangilash_tugma.pack(side="right", padx=(0, 4))
@@ -913,7 +915,7 @@ class Ilova:
         else:
             self.internetsiz_belgi.pack_forget()
 
-    # ================= HAQIDA VA YANGILASH =================
+    # ================= HAQIDA, SOZLAMALAR VA YANGILASH =================
     def _haqida(self):
         oyna = tk.Toplevel(self.root)
         oyna.title(_("{nom} haqida", nom=NOMI))
@@ -928,36 +930,76 @@ class Ilova:
         ttk.Label(ichki, text=_("Versiya {v}", v=VERSIYA), style="Xira.TLabel").pack()
         ttk.Label(ichki, justify="center", text=(
             "\n" + _("Inglizcha video darslar va PDF kitoblarni\no'zbek, rus va turk tiliga tarjima qiladi.") + "\n")).pack()
-        # --- Tarjima usuli ---
-        ttk.Separator(ichki).pack(fill="x", pady=(4, 12))
-        ttk.Label(ichki, text=_("Tarjima usuli"), style="Qalin.TLabel").pack(anchor="w")
-        usul = tk.StringVar(value=self.b.tarjimon.usul)
-        for qiymat, matn in (("google", _("Google + oflayn zaxira (tavsiya)")),
-                             ("oflayn", _("Doim oflayn — internetsiz, Google'siz"))):
-            ttk.Radiobutton(ichki, text=matn, value=qiymat, variable=usul,
-                            command=lambda: self.b.tarjima_usulini_ornat(usul.get())).pack(anchor="w", pady=1)
-        holat = tk.StringVar()
+        self._tugma(ichki, _("Sozlamalar"), lambda: (oyna.destroy(), self._sozlamalar()), "sozlama").pack(
+            fill="x", pady=(4, 0))
+        oyna.bind("<Escape>", lambda _h: oyna.destroy())
 
-        def holatni_yangila():
-            tayyor = oflayn_tarjima.tarjimon().tayyormi()
-            holat.set(_("✓ Oflayn tarjimon o'rnatilgan") if tayyor else
-                      _("Oflayn tarjimon hali yuklanmagan (~600 MB, kerak bo'lganda o'zi yuklanadi)"))
-            yuklash.state(["disabled"] if tayyor or self.band else ["!disabled"])
-        ttk.Label(ichki, textvariable=holat, style="Xira.TLabel", wraplength=330, justify="left").pack(
-            anchor="w", pady=(6, 4))
+    def _sozlamalar(self):
+        eski = getattr(self, "_sozlama_oynasi", None)
+        if eski is not None and eski.winfo_exists():
+            eski.lift()
+            eski.focus_force()
+            return
+        oyna = self._sozlama_oynasi = tk.Toplevel(self.root)
+        oyna.title(_("Sozlamalar"))
+        oyna.resizable(False, False)
+        oyna.transient(self.root)
+        ichki = ttk.Frame(oyna, padding=(26, 22, 26, 24))
+        ichki.pack(fill="both", expand=True)
+
+        def bolim(matn, birinchi=False):
+            if not birinchi:
+                ttk.Separator(ichki).pack(fill="x", pady=(14, 12))
+            ttk.Label(ichki, text=matn, style="Qalin.TLabel").pack(anchor="w", pady=(0, 4))
+
+        # --- Tarjima ---
+        bolim(_("Tarjima usuli"), birinchi=True)
+        usul = tk.StringVar(value="oflayn" if self.b.tarjimon.usul == "oflayn" else "google")
+        for qiymat, matn, izoh in (
+                ("google", _("Avtomatik (tavsiya)"),
+                 _("Google bilan tarjima qiladi. Google to'xtasa yoki internet uzilsa — o'zi oflayn tarjimonga o'tib, "
+                   "ishni oxirigacha yetkazadi.")),
+                ("oflayn", _("Doim oflayn"),
+                 _("Google ishlatilmaydi, matn kompyuterdan chiqmaydi. Sifati biroz soddaroq."))):
+            ttk.Radiobutton(ichki, text=matn, value=qiymat, variable=usul,
+                            command=lambda: self.b.tarjima_usulini_ornat(usul.get())).pack(anchor="w", pady=(4, 0))
+            ttk.Label(ichki, text=izoh, style="Xira.TLabel", wraplength=360, justify="left").pack(
+                anchor="w", padx=(30, 0))
+        holat = tk.StringVar()
+        ttk.Label(ichki, textvariable=holat, style="Xira.TLabel", wraplength=380, justify="left").pack(
+            anchor="w", pady=(12, 4))
         yuklash = self._tugma(ichki, _("Oflayn tarjimonni hozir yuklab olish"),
                               lambda: (oyna.destroy(), self._fonda(
                                   lambda: oflayn_tarjima.tarjimon(self._xabar).yuklab_ol(),
                                   lambda _n: self.holat.set(_("✓ Oflayn tarjimon o'rnatilgan")))), "yuklash")
-        yuklash.pack(fill="x", pady=(0, 12))
-        holatni_yangila()
-        oyna._ozgaruvchilar = (usul, holat)        # Python ularni xotiradan tozalab yubormasligi uchun
-        ttk.Separator(ichki).pack(fill="x", pady=(0, 12))
+        yuklash.pack(fill="x")
+        tayyor = oflayn_tarjima.tarjimon().tayyormi()
+        holat.set(_("✓ Oflayn tarjimon o'rnatilgan") if tayyor else
+                  _("Oflayn tarjimon hali yuklanmagan (~600 MB, kerak bo'lganda o'zi yuklanadi)"))
+        if tayyor:
+            yuklash.pack_forget()
+        elif self.band:
+            yuklash.state(["disabled"])
+
+        # --- Ko'rinish ---
+        bolim(_("Ko'rinish"))
+        qorongi = tk.BooleanVar(value=self.mavzu == "dark")
+
+        def mavzu():
+            if qorongi.get() != (self.mavzu == "dark"):
+                self._mavzuni_almashtir()
+        ttk.Checkbutton(ichki, text=_("Qorong'i mavzu"), variable=qorongi, command=mavzu,
+                        style="Switch.TCheckbutton").pack(anchor="w")
+
+        # --- Boshqa ---
+        bolim(_("Boshqa"))
         for matn, buyruq, ikonka in (
                 (_("Yangilanishni tekshirish"), lambda: (oyna.destroy(), self._yangilashni_tekshir()), "yangilash"),
                 (_("Xatolar jurnalini ochish"), lambda: faylni_och(JURNAL_FAYLI) if JURNAL_FAYLI.exists() else None, "malumot"),
                 (_("Ma'lumotlar papkasi"), lambda: faylni_och(MALUMOTLAR), "papka")):
             self._tugma(ichki, matn, buyruq, ikonka).pack(fill="x", pady=3)
+        ttk.Label(ichki, text=f"{NOMI} v{VERSIYA}", style="Xira.TLabel").pack(pady=(10, 0))
+        oyna._ozgaruvchilar = (usul, holat, qorongi)     # Python ularni xotiradan tozalab yubormasligi uchun
         oyna.bind("<Escape>", lambda _h: oyna.destroy())
 
     def _eski_kutubxonalarni_ol(self):

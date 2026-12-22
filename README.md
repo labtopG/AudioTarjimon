@@ -201,11 +201,11 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 |-------|--------|
 | `YouTube bu internet manzilidan yuklashga vaqtincha ruxsat bermayapti` | VPN'ni o'chiring yoki telefon internetiga ulaning, yoki 1-2 soat kuting. `pip install -U "yt-dlp[default]"` ham yordam beradi |
 | Brauzerda "Video unavailable" | Video egasi boshqa saytda ko'rsatishni taqiqlagan → **Internetsiz ko'rish uchun yuklash** |
-| "Google javob bermayapti — oflayn tarjimon bilan davom etamiz" | Xato emas: tarjima oflayn davom etadi. Doim shunday bo'lsin desangiz — (i) → "Doim oflayn" |
+| "Google javob bermayapti — oflayn tarjimon bilan davom etamiz" | Xato emas: tarjima oflayn davom etadi. Doim shunday bo'lsin desangiz — ⚙ Sozlamalar → "Doim oflayn" |
 | `Microsoft (...) ishlamadi` | Ovoz xizmati band. Ruscha va turkcha uchun dastur o'zi Piper ovoziga o'tadi |
 | Yangilash: "o'zingiz qilgan o'zgarishlar bor" | Terminalda `git stash`, yangilang, keyin `git stash pop` |
 | Yangilash: "git o'rnatilmagan" / "GitHub'ga ulanmagan" | Yuqoridagi "GitHub'ga joylash" bo'limi |
-| Boshqa xato | Yuqoridagi (i) tugmasi → **Xatolar jurnalini ochish** — sababi o'sha yerda yozilgan |
+| Boshqa xato | Yuqoridagi ⚙ Sozlamalar → **Xatolar jurnalini ochish** — sababi o'sha yerda yozilgan |
 | Kutubxonalar buzildi | Dastur papkasidagi `.venv` ni o'chiring va qayta ishga tushiring |
 
 ---

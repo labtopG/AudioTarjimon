@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v1.7.1 — 2026-12-22
+
+- **⚙ Sozlamalar** tugmasi yuqori panelda: tarjima usuli, oflayn tarjimon, qorong'i mavzu,
+  yangilanish, xatolar jurnali va ma'lumotlar papkasi — hammasi bitta oynada
+- Tarjima usuli endi aniq nomlangan: **"Avtomatik"** (standart) — Google bilan tarjima qiladi, to'xtasa
+  o'zi oflaynga o'tib ishni oxirigacha yetkazadi (natija: tayyor dublyaj video); yoki **"Doim oflayn"**
+- "Haqida" oynasi soddalashtirildi
+
 ## v1.7.0 — 2026-12-22
 
 - **Oflayn tarjimon (NLLB-200)**: Google bloklasa yoki internet bo'lmasa, ilova xato bermasdan
