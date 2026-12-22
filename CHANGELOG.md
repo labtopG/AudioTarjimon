@@ -1,5 +1,12 @@
 # O'zgarishlar tarixi
 
+## v1.9.1 — 2026-12-22
+
+- "⬇️ N kishi yukladi" pastki qatorga ko'chirildi (yuqorida sig'mayotgan edi). Bosilsa: Windows va Linux
+  bo'yicha alohida
+- "Faol kompyuterlar" soni olib tashlandi: ochiq repozitoriyni robotlar ham klonlaydi, shuning uchun u
+  noto'g'ri edi. Endi faqat aniq son — o'rnatuvchi necha marta yuklab olingani
+
 ## v1.9.0 — 2026-12-22
 
 - **Bir tugmali yuklab olish sahifasi** (docs/index.html, GitHub Pages): Windows yoki Linux'ni o'zi aniqlaydi

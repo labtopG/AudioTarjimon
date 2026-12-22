@@ -353,10 +353,6 @@ class Ilova:
         versiya = ttk.Label(yuqori, text=f"v{VERSIYA}", style="Xira.TLabel", cursor="hand2")
         versiya.pack(side="left", padx=(8, 0), pady=(5, 0))
         versiya.bind("<Button-1>", lambda _h: self._haqida())
-        # Necha kishi ishlatyapti — faqat ilova egasida ko'rinadi (statistika.py)
-        self.statistika_belgi = ttk.Label(yuqori, style="Xira.TLabel", cursor="hand2")
-        self.statistika_belgi.bind("<Button-1>", lambda _h: self._statistika_haqida())
-        self._statistika = None
 
         self.mavzu_tugma = ttk.Button(yuqori, command=self._mavzuni_almashtir, style="Toolbutton")
         self._ikonka(self.mavzu_tugma, "oy")
@@ -474,7 +470,12 @@ class Ilova:
         past.grid(row=4, column=0, columnspan=2, sticky="ew")
         self.progress = ttk.Progressbar(past, mode="determinate", length=200)
         self.progress.pack(side="right")
-        ttk.Label(past, textvariable=self.holat).pack(side="left", fill="x", expand=True)
+        self._holat_yozuvi = ttk.Label(past, textvariable=self.holat)
+        self._holat_yozuvi.pack(side="left", fill="x", expand=True)
+        # Necha kishi yuklab oldi — faqat ilova egasida ko'rinadi (statistika.py)
+        self.statistika_belgi = ttk.Label(past, style="Xira.TLabel", cursor="hand2")
+        self.statistika_belgi.bind("<Button-1>", lambda _h: self._statistika_haqida())
+        self._statistika = None
 
         self.root.bind("<Prior>", lambda e: self._sahifaga_ot(self.sahifa - 1))
         self.root.bind("<Next>", lambda e: self._sahifaga_ot(self.sahifa + 1))
@@ -731,11 +732,8 @@ class Ilova:
                     self.holat.set(_("♻️ Oldingi versiyadan {n} ta dars kutubxonaga qo'shildi", n=soni))
             elif tur == "statistika":
                 self._statistika = qiymat
-                if qiymat.get("yuklaganlar") is not None:
-                    self.statistika_belgi.configure(text=_("⬇️ {n} kishi yukladi", n=qiymat["yuklaganlar"]))
-                else:
-                    self.statistika_belgi.configure(text=_("👥 {n} kishi", n=qiymat["soni"]))
-                self.statistika_belgi.pack(side="left", padx=(14, 0), pady=(5, 0))
+                self.statistika_belgi.configure(text=_("⬇️ {n} kishi yukladi", n=qiymat["jami"]))
+                self.statistika_belgi.pack(side="right", padx=(12, 16), before=self._holat_yozuvi)
             elif tur == "yangilanish":
                 self._yangi_versiya = qiymat
                 self.yangilash_tugma.configure(text=_("Yangi versiya: v{v}", v=qiymat), style="Accent.TButton")
@@ -1059,17 +1057,12 @@ class Ilova:
 
     def _statistika_haqida(self):
         d = self._statistika or {}
-        qatorlar = []
-        if d.get("yuklaganlar") is not None:
-            qatorlar = [_("Jami yuklab olingan: {n} marta", n=d["yuklaganlar"]), ""]
-        messagebox.showinfo(_("Foydalanuvchilar"), "\n".join(qatorlar + [
-            _("Hozir faol (oxirgi 14 kun): {n} ta kompyuter", n=d.get("soni", 0)),
-            _("Eng ko'p bo'lgan: {n} ta kompyuter ({sana})", n=d.get("eng_kop", 0), sana=d.get("eng_kop_sana", "—")),
-            _("Ilova jami {m} marta ochilgan ({sana} dan beri)", m=d.get("jami_murojaat", 0),
-              sana=d.get("boshlangan", "—")),
+        messagebox.showinfo(_("Yuklab olganlar"), "\n".join([
+            _("Ilova jami {n} marta yuklab olingan", n=d.get("jami", 0)),
+            _("Windows: {w}   Linux: {l}", w=d.get("windows", 0), l=d.get("linux", 0)),
             "",
-            _("Sonlar GitHub'dan olinadi va shu kompyuterda to'planib boradi (GitHub o'zi faqat 14 kunni "
-              "saqlaydi). Foydalanuvchilar haqida hech qanday ma'lumot yig'ilmaydi. Bu oyna faqat sizda — "
+            _("Son GitHub'dan olinadi: yuklab olish sahifasidagi o'rnatuvchi har safar yuklanganda GitHub uni "
+              "sanaydi. Foydalanuvchilar haqida hech qanday ma'lumot yig'ilmaydi. Bu son faqat sizda — "
               "repozitoriy egasida ko'rinadi.")]))
 
     def _yangilanishni_jim_tekshir(self):
