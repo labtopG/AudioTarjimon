@@ -2,6 +2,7 @@
 import logging
 import platform
 import queue
+import re
 import threading
 import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox, ttk
@@ -665,6 +666,26 @@ class Ilova:
             self.progress.stop()
             self.progress.configure(mode="determinate", value=0)
 
+    def _jarayonni_korsat(self, matn):
+        """Xabarda "45%" yoki "75/97" bo'lsa — pastdagi chiziq aniq foizni ko'rsatadi."""
+        if not self.band:
+            return
+        m = re.search(r"(\d+)\s*%", matn) or re.search(r"(?<![\d.])(\d+)\s*/\s*(\d+)(?![\d.]*\s*MB)", matn)
+        foiz = None
+        if m and m.lastindex == 1:
+            foiz = int(m.group(1))
+        elif m and int(m.group(2)):
+            foiz = int(m.group(1)) * 100 // int(m.group(2))
+        if foiz is None:
+            if str(self.progress.cget("mode")) != "indeterminate":
+                self.progress.configure(mode="indeterminate")
+                self.progress.start(12)
+            return
+        if str(self.progress.cget("mode")) != "determinate":
+            self.progress.stop()
+            self.progress.configure(mode="determinate")
+        self.progress.configure(value=max(0, min(100, foiz)))
+
     def _fonda(self, vazifa, tayyor=None):
         """Uzoq ishni alohida oqimda bajaradi; tugagach tayyor(natija) oynada chaqiriladi."""
         if self.band:
@@ -687,6 +708,7 @@ class Ilova:
             tur, tayyor, qiymat = self.navbat.get()
             if tur == "xabar":
                 self.holat.set(qiymat)
+                self._jarayonni_korsat(qiymat)
             elif tur == "natija":
                 self._band_qil(False)
                 self.holat.set(_("✓ Tayyor"))

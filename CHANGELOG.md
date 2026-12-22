@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v1.7.3 — 2026-12-22
+
+- **Ovoz yozish foizi**: "🔊 Ovoz yozilmoqda — 45%". Pastdagi chiziq ham endi aniq foizni ko'rsatadi
+  (tarjima bo'laklari, model yuklash, ovoz yozish)
+- **Oflayn tarjima "•" chiqarib qo'yardi**: endi ilova birinchi gaplarda modelni tekshiradi, kirish tartibini
+  o'zi tanlaydi; model baribir noto'g'ri ishlasa — buzuq tarjimani saqlamaydi, tushunarli xabar beradi
+- `python oflayn_tarjima.py` — oflayn tarjimonni tekshirish (fayllar, tokenlar, ikkala tartib)
+
 ## v1.7.2 — 2026-12-22
 
 - **Oflayn tarjimonni yuklash tuzatildi**: foiz 0% da qotib qolardi. Endi haqiqiy foiz, MB, tezlik va

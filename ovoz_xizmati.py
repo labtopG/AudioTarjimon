@@ -36,7 +36,7 @@ class EdgeOvoz:
     def __str__(self):
         return f"Microsoft ({self.nom})"
 
-    async def _oqim(self, matn):
+    async def _oqim(self, matn, jarayon=None, jami=0):
         tts = edge_tts.Communicate(matn, self.nom, boundary="SentenceBoundary")
         ovoz = bytearray()
         chegaralar = []
@@ -45,6 +45,8 @@ class EdgeOvoz:
                 ovoz.extend(bolak["data"])
             elif bolak["type"] == "SentenceBoundary":
                 chegaralar.append(bolak)
+                if jarayon and jami:
+                    jarayon(len(chegaralar) / jami)
         return bytes(ovoz), chegaralar
 
     def yoz(self, matn, fayl_asosi):
@@ -57,12 +59,12 @@ class EdgeOvoz:
         fayl.write_bytes(ovoz)
         return fayl
 
-    def kliplar(self, matnlar):
+    def kliplar(self, matnlar, jarayon=None):
         """Har bir matn (gap) uchun alohida ovoz bo'lagi. Hammasi BITTA so'rovda yaratiladi."""
         indekslar = [i for i, m in enumerate(matnlar) if m.strip()]
         gaplar = [_gap_qil(talaffuz(matnlar[i], self.til)) for i in indekslar]
         try:
-            ovoz_baytlari, chegaralar = asyncio.run(self._oqim("\n".join(gaplar)))
+            ovoz_baytlari, chegaralar = asyncio.run(self._oqim("\n".join(gaplar), jarayon, len(gaplar)))
         except (EdgeTTSException, OSError) as xato:
             raise OvozXatosi(str(xato)) from xato
         if not ovoz_baytlari:
@@ -118,8 +120,13 @@ class PiperOvoz:
             wav.writeframes((np.clip(ovoz, -1, 1) * 32767).astype(np.int16).tobytes())
         return fayl
 
-    def kliplar(self, matnlar):
-        return [self._bitta(m) if m.strip() else np.zeros(0, np.float32) for m in matnlar]
+    def kliplar(self, matnlar, jarayon=None):
+        natija = []
+        for i, m in enumerate(matnlar, start=1):
+            natija.append(self._bitta(m) if m.strip() else np.zeros(0, np.float32))
+            if jarayon:
+                jarayon(i / len(matnlar))
+        return natija
 
 
 class OvozXizmati:
@@ -135,16 +142,23 @@ class OvozXizmati:
     def _dvigatellar_bilan(self, til, ish):
         for dvigatel in self.OVOZLAR[til]:
             self.xabar(_("🔊 Ovoz yozilmoqda: {nom}...", nom=dvigatel))
+            oxirgi = [-1]
+
+            def jarayon(ulush, nom=dvigatel):
+                foiz = max(0, min(99, int(ulush * 100)))
+                if foiz != oxirgi[0]:
+                    oxirgi[0] = foiz
+                    self.xabar(_("🔊 Ovoz yozilmoqda: {nom} — {foiz}%", nom=nom, foiz=foiz))
             try:
-                return ish(dvigatel)
+                return ish(dvigatel, jarayon)
             except OvozXatosi:
                 self.xabar(_("⚠️ {nom} ishlamadi, keyingisiga o'tamiz.", nom=dvigatel))
         raise RuntimeError(_("Ovoz yaratib bo'lmadi. Internetni tekshirib, keyinroq urinib ko'ring."))
 
     def yoz(self, matn, fayl_asosi, til="uz"):
         """Bitta ovozli fayl (.mp3 yoki .wav) yaratadi."""
-        return self._dvigatellar_bilan(til, lambda d: d.yoz(matn, fayl_asosi))
+        return self._dvigatellar_bilan(til, lambda d, _j: d.yoz(matn, fayl_asosi))
 
     def kliplar(self, matnlar, til="uz"):
         """Har bir gap uchun alohida ovoz bo'lagi (dublyaj uchun)."""
-        return self._dvigatellar_bilan(til, lambda d: d.kliplar(matnlar))
+        return self._dvigatellar_bilan(til, lambda d, j: d.kliplar(matnlar, j))

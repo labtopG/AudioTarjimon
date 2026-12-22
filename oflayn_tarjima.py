@@ -45,6 +45,7 @@ class OflaynTarjimon:
         self.papka = Path(papka)
         self._tarjimon = None
         self._sp = None
+        self._format = None
         self._qulf = threading.Lock()
 
     # ---------- Model ----------
@@ -192,6 +193,45 @@ class OflaynTarjimon:
             natija.append(g)
         return natija
 
+    # Model kirishni qaysi tartibda kutadi: yangi — [til] gap </s>, eski — gap </s> [til]
+    FORMATLAR = ("yangi", "eski")
+
+    def _toplamni_tarjima(self, toplam, manba_kod, maqsad_kod, fmt):
+        manbalar = []
+        for g in toplam:
+            tokenlar = self._sp.encode(g, out_type=str)
+            manbalar.append([manba_kod] + tokenlar + ["</s>"] if fmt == "yangi" else tokenlar + ["</s>", manba_kod])
+        natijalar = self._tarjimon.translate_batch(
+            manbalar, target_prefix=[[maqsad_kod]] * len(toplam), beam_size=2,
+            max_decoding_length=256, repetition_penalty=1.1)
+        chiqish = []
+        for n in natijalar:
+            tokenlar = [t for t in n.hypotheses[0] if t not in (maqsad_kod, "</s>", "<s>", "<unk>", "<pad>")]
+            chiqish.append(self._sp.decode(tokenlar).strip())
+        return chiqish
+
+    @staticmethod
+    def _yaroqlimi(manbalar, tarjimalar):
+        """Tarjima ma'noli matnmi? (Buzilgan model hamma gapga bir xil "•" yoki bo'sh qaytaradi.)"""
+        harfli = [(m, t) for m, t in zip(manbalar, tarjimalar) if re.search(r"[^\W\d_]{2}", m)]
+        if not harfli:
+            return True
+        yaxshi = [t for _m, t in harfli if re.search(r"[^\W\d_]{2}", t)]
+        if len(yaxshi) < max(1, len(harfli) * 0.7):
+            return False
+        return len(harfli) < 3 or len(set(yaxshi)) > 1
+
+    def _formatni_aniqla(self, toplam, manba_kod, maqsad_kod):
+        sinov = toplam[:4]
+        for fmt in self.FORMATLAR:
+            natija = self._toplamni_tarjima(sinov, manba_kod, maqsad_kod, fmt)
+            jurnal.info("Oflayn tarjimon sinovi (%s): %r -> %r", fmt, sinov[:2], natija[:2])
+            if self._yaroqlimi(sinov, natija):
+                self._format = fmt
+                return
+        raise RuntimeError(_("Oflayn tarjimon noto'g'ri natija bermoqda (model buzilgan bo'lishi mumkin). "
+                             "Sozlamalarda \"Avtomatik\" ni tanlang va xatolar jurnalini menga yuboring."))
+
     def tarjima(self, qatorlar, manba, maqsad):
         """Qatorlar ro'yxatini tarjima qiladi; natija aynan shuncha qator (bo'shlari bo'sh qoladi)."""
         self._yukla()
@@ -207,13 +247,9 @@ class OflaynTarjimon:
             if len(gaplar) > TOPLAM:
                 self.xabar(_("🔄 Oflayn tarjima: {i}/{jami} gap...", i=min(bosh + TOPLAM, len(gaplar)), jami=len(gaplar)))
             toplam = gaplar[bosh:bosh + TOPLAM]
-            manbalar = [[manba_kod] + self._sp.encode(g, out_type=str) + ["</s>"] for g in toplam]
-            natijalar = self._tarjimon.translate_batch(
-                manbalar, target_prefix=[[maqsad_kod]] * len(toplam), beam_size=2,
-                max_decoding_length=256, repetition_penalty=1.1)
-            for n in natijalar:
-                tokenlar = [t for t in n.hypotheses[0] if t != maqsad_kod and t != "</s>"]
-                tarjimalar.append(self._sp.decode(tokenlar).strip())
+            if self._format is None:
+                self._formatni_aniqla(toplam, manba_kod, maqsad_kod)
+            tarjimalar.extend(self._toplamni_tarjima(toplam, manba_kod, maqsad_kod, self._format))
         natija = [[] for _q in qatorlar]
         for i, matn in zip(joylar, tarjimalar):
             natija[i].append(matn)
@@ -233,11 +269,19 @@ def tarjimon(xabar=print):
 
 
 def _sinov():                                   # python oflayn_tarjima.py — tez tekshirish
+    import ctranslate2
     t = tarjimon()
+    t._yukla()
+    print("ctranslate2:", ctranslate2.__version__, "| papka:", t.papka)
+    for f in sorted(t.papka.iterdir()):
+        print(f"   {f.name:32} {f.stat().st_size:>12,} bayt")
+    gap = "Hello everyone, today we will learn about pointers in C++."
+    print("tokenlar:", t._sp.encode(gap, out_type=str)[:12])
+    for fmt in t.FORMATLAR:
+        print(f"[{fmt}] ->", t._toplamni_tarjima([gap], "eng_Latn", "uzn_Latn", fmt))
     boshlandi = time.time()
     for til in ("uz", "ru", "tr"):
-        print(til, "->", t.tarjima(["Hello everyone, today we will learn about pointers in C++.",
-                                    "A compiler translates source code into machine code."], "en", til))
+        print(til, "->", t.tarjima([gap, "A compiler translates source code into machine code."], "en", til))
     print(f"vaqt: {time.time() - boshlandi:.1f} s")
 
 

@@ -270,6 +270,10 @@ TARJIMALAR = {
         "🎚 Ses, videodaki konuşma zamanlamasına uyarlanıyor..."),
     "🎬 Dublyaj video yig'ilmoqda...": ("🎬 Сборка видео с дубляжом...", "🎬 Dublajlı video oluşturuluyor..."),
     "🔊 Ovoz yozilmoqda: {nom}...": ("🔊 Запись озвучки: {nom}...", "🔊 Ses kaydediliyor: {nom}..."),
+    "Oflayn tarjimon noto'g'ri natija bermoqda (model buzilgan bo'lishi mumkin). Sozlamalarda \"Avtomatik\" ni tanlang va xatolar jurnalini menga yuboring.": (
+        "Офлайн-переводчик выдаёт неверный результат (возможно, модель повреждена). Выберите в настройках «Автоматически» и отправьте журнал ошибок.",
+        "Çevrimdışı çevirmen hatalı sonuç veriyor (model bozulmuş olabilir). Ayarlarda \"Otomatik\" seçin ve hata günlüğünü gönderin."),
+    "🔊 Ovoz yozilmoqda: {nom} — {foiz}%": ("🔊 Запись озвучки: {nom} — {foiz}%", "🔊 Ses kaydediliyor: {nom} — %{foiz}"),
     "⚠️ {nom} ishlamadi, keyingisiga o'tamiz.": ("⚠️ {nom} не сработал, пробуем следующий.", "⚠️ {nom} çalışmadı, sonrakine geçiliyor."),
     "Piper, oflayn ({nom})": ("Piper, офлайн ({nom})", "Piper, çevrimdışı ({nom})"),
     "⬇️ YouTube'dan ovoz yuklanmoqda...": ("⬇️ Загрузка звука с YouTube...", "⬇️ YouTube'dan ses indiriliyor..."),
