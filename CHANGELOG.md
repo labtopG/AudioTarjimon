@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v1.7.2 — 2026-12-22
+
+- **Oflayn tarjimonni yuklash tuzatildi**: foiz 0% da qotib qolardi. Endi haqiqiy foiz, MB, tezlik va
+  qolgan vaqt ko'rsatiladi; internet uzilsa — to'xtagan joyidan davom etadi (boshidan emas)
+- `huggingface_hub` kutubxonasi endi kerak emas
+
 ## v1.7.1 — 2026-12-22
 
 - **⚙ Sozlamalar** tugmasi yuqori panelda: tarjima usuli, oflayn tarjimon, qorong'i mavzu,

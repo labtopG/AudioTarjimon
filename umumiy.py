@@ -6,7 +6,7 @@ import platform
 import subprocess
 from pathlib import Path
 
-VERSIYA = "1.7.1"
+VERSIYA = "1.7.2"
 NOMI = "Audio Tarjimon"
 
 DASTUR_PAPKASI = Path(__file__).resolve().parent

@@ -231,9 +231,9 @@ TARJIMALAR = {
     "⚠️ Google javob bermayapti — oflayn tarjimon bilan davom etamiz": (
         "⚠️ Google не отвечает — продолжаем офлайн-переводчиком",
         "⚠️ Google yanıt vermiyor — çevrimdışı çevirmenle devam ediliyor"),
-    "Oflayn tarjimon uchun huggingface_hub kutubxonasi kerak.": (
-        "Для офлайн-переводчика нужна библиотека huggingface_hub.",
-        "Çevrimdışı çevirmen için huggingface_hub kütüphanesi gerekli."),
+    "⚠️ Internet uzildi — {n} soniyadan keyin davom etamiz...": (
+        "⚠️ Интернет прервался — продолжим через {n} секунд...",
+        "⚠️ İnternet kesildi — {n} saniye sonra devam edeceğiz..."),
     "Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining.": (
         "Не удалось загрузить офлайн-переводчик. Проверьте интернет и попробуйте снова.",
         "Çevrimdışı çevirmen indirilemedi. İnterneti kontrol edip tekrar deneyin."),

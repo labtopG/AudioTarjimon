@@ -11,6 +11,7 @@ tarjimonga o'tadi. "Doim oflayn" tanlansa — Google umuman ishlatilmaydi, matn 
 import logging
 import os
 import re
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -50,40 +51,109 @@ class OflaynTarjimon:
     def tayyormi(self):
         return (self.papka / "model.bin").is_file() and (self.papka / "sentencepiece.bpe.model").is_file()
 
+    # ---------- Yuklab olish ----------
+    HF = "https://huggingface.co"
+    QAYTA_KUTISH = 10           # internet uzilsa, necha soniyadan keyin davom etamiz
+
+    def _fayllar_royxati(self):
+        """Qaysi fayllar yuklanishi kerak: [(url, nom, hajm), ...]."""
+        import requests
+        royxat = []
+        for ombor in MODEL_OMBORLARI:
+            try:
+                javob = requests.get(f"{self.HF}/api/models/{ombor}", params={"blobs": "true"}, timeout=30)
+                javob.raise_for_status()
+                for f in javob.json().get("siblings", []):
+                    nom = f.get("rfilename", "")
+                    if nom in ("model.bin", "config.json") or "vocabulary" in nom:
+                        royxat.append((f"{self.HF}/{ombor}/resolve/main/{nom}", nom, int(f.get("size") or 0)))
+                if any(n == "model.bin" for _u, n, _h in royxat):
+                    break
+                royxat = []
+            except Exception:                    # noqa: BLE001 — keyingi omborni sinaymiz
+                jurnal.warning("Ombor ro'yxati olinmadi: %s", ombor, exc_info=True)
+                royxat = []
+        if not royxat:
+            raise RuntimeError(_("Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining."))
+        ombor, nom = TOKENIZER_OMBORI
+        royxat.append((f"{self.HF}/{ombor}/resolve/main/{nom}", nom, 0))    # ~5 MB
+        return royxat
+
+    def _faylni_yukla(self, url, nom, hajm, holat):
+        """Bitta faylni yuklaydi. Uzilsa — .qism faylidan davom etadi (qayta boshlamaydi)."""
+        import requests
+        nishon = self.papka / nom
+        if nishon.is_file() and (not hajm or nishon.stat().st_size == hajm):
+            holat["tayyor"] += nishon.stat().st_size
+            return
+        qism = self.papka / (nom + ".qism")
+        for urinish in range(1, 6):
+            bor = qism.stat().st_size if qism.exists() else 0
+            sarlavha = {"Range": f"bytes={bor}-"} if bor else {}
+            try:
+                with requests.get(url, headers=sarlavha, stream=True, timeout=(20, 60)) as javob:
+                    if javob.status_code == 416:          # allaqachon to'liq
+                        break
+                    javob.raise_for_status()
+                    if bor and javob.status_code != 206:  # server davom ettirishni bilmaydi — boshidan
+                        bor = 0
+                    holat["joriy"] = bor
+                    with open(qism, "ab" if bor else "wb") as f:
+                        for bolak in javob.iter_content(1 << 20):
+                            f.write(bolak)
+                            holat["joriy"] += len(bolak)
+                break
+            except (requests.RequestException, OSError) as xato:
+                jurnal.warning("Yuklash uzildi (%s, %d-urinish): %s", nom, urinish, xato)
+                if urinish == 5:
+                    raise RuntimeError(_("Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining.")
+                                       + f"\n({xato})") from xato
+                self.xabar(_("⚠️ Internet uzildi — {n} soniyadan keyin davom etamiz...", n=self.QAYTA_KUTISH))
+                time.sleep(self.QAYTA_KUTISH)
+        if hajm and qism.stat().st_size != hajm:
+            qism.unlink(missing_ok=True)
+            raise RuntimeError(_("Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining."))
+        os.replace(qism, nishon)
+        holat["tayyor"] += nishon.stat().st_size
+        holat["joriy"] = 0
+
     def yuklab_ol(self):
-        """Modelni bir marta yuklab oladi (~600 MB). Jarayon foizda ko'rsatiladi."""
+        """Modelni bir marta yuklab oladi (~600 MB). Foiz, tezlik va qolgan vaqt ko'rsatiladi;
+        internet uzilsa — to'xtagan joyidan davom etadi."""
         if self.tayyormi():
             return
-        try:
-            from huggingface_hub import hf_hub_download, snapshot_download
-        except ImportError as xato:
-            raise RuntimeError(_("Oflayn tarjimon uchun huggingface_hub kutubxonasi kerak.")) from xato
         self.papka.mkdir(parents=True, exist_ok=True)
+        shutil.rmtree(self.papka / ".cache", ignore_errors=True)    # v1.7.0–1.7.1 dan qolgan chala fayllar
+        self.xabar(_("⬇️ Oflayn tarjimon yuklanmoqda (bir marta): {foiz}%", foiz=0))
+        royxat = self._fayllar_royxati()
+        jami = (sum(h for _u, _n, h in royxat) + 5_000_000) if royxat[0][2] else TAXMINIY_HAJM
+        holat = {"tayyor": 0, "joriy": 0}
         tugadi = threading.Event()
 
-        def kuzat():                  # papka hajmiga qarab foizni ko'rsatib turamiz
-            while not tugadi.wait(1.5):
-                hajm = sum(f.stat().st_size for f in self.papka.rglob("*") if f.is_file())
-                self.xabar(_("⬇️ Oflayn tarjimon yuklanmoqda (bir marta): {foiz}%",
-                             foiz=min(99, int(hajm * 100 / TAXMINIY_HAJM))))
+        def kuzat():
+            oldingi, vaqt = None, time.monotonic()
+            while not tugadi.wait(1.0):
+                hozir = holat["tayyor"] + holat["joriy"]
+                t = time.monotonic()
+                tezlik = (hozir - oldingi) / (t - vaqt) if oldingi is not None and t > vaqt else 0
+                oldingi, vaqt = hozir, t
+                foiz = min(99, int(hozir * 100 / jami))
+                matn = _("⬇️ Oflayn tarjimon yuklanmoqda (bir marta): {foiz}%", foiz=foiz)
+                matn += f"  —  {hozir / 1e6:.0f} / {jami / 1e6:.0f} MB"
+                if tezlik > 1000:
+                    qoldi = int((jami - hozir) / tezlik)
+                    matn += f", {tezlik / 1e6:.1f} MB/s, ~{qoldi // 60}:{qoldi % 60:02d}"
+                self.xabar(matn)
         threading.Thread(target=kuzat, daemon=True).start()
-        oxirgi_xato = None
         try:
-            for ombor in MODEL_OMBORLARI:
-                try:
-                    snapshot_download(ombor, local_dir=str(self.papka),
-                                      allow_patterns=["model.bin", "config.json", "*vocabulary*"])
-                    hf_hub_download(TOKENIZER_OMBORI[0], TOKENIZER_OMBORI[1], local_dir=str(self.papka))
-                    if self.tayyormi():
-                        jurnal.info("Oflayn tarjimon yuklandi: %s", ombor)
-                        return
-                except Exception as xato:          # noqa: BLE001 — keyingi omborni sinaymiz
-                    jurnal.warning("Oflayn tarjimon yuklanmadi (%s)", ombor, exc_info=True)
-                    oxirgi_xato = xato
+            for url, nom, hajm in royxat:
+                self._faylni_yukla(url, nom, hajm, holat)
         finally:
             tugadi.set()
-        raise RuntimeError(_("Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining.")
-                           + (f"\n({oxirgi_xato})" if oxirgi_xato else ""))
+        if not self.tayyormi():
+            raise RuntimeError(_("Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining."))
+        jurnal.info("Oflayn tarjimon yuklandi")
+        self.xabar(_("✓ Oflayn tarjimon o'rnatilgan"))
 
     def _yukla(self):
         with self._qulf:
