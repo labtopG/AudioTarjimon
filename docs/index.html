@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio Tarjimon — yuklab olish</title>
+<meta name="description" content="Inglizcha video darslar va PDF kitoblarni o'zbek, rus va turk tiliga tarjima qiladigan bepul ilova. Windows va Linux.">
+<link rel="icon" href="favicon.png">
+<style>
+  :root { --fon:#f6f7f9; --karta:#fff; --matn:#1b1f24; --xira:#5b6470; --urgu:#0a5ec0; --urgu2:#084c9c; --chiziq:#e2e6ea; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fon:#16181b; --karta:#1f2226; --matn:#eef0f2; --xira:#a2aab3; --urgu:#4fb3ff; --urgu2:#7cc6ff; --chiziq:#30343a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; background:var(--fon); color:var(--matn); line-height:1.55; }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { display:flex; align-items:center; gap:16px; }
+  header img { width:64px; height:64px; }
+  h1 { font-size: 2rem; margin:0; }
+  .shior { color:var(--xira); margin:4px 0 0; }
+  .asosiy { margin: 36px 0 12px; display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+  .tugma { display:inline-flex; align-items:center; gap:10px; background:var(--urgu); color:#fff; text-decoration:none;
+           font-size:1.15rem; font-weight:600; padding:16px 28px; border-radius:10px; border:0; cursor:pointer; }
+  .tugma:hover { background:var(--urgu2); }
+  @media (prefers-color-scheme: dark) { .tugma { color:#0b1420; } }
+  .izoh { color:var(--xira); font-size:.92rem; }
+  .kartalar { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-top:28px; }
+  .karta { background:var(--karta); border:1px solid var(--chiziq); border-radius:12px; padding:20px 22px; }
+  .karta h2 { font-size:1.15rem; margin:0 0 10px; }
+  .karta ol { padding-left: 20px; margin: 8px 0 0; }
+  .karta li { margin: 4px 0; }
+  .buyruq { display:flex; gap:8px; align-items:stretch; margin:10px 0; }
+  .buyruq code { flex:1; background:var(--fon); border:1px solid var(--chiziq); border-radius:8px; padding:10px 12px;
+                 font-size:.82rem; overflow-x:auto; white-space:nowrap; }
+  .nusxa { background:var(--karta); color:var(--matn); border:1px solid var(--chiziq); border-radius:8px; padding:0 12px; cursor:pointer; font: inherit; }
+  a.oddiy { color: var(--urgu); }
+  .rasm { margin-top:36px; width:100%; border-radius:12px; border:1px solid var(--chiziq); }
+  footer { margin-top:28px; color:var(--xira); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo.png" alt="" onerror="this.style.display='none'">
+    <div>
+      <h1>Audio Tarjimon</h1>
+      <p class="shior">Inglizcha video darslar va PDF kitoblarni o'zbek, rus va turk tiliga tarjima qiladi — matn va ovoz bilan.</p>
+    </div>
+  </header>
+
+  <div class="asosiy">
+    <a id="asosiy-tugma" class="tugma" href="#yuklash">⬇️ Yuklab olish</a>
+    <span id="asosiy-izoh" class="izoh">Bepul. Windows 10/11 va Linux (Ubuntu) uchun.</span>
+  </div>
+
+  <div class="kartalar" id="yuklash">
+    <section class="karta" id="windows">
+      <h2>🪟 Windows</h2>
+      <a class="tugma" href="https://github.com/labtopG/AudioTarjimon/releases/download/ornatuvchi/AudioTarjimon-Windows.bat">⬇️ Windows uchun yuklab olish</a>
+      <ol>
+        <li>Yuklab olingan <b>AudioTarjimon-Windows.bat</b> faylini ikki marta bosing.</li>
+        <li>"Windows protected your PC" chiqsa: <b>More info → Run anyway</b>.</li>
+        <li>Tugagach, Ish stolidagi <b>Audio Tarjimon</b> ikonkasini bosing.</li>
+      </ol>
+    </section>
+    <section class="karta" id="linux">
+      <h2>🐧 Linux</h2>
+      <p style="margin:0">Terminalni oching (<b>Ctrl+Alt+T</b>) va shu qatorni joylang:</p>
+      <div class="buyruq">
+        <code id="linux-buyruq">bash &lt;(curl -fsSL https://github.com/labtopG/AudioTarjimon/releases/download/ornatuvchi/AudioTarjimon-Linux.sh)</code>
+        <button class="nusxa" onclick="nusxala()" id="nusxa-tugma">Nusxa</button>
+      </div>
+      <p class="izoh" style="margin:0">yoki <a class="oddiy" href="https://github.com/labtopG/AudioTarjimon/releases/download/ornatuvchi/AudioTarjimon-Linux.sh">faylni yuklab oling</a> va terminalda: <code>bash ~/Downloads/AudioTarjimon-Linux.sh</code></p>
+      <p class="izoh">Tugagach, ilova menyuda va Ish stolida paydo bo'ladi.</p>
+    </section>
+  </div>
+
+  <img class="rasm" src="ekran_yorug.png" alt="Audio Tarjimon oynasi" onerror="this.style.display='none'">
+
+  <footer>
+    Ilova o'zi yangilanib turadi — "Yangilash" tugmasi bilan. Manba kodi:
+    <a class="oddiy" href="https://github.com/labtopG/AudioTarjimon">github.com/labtopG/AudioTarjimon</a>
+  </footer>
+</main>
+<script>
+  // Foydalanuvchining tizimiga mos tugmani oldinga chiqaramiz
+  (function () {
+    var ua = navigator.userAgent || "";
+    var tugma = document.getElementById("asosiy-tugma");
+    var izoh = document.getElementById("asosiy-izoh");
+    if (/Windows/i.test(ua)) {
+      tugma.href = "https://github.com/labtopG/AudioTarjimon/releases/download/ornatuvchi/AudioTarjimon-Windows.bat";
+      tugma.textContent = "⬇️ Windows uchun yuklab olish";
+      izoh.textContent = "Yuklangan faylni ikki marta bosing — qolganini o'zi qiladi.";
+    } else if (/Linux|X11/i.test(ua) && !/Android/i.test(ua)) {
+      tugma.href = "#linux";
+      tugma.textContent = "🐧 Linux uchun o'rnatish";
+      izoh.textContent = "Pastdagi bitta qatorni terminalga joylang.";
+      document.getElementById("yuklash").insertBefore(document.getElementById("linux"), document.getElementById("windows"));
+    }
+  })();
+  function nusxala() {
+    var matn = document.getElementById("linux-buyruq").textContent;
+    var t = document.getElementById("nusxa-tugma");
+    (navigator.clipboard ? navigator.clipboard.writeText(matn) : Promise.reject()).then(
+      function () { t.textContent = "✓"; setTimeout(function () { t.textContent = "Nusxa"; }, 1500); },
+      function () { window.prompt("Nusxa oling:", matn); });
+  }
+</script>
+</body>
+</html>

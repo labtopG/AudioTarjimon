@@ -216,10 +216,15 @@ TARJIMALAR = {
         "Google kullanılmaz, metin bilgisayardan çıkmaz. Kalitesi biraz daha basittir."),
     "Sozlamalar": ("Настройки", "Ayarlar"),
     "👥 {n} kishi": ("👥 {n} чел.", "👥 {n} kişi"),
+    "⬇️ {n} kishi yukladi": ("⬇️ {n} скачиваний", "⬇️ {n} kişi indirdi"),
+    "Jami yuklab olingan: {n} marta": ("Всего скачиваний: {n}", "Toplam indirme: {n}"),
     "Foydalanuvchilar": ("Пользователи", "Kullanıcılar"),
-    "Oxirgi 14 kunda ilovani {n} ta kompyuter ishlatgan (sizniki ham shu ichida).\nIlova jami {m} marta ochilgan.\n\nSon GitHub'dan olinadi: har bir ilova ochilganda yangilanishni tekshiradi, GitHub esa nechta alohida kompyuter murojaat qilganini sanaydi. Foydalanuvchilar haqida hech qanday ma'lumot yig'ilmaydi. Bu son faqat sizda — repozitoriy egasida ko'rinadi.": (
-        "За последние 14 дней приложением пользовались {n} компьютеров (включая ваш).\nВсего запусков: {m}.\n\nЧисло берётся с GitHub: каждое приложение при запуске проверяет обновления, а GitHub считает, сколько разных компьютеров обратилось. Никакие данные о пользователях не собираются. Это число видно только вам — владельцу репозитория.",
-        "Son 14 günde uygulamayı {n} bilgisayar kullandı (sizinki dahil).\nToplam açılış: {m}.\n\nSayı GitHub'dan alınır: her uygulama açılışta güncellemeleri kontrol eder, GitHub da kaç farklı bilgisayarın eriştiğini sayar. Kullanıcılar hakkında hiçbir veri toplanmaz. Bu sayıyı yalnızca siz — depo sahibi — görürsünüz."),
+    "Hozir faol (oxirgi 14 kun): {n} ta kompyuter": ("Активны сейчас (последние 14 дней): {n} компьютеров", "Şu an aktif (son 14 gün): {n} bilgisayar"),
+    "Eng ko'p bo'lgan: {n} ta kompyuter ({sana})": ("Максимум: {n} компьютеров ({sana})", "En yüksek: {n} bilgisayar ({sana})"),
+    "Ilova jami {m} marta ochilgan ({sana} dan beri)": ("Всего запусков: {m} (с {sana})", "Toplam açılış: {m} ({sana} tarihinden beri)"),
+    "Sonlar GitHub'dan olinadi va shu kompyuterda to'planib boradi (GitHub o'zi faqat 14 kunni saqlaydi). Foydalanuvchilar haqida hech qanday ma'lumot yig'ilmaydi. Bu oyna faqat sizda — repozitoriy egasida ko'rinadi.": (
+        "Числа берутся с GitHub и накапливаются на этом компьютере (сам GitHub хранит только 14 дней). Никакие данные о пользователях не собираются. Это окно видно только вам — владельцу репозитория.",
+        "Sayılar GitHub'dan alınır ve bu bilgisayarda birikir (GitHub yalnızca 14 günü saklar). Kullanıcılar hakkında hiçbir veri toplanmaz. Bu pencereyi yalnızca siz — depo sahibi — görürsünüz."),
     "Ko'rinish": ("Внешний вид", "Görünüm"),
     "Qorong'i mavzu": ("Тёмная тема", "Koyu tema"),
     "Boshqa": ("Прочее", "Diğer"),

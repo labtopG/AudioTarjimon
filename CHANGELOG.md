@@ -1,5 +1,20 @@
 # O'zgarishlar tarixi
 
+## v1.9.0 — 2026-12-22
+
+- **Bir tugmali yuklab olish sahifasi** (docs/index.html, GitHub Pages): Windows yoki Linux'ni o'zi aniqlaydi
+- **O'rnatuvchilar** (dist/): Windows uchun .bat (ikki marta bosiladi), Linux uchun bitta qator — git va
+  Python'ni tekshiradi, ilovani GitHub'dan yuklab o'rnatadi, Ish stoliga ikonka qo'yadi
+- **"⬇️ 34 kishi yukladi"**: ilova egasining sarlavhasida o'rnatuvchilar necha marta yuklab olingani
+  (GitHub Releases buni muddatsiz sanaydi)
+- `dev/ornatuvchini_chiqar.sh` — release va sahifani bir buyruq bilan chiqarish
+
+## v1.8.1 — 2026-12-22
+
+- Foydalanuvchilar statistikasi endi **to'planib boradi**: GitHub faqat 14 kunni saqlasa ham, har kungi
+  sonlar egasining kompyuterida (statistika.json) yig'iladi. "👥" belgisini bossangiz: hozir faol,
+  eng ko'p bo'lgan son va sanash boshlangandan beri jami ochilishlar
+
 ## v1.8.0 — 2026-12-22
 
 - **👥 Foydalanuvchilar soni**: ilova egasining kompyuterida sarlavhada "👥 34 kishi" ko'rinadi —

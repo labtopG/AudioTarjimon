@@ -33,6 +33,20 @@ uchun dastur. Windows va Linux'da ishlaydi.
 
 ---
 
+## Yuklab olish (foydalanuvchilar uchun)
+
+**Sahifa: https://labtopg.github.io/AudioTarjimon/** — tizimingizga mos tugmani bosing.
+
+- **Windows:** [AudioTarjimon-Windows.bat](https://github.com/labtopG/AudioTarjimon/releases/download/ornatuvchi/AudioTarjimon-Windows.bat)
+  ni yuklab, ikki marta bosing ("Windows protected your PC" chiqsa: More info → Run anyway).
+- **Linux:** terminalda bitta qator:
+  ```bash
+  bash <(curl -fsSL https://github.com/labtopG/AudioTarjimon/releases/download/ornatuvchi/AudioTarjimon-Linux.sh)
+  ```
+
+O'rnatuvchi git va Python'ni tekshiradi, ilovaning eng yangi versiyasini yuklab oladi va Ish stoliga
+ikonka qo'yadi. Sahifani va o'rnatuvchilarni GitHub'ga chiqarish (bir marta): `bash dev/ornatuvchini_chiqar.sh`.
+
 ## O'rnatish (bir marta)
 
 O'rnatgandan keyin ilova **Ish stolida** va **Ilovalar menyusida** (Windows'da — **Pusk** menyusida)

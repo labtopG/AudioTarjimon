@@ -731,7 +731,10 @@ class Ilova:
                     self.holat.set(_("♻️ Oldingi versiyadan {n} ta dars kutubxonaga qo'shildi", n=soni))
             elif tur == "statistika":
                 self._statistika = qiymat
-                self.statistika_belgi.configure(text=_("👥 {n} kishi", n=qiymat["soni"]))
+                if qiymat.get("yuklaganlar") is not None:
+                    self.statistika_belgi.configure(text=_("⬇️ {n} kishi yukladi", n=qiymat["yuklaganlar"]))
+                else:
+                    self.statistika_belgi.configure(text=_("👥 {n} kishi", n=qiymat["soni"]))
                 self.statistika_belgi.pack(side="left", padx=(14, 0), pady=(5, 0))
             elif tur == "yangilanish":
                 self._yangi_versiya = qiymat
@@ -1056,13 +1059,18 @@ class Ilova:
 
     def _statistika_haqida(self):
         d = self._statistika or {}
-        messagebox.showinfo(_("Foydalanuvchilar"), _(
-            "Oxirgi 14 kunda ilovani {n} ta kompyuter ishlatgan (sizniki ham shu ichida).\n"
-            "Ilova jami {m} marta ochilgan.\n\n"
-            "Son GitHub'dan olinadi: har bir ilova ochilganda yangilanishni tekshiradi, GitHub esa nechta "
-            "alohida kompyuter murojaat qilganini sanaydi. Foydalanuvchilar haqida hech qanday ma'lumot "
-            "yig'ilmaydi. Bu son faqat sizda — repozitoriy egasida ko'rinadi.",
-            n=d.get("soni", 0), m=d.get("murojaat", 0)))
+        qatorlar = []
+        if d.get("yuklaganlar") is not None:
+            qatorlar = [_("Jami yuklab olingan: {n} marta", n=d["yuklaganlar"]), ""]
+        messagebox.showinfo(_("Foydalanuvchilar"), "\n".join(qatorlar + [
+            _("Hozir faol (oxirgi 14 kun): {n} ta kompyuter", n=d.get("soni", 0)),
+            _("Eng ko'p bo'lgan: {n} ta kompyuter ({sana})", n=d.get("eng_kop", 0), sana=d.get("eng_kop_sana", "—")),
+            _("Ilova jami {m} marta ochilgan ({sana} dan beri)", m=d.get("jami_murojaat", 0),
+              sana=d.get("boshlangan", "—")),
+            "",
+            _("Sonlar GitHub'dan olinadi va shu kompyuterda to'planib boradi (GitHub o'zi faqat 14 kunni "
+              "saqlaydi). Foydalanuvchilar haqida hech qanday ma'lumot yig'ilmaydi. Bu oyna faqat sizda — "
+              "repozitoriy egasida ko'rinadi.")]))
 
     def _yangilanishni_jim_tekshir(self):
         """Ilova ochilganda orqa fonda yangi versiya bor-yo'qligini bilib qo'yadi (xato bo'lsa — jim)."""
