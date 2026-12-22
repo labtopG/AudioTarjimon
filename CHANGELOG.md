@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v1.8.0 — 2026-12-22
+
+- **👥 Foydalanuvchilar soni**: ilova egasining kompyuterida sarlavhada "👥 34 kishi" ko'rinadi —
+  oxirgi 14 kunda ilovani ishlatgan alohida kompyuterlar soni (GitHub statistikasidan).
+  Foydalanuvchilardan hech qanday ma'lumot yig'ilmaydi; boshqalarda bu belgi ko'rinmaydi
+
 ## v1.7.3 — 2026-12-22
 
 - **Ovoz yozish foizi**: "🔊 Ovoz yozilmoqda — 45%". Pastdagi chiziq ham endi aniq foizni ko'rsatadi

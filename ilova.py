@@ -14,6 +14,7 @@ except ImportError:                    # o'rnatilmagan bo'lsa ham ilova ishlayve
 
 import izohlar
 import oflayn_tarjima
+import statistika
 import kochirish
 import til as til_tizimi
 import yangilash
@@ -156,6 +157,7 @@ class Ilova:
         self.til.trace_add("write", lambda *_: self._til_ozgardi())
         self.root.after(100, self._navbatni_tekshir)
         self.root.after(1500, self._yangilanishni_jim_tekshir)
+        self.root.after(2500, self._statistikani_ol)
         self.root.after(300, self._eski_kutubxonalarni_ol)
 
         oxirgi = self.b.kutubxona.oxirgi
@@ -351,6 +353,10 @@ class Ilova:
         versiya = ttk.Label(yuqori, text=f"v{VERSIYA}", style="Xira.TLabel", cursor="hand2")
         versiya.pack(side="left", padx=(8, 0), pady=(5, 0))
         versiya.bind("<Button-1>", lambda _h: self._haqida())
+        # Necha kishi ishlatyapti — faqat ilova egasida ko'rinadi (statistika.py)
+        self.statistika_belgi = ttk.Label(yuqori, style="Xira.TLabel", cursor="hand2")
+        self.statistika_belgi.bind("<Button-1>", lambda _h: self._statistika_haqida())
+        self._statistika = None
 
         self.mavzu_tugma = ttk.Button(yuqori, command=self._mavzuni_almashtir, style="Toolbutton")
         self._ikonka(self.mavzu_tugma, "oy")
@@ -723,6 +729,10 @@ class Ilova:
                 if soni:
                     self._royxatni_yangila()
                     self.holat.set(_("♻️ Oldingi versiyadan {n} ta dars kutubxonaga qo'shildi", n=soni))
+            elif tur == "statistika":
+                self._statistika = qiymat
+                self.statistika_belgi.configure(text=_("👥 {n} kishi", n=qiymat["soni"]))
+                self.statistika_belgi.pack(side="left", padx=(14, 0), pady=(5, 0))
             elif tur == "yangilanish":
                 self._yangi_versiya = qiymat
                 self.yangilash_tugma.configure(text=_("Yangi versiya: v{v}", v=qiymat), style="Accent.TButton")
@@ -1036,6 +1046,23 @@ class Ilova:
             except Exception:
                 jurnal.warning("Eski kutubxonalarni olib bo'lmadi", exc_info=True)
         threading.Thread(target=ish, daemon=True).start()
+
+    def _statistikani_ol(self):
+        def ish():
+            natija = statistika.foydalanuvchilar()
+            if natija:
+                self.navbat.put(("statistika", None, natija))
+        threading.Thread(target=ish, daemon=True).start()
+
+    def _statistika_haqida(self):
+        d = self._statistika or {}
+        messagebox.showinfo(_("Foydalanuvchilar"), _(
+            "Oxirgi 14 kunda ilovani {n} ta kompyuter ishlatgan (sizniki ham shu ichida).\n"
+            "Ilova jami {m} marta ochilgan.\n\n"
+            "Son GitHub'dan olinadi: har bir ilova ochilganda yangilanishni tekshiradi, GitHub esa nechta "
+            "alohida kompyuter murojaat qilganini sanaydi. Foydalanuvchilar haqida hech qanday ma'lumot "
+            "yig'ilmaydi. Bu son faqat sizda — repozitoriy egasida ko'rinadi.",
+            n=d.get("soni", 0), m=d.get("murojaat", 0)))
 
     def _yangilanishni_jim_tekshir(self):
         """Ilova ochilganda orqa fonda yangi versiya bor-yo'qligini bilib qo'yadi (xato bo'lsa — jim)."""
