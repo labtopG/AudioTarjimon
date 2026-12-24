@@ -13,6 +13,9 @@ except ImportError:                    # o'rnatilmagan bo'lsa ham ilova ishlayve
     sv_ttk = None
 
 import izohlar
+import ai_tarjima
+from tarjima_xizmati import TarjimaXizmati
+import arab_matn
 import oflayn_tarjima
 import statistika
 import kochirish
@@ -384,8 +387,13 @@ class Ilova:
 
         self._tugma(chap, _("Yangi YouTube dars"), self._bosh_sahifa, "qosh", urgu=True).grid(
             row=0, column=0, columnspan=2, sticky="ew", ipady=4)
-        self._tugma(chap, _("Video fayl"), self._fayl_tanla, "video").grid(row=1, column=0, sticky="ew", pady=(8, 0), padx=(0, 4))
-        self._tugma(chap, _("PDF kitob"), self._pdf_tanla, "kitob").grid(row=1, column=1, sticky="ew", pady=(8, 0), padx=(4, 0))
+        qoshimcha = ttk.Frame(chap)
+        qoshimcha.grid(row=1, column=0, columnspan=2, sticky="ew")
+        qoshimcha.columnconfigure((0, 1), weight=1, uniform="q")
+        self._tugma(qoshimcha, _("Video fayl"), self._fayl_tanla, "video").grid(row=0, column=0, sticky="ew", pady=(8, 0), padx=(0, 4))
+        self._tugma(qoshimcha, _("PDF kitob"), self._pdf_tanla, "kitob").grid(row=0, column=1, sticky="ew", pady=(8, 0), padx=(4, 0))
+        self._tugma(qoshimcha, _("Tez tarjima"), self._tez_tarjima, "tarjima").grid(
+            row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
 
         sarlavha = ttk.Frame(chap)
         sarlavha.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(20, 6))
@@ -483,7 +491,7 @@ class Ilova:
     def _bosh_korinish(self, ota):
         ramka = ttk.Frame(ota)
         ttk.Label(ramka, style="Xira.TLabel", text=(
-            _("Inglizcha darsni toping yoki havolasini qo'ying — video tarjima ovozi va subtitr bilan "
+            _("Inglizcha yoki arabcha darsni toping yoki havolasini qo'ying — video tarjima ovozi va subtitr bilan "
               "brauzerda ochiladi."))).pack(anchor="w", pady=(0, 10))
 
         qator = ttk.Frame(ramka)
@@ -627,10 +635,29 @@ class Ilova:
     def _yoz(self, maydon, matn):
         maydon.configure(state="normal")
         maydon.delete("1.0", "end")
+        arabcha = bool(matn) and arab_matn._ARAB.search(matn) is not None
+        if arabcha and arab_matn.shakllantirish_kerakmi(maydon):
+            matn = arab_matn.korinish(matn, self._matn_kengligi(maydon))
         maydon.insert("1.0", matn)
+        if arabcha:                              # arabcha qatorlar o'ng tomondan boshlanadi
+            maydon.tag_configure("ong", justify="right")
+            for i, qator in enumerate(matn.split("\n"), start=1):
+                if arab_matn._ARAB.search(qator) or (qator.strip() and not re.search(r"[A-Za-zА-Яа-я]", qator)):
+                    maydon.tag_add("ong", f"{i}.0", f"{i}.end")
         maydon.configure(state="disabled")
         maydon.yview_moveto(0)
         maydon._izohlar = {}
+
+    @staticmethod
+    def _matn_kengligi(maydon):
+        """Maydonga bir qatorda taxminan nechta harf sig'adi (arabcha qatorlarni o'zimiz bo'lishimiz uchun)."""
+        try:
+            shrift = tkfont.Font(font=maydon.cget("font"))
+            kenglik = maydon.winfo_width() - 2 * int(str(maydon.cget("padx")) or 0) - 30
+            harf = max(1, shrift.measure("abcdefghij") / 10)
+            return max(20, int(kenglik / harf)) if kenglik > 100 else 70
+        except Exception:                        # noqa: BLE001
+            return 70
 
     def _yoz_tarjima(self, maydon, matn):
         """Tarjima matnini yozadi va undagi murakkab atamalarni belgilaydi."""
@@ -962,7 +989,7 @@ class Ilova:
         ttk.Label(ichki, text=NOMI, style="Sarlavha.TLabel").pack(pady=(10, 0))
         ttk.Label(ichki, text=_("Versiya {v}", v=VERSIYA), style="Xira.TLabel").pack()
         ttk.Label(ichki, justify="center", text=(
-            "\n" + _("Inglizcha video darslar va PDF kitoblarni\no'zbek, rus va turk tiliga tarjima qiladi.") + "\n")).pack()
+            "\n" + _("Inglizcha va arabcha video darslar hamda PDF kitoblarni\no'zbek, rus va turk tiliga tarjima qiladi.") + "\n")).pack()
         self._tugma(ichki, _("Sozlamalar"), lambda: (oyna.destroy(), self._sozlamalar()), "sozlama").pack(
             fill="x", pady=(4, 0))
         oyna.bind("<Escape>", lambda _h: oyna.destroy())
@@ -987,19 +1014,71 @@ class Ilova:
 
         # --- Tarjima ---
         bolim(_("Tarjima usuli"), birinchi=True)
-        usul = tk.StringVar(value="oflayn" if self.b.tarjimon.usul == "oflayn" else "google")
+        usul = tk.StringVar(value=self.b.tarjimon.usul if self.b.tarjimon.usul in ("oflayn", "ai") else "google")
+        ai_ramka = ttk.Frame(ichki)
+
+        def usul_tanlandi():
+            self.b.tarjima_usulini_ornat(usul.get())
+            if usul.get() == "ai":
+                ai_ramka.pack(fill="x", padx=(30, 0), pady=(4, 0), after=ai_tugma_izoh)
+            else:
+                ai_ramka.pack_forget()
+        ai_tugma_izoh = None
         for qiymat, matn, izoh in (
                 ("google", _("Avtomatik (tavsiya)"),
                  _("Google bilan tarjima qiladi. Google to'xtasa yoki internet uzilsa — o'zi oflayn tarjimonga o'tib, "
                    "ishni oxirigacha yetkazadi.")),
+                ("ai", _("Sun'iy intellekt — adabiy tarjima"),
+                 _("Claude matnni haqiqiy kitoblardagidek ravon, imlosi to'g'ri o'zbek tiliga tarjima qiladi. "
+                   "Anthropic API kaliti kerak (pullik). Ishlamasa — o'zi Google'ga qaytadi.")),
                 ("oflayn", _("Doim oflayn"),
                  _("Google ishlatilmaydi, matn kompyuterdan chiqmaydi. Sifati biroz soddaroq."))):
-            ttk.Radiobutton(ichki, text=matn, value=qiymat, variable=usul,
-                            command=lambda: self.b.tarjima_usulini_ornat(usul.get())).pack(anchor="w", pady=(4, 0))
-            ttk.Label(ichki, text=izoh, style="Xira.TLabel", wraplength=360, justify="left").pack(
-                anchor="w", padx=(30, 0))
+            ttk.Radiobutton(ichki, text=matn, value=qiymat, variable=usul, command=usul_tanlandi).pack(
+                anchor="w", pady=(4, 0))
+            yozuv = ttk.Label(ichki, text=izoh, style="Xira.TLabel", wraplength=470, justify="left")
+            yozuv.pack(anchor="w", padx=(30, 0))
+            if qiymat == "ai":
+                ai_tugma_izoh = yozuv
+
+        # --- Sun'iy intellekt sozlamalari ---
+        ttk.Label(ai_ramka, text=_("API kalit (console.anthropic.com):")).pack(anchor="w")
+        kalit = tk.StringVar(value=self.b.tarjimon.ai_kalit)
+        kalit_qator = ttk.Frame(ai_ramka)
+        kalit_qator.pack(fill="x", pady=(2, 4))
+        maydon = ttk.Entry(kalit_qator, textvariable=kalit, show="•", width=34)
+        maydon.pack(side="left", fill="x", expand=True)
+        maydon.bind("<FocusOut>", lambda _h: self.b.ai_sozla(kalit=kalit.get()))
+        model = tk.StringVar(value=self.b.tarjimon.ai_model)
+        model_qator = ttk.Frame(ai_ramka)
+        model_qator.pack(anchor="w")
+        for qiymat, matn in (("sifatli", _("Eng sifatli")), ("tez", _("Tez va arzon"))):
+            ttk.Radiobutton(model_qator, text=matn, value=qiymat, variable=model,
+                            command=lambda: self.b.ai_sozla(model=model.get())).pack(side="left", padx=(0, 14))
+        ai_holat = tk.StringVar()
+        ttk.Label(ai_ramka, textvariable=ai_holat, style="Xira.TLabel", wraplength=440, justify="left").pack(
+            anchor="w", pady=(2, 0))
+
+        def tekshir():
+            self.b.ai_sozla(kalit=kalit.get(), model=model.get())
+            ai_holat.set(_("Tekshirilmoqda..."))
+
+            def ish():
+                try:
+                    ai_tarjima.AiTarjimon(kalit.get(), model.get()).tekshir()
+                    javob = _("✓ Kalit ishlayapti")
+                except ai_tarjima.AiXatosi as xato:
+                    javob = f"✗ {xato}"
+                try:
+                    oyna.after(0, lambda: ai_holat.set(javob))
+                except tk.TclError:
+                    pass
+            threading.Thread(target=ish, daemon=True).start()
+        ttk.Button(kalit_qator, text=_("Tekshirish"), command=tekshir).pack(side="left", padx=(6, 0))
+        if usul.get() == "ai":
+            ai_ramka.pack(fill="x", padx=(30, 0), pady=(4, 0), after=ai_tugma_izoh)
+
         holat = tk.StringVar()
-        ttk.Label(ichki, textvariable=holat, style="Xira.TLabel", wraplength=380, justify="left").pack(
+        ttk.Label(ichki, textvariable=holat, style="Xira.TLabel", wraplength=490, justify="left").pack(
             anchor="w", pady=(12, 4))
         yuklash = self._tugma(ichki, _("Oflayn tarjimonni hozir yuklab olish"),
                               lambda: (oyna.destroy(), self._fonda(
@@ -1032,8 +1111,170 @@ class Ilova:
                 (_("Ma'lumotlar papkasi"), lambda: faylni_och(MALUMOTLAR), "papka")):
             self._tugma(ichki, matn, buyruq, ikonka).pack(fill="x", pady=3)
         ttk.Label(ichki, text=f"{NOMI} v{VERSIYA}", style="Xira.TLabel").pack(pady=(10, 0))
-        oyna._ozgaruvchilar = (usul, holat, qorongi)     # Python ularni xotiradan tozalab yubormasligi uchun
+        oyna._ozgaruvchilar = (usul, holat, qorongi, kalit, model, ai_holat)     # Python ularni xotiradan tozalab yubormasligi uchun
+        def yop(_h=None):
+            self.b.ai_sozla(kalit=kalit.get())
+            oyna.destroy()
+        oyna.bind("<Escape>", yop)
+        oyna.protocol("WM_DELETE_WINDOW", yop)
+
+    # ================= TEZ TARJIMA =================
+    @staticmethod
+    def _tez_tillar():
+        nom = {"auto": _("Tilni aniqlash"), "en": _("Inglizcha"), "ar": _("Arabcha"), "ru": _("Ruscha"),
+               "tr": _("Turkcha"), "uz": _("O'zbekcha")}
+        return ([(k, nom[k]) for k in ("auto", "en", "ar", "ru", "tr", "uz")],
+                [(k, nom[k]) for k in ("uz", "ru", "tr", "en", "ar")])
+
+    def _tez_tarjima(self):
+        """Google Tarjimon'ga o'xshash kichik oyna: matn yoki so'zni tezda tarjima qilish."""
+        eski = getattr(self, "_tez_oyna", None)
+        if eski is not None and eski.winfo_exists():
+            eski.lift()
+            eski.focus_force()
+            return
+        oyna = self._tez_oyna = tk.Toplevel(self.root)
+        oyna.title(_("Tez tarjima"))
+        oyna.geometry("920x480")
+        oyna.minsize(640, 340)
+        ichki = ttk.Frame(oyna, padding=16)
+        ichki.pack(fill="both", expand=True)
+        ichki.columnconfigure((0, 2), weight=1, uniform="t")
+        ichki.rowconfigure(1, weight=1)
+
+        TEZ_MANBA, TEZ_MAQSAD = self._tez_tillar()
+        manba_nomlari = [n for _k, n in TEZ_MANBA]
+        maqsad_nomlari = [n for _k, n in TEZ_MAQSAD]
+        sozlama = self.b.kutubxona.sozlamalar
+        manba = tk.StringVar(value=dict(TEZ_MANBA).get(sozlama.get("tez_manba", "auto")))
+        maqsad = tk.StringVar(value=dict(TEZ_MAQSAD).get(
+            sozlama.get("tez_maqsad", self.til.get()), maqsad_nomlari[0]))
+
+        def kod(nom, juftlar):
+            return next((k for k, n in juftlar if n == nom), juftlar[0][0])
+
+        ttk.Combobox(ichki, textvariable=manba, values=manba_nomlari, state="readonly").grid(
+            row=0, column=0, sticky="w", pady=(0, 8))
+        almashtir = ttk.Button(ichki, text="⇄", width=3, style="Toolbutton")
+        almashtir.grid(row=0, column=1, padx=8, pady=(0, 8))
+        ttk.Combobox(ichki, textvariable=maqsad, values=maqsad_nomlari, state="readonly").grid(
+            row=0, column=2, sticky="w", pady=(0, 8))
+
+        shrift = (self.shrift[0], 13)
+        kirish = tk.Text(ichki, wrap="word", font=shrift, undo=True, relief="flat", padx=12, pady=10,
+                         highlightthickness=1)
+        kirish.grid(row=1, column=0, sticky="nsew")
+        chiqish = tk.Text(ichki, wrap="word", font=shrift, relief="flat", padx=12, pady=10,
+                          highlightthickness=1, state="disabled")
+        chiqish.grid(row=1, column=2, sticky="nsew")
+        _nom, fon, rang, tanlov = OQISH_RANGLARI[self.oqish_rangi.get()]
+        chegara = "#3a3d42" if self.mavzu == "dark" else "#d0d4da"
+        for maydon in (kirish, chiqish):
+            maydon.configure(background=fon, foreground=rang, insertbackground=rang, selectbackground=tanlov,
+                             selectforeground=rang, highlightbackground=chegara, highlightcolor="#1a73e8",
+                             spacing3=6)
+
+        past = ttk.Frame(ichki)
+        past.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(10, 0))
+        holat = tk.StringVar(value=_("Matnni yozing yoki joylang — tarjima o'zi chiqadi (Ctrl+Enter)"))
+        ttk.Label(past, textvariable=holat, style="Xira.TLabel").pack(side="left")
+        ttk.Button(past, text=_("Tozalash"), style="Toolbutton",
+                   command=lambda: (kirish.delete("1.0", "end"), natijani_yoz(""))).pack(side="right")
+        nusxa = ttk.Button(past, text=_("Nusxa olish"))
+        nusxa.pack(side="right", padx=(0, 6))
+        tarjima_tugma = ttk.Button(past, text=_("Tarjima qilish"), style="Accent.TButton")
+        tarjima_tugma.pack(side="right", padx=(0, 6))
+
+        holatlar = {"kutish": None, "raqam": 0, "natija": ""}
+
+        def natijani_yoz(matn):
+            holatlar["natija"] = matn
+            self._yoz(chiqish, matn)
+            chiqish.configure(state="disabled")
+
+        def tarjima_qil(_h=None):
+            matn = kirish.get("1.0", "end-1c").strip()
+            if holatlar["kutish"]:
+                oyna.after_cancel(holatlar["kutish"])
+                holatlar["kutish"] = None
+            if not matn:
+                natijani_yoz("")
+                return "break"
+            m, q = kod(manba.get(), TEZ_MANBA), kod(maqsad.get(), TEZ_MAQSAD)
+            self.b.kutubxona.sozlama_yoz("tez_manba", m)
+            self.b.kutubxona.sozlama_yoz("tez_maqsad", q)
+            if m == q:
+                natijani_yoz(matn)
+                return "break"
+            holatlar["raqam"] += 1
+            raqam = holatlar["raqam"]
+            holat.set(_("Tarjima qilinmoqda..."))
+            asl = self.b.tarjimon
+            xabarlar = []
+            xizmat = TarjimaXizmati(xabarlar.append, usul=asl.usul, ai_kalit=asl.ai_kalit, ai_model=asl.ai_model)
+            xizmat._google_toxtagan, xizmat._ai_toxtagan = asl._google_toxtagan, asl._ai_toxtagan
+
+            def ish():
+                try:
+                    natija, xato = xizmat.tarjima(matn, m, q), None
+                except Exception as x:                  # noqa: BLE001
+                    natija, xato = None, x
+                    jurnal.warning("Tez tarjima xatosi", exc_info=True)
+
+                def tayyor():
+                    if raqam != holatlar["raqam"] or not oyna.winfo_exists():
+                        return                           # foydalanuvchi bu orada yana yozgan
+                    if xato is not None:
+                        holat.set(_("Tarjima qilib bo'lmadi: {x}", x=xato))
+                        return
+                    natijani_yoz(natija)
+                    usul = (_("sun'iy intellekt") if xizmat._ai_ishlaydimi() else
+                            _("oflayn tarjimon") if xizmat.oflayn_ishlayaptimi() else "Google")
+                    holat.set(_("✓ Tarjima qilindi ({usul})", usul=usul))
+                try:
+                    self.root.after(0, tayyor)
+                except (tk.TclError, RuntimeError):
+                    pass
+            threading.Thread(target=ish, daemon=True).start()
+            return "break"
+
+        def yozilmoqda(_h=None):
+            if holatlar["kutish"]:
+                oyna.after_cancel(holatlar["kutish"])
+            holatlar["kutish"] = oyna.after(900, tarjima_qil)
+
+        def almashtirish():
+            m, q = kod(manba.get(), TEZ_MANBA), kod(maqsad.get(), TEZ_MAQSAD)
+            natija = holatlar["natija"]
+            holatlar["almashmoqda"] = True
+            if m == "auto":
+                m = "en"
+            yangi_manba = dict(TEZ_MANBA).get(q)
+            yangi_maqsad = dict(TEZ_MAQSAD).get(m)
+            if yangi_manba and yangi_maqsad:
+                manba.set(yangi_manba)
+                maqsad.set(yangi_maqsad)
+                kirish.delete("1.0", "end")
+                kirish.insert("1.0", natija)
+            holatlar["almashmoqda"] = False
+            tarjima_qil()
+
+        def nusxala():
+            oyna.clipboard_clear()
+            oyna.clipboard_append(holatlar["natija"])
+            holat.set(_("✓ Nusxa olindi"))
+
+        almashtir.configure(command=almashtirish)
+        nusxa.configure(command=nusxala)
+        tarjima_tugma.configure(command=tarjima_qil)
+        kirish.bind("<KeyRelease>", lambda h: None if h.keysym in ("Control_L", "Control_R", "Return") else yozilmoqda())
+        kirish.bind("<<Paste>>", lambda _h: oyna.after(50, tarjima_qil), add="+")
+        kirish.bind("<Control-Return>", tarjima_qil)
+        manba.trace_add("write", lambda *_a: None if holatlar.get("almashmoqda") else tarjima_qil())
+        maqsad.trace_add("write", lambda *_a: None if holatlar.get("almashmoqda") else tarjima_qil())
         oyna.bind("<Escape>", lambda _h: oyna.destroy())
+        oyna._ozgaruvchilar = (manba, maqsad, holat)
+        kirish.focus_set()
 
     def _eski_kutubxonalarni_ol(self):
         """Oldingi versiyalarda (boshqa papkalarda) qolgan darslarni topib, kutubxonaga qo'shadi."""

@@ -26,6 +26,13 @@ uchun dastur. Windows va Linux'da ishlaydi.
   belgilanadi va sichqoncha ustiga borganda oddiy tilda tushuntiriladi
 - **Oflayn tarjimon** — Google bloklasa yoki internet bo'lmasa, tarjima kompyuterning o'zida davom
   etadi (Meta NLLB-200 modeli, bir marta ~600 MB yuklanadi). Xohlasangiz, "Doim oflayn" rejimi
+- **Arab tili** — arabcha videolar va PDF kitoblar ham o'zbek, rus va turk tiliga tarjima qilinadi
+  (arabcha nutq uchun kattaroq, aniqroq model o'zi yuklanadi; arabcha matn o'ngdan chapga ko'rsatiladi)
+- **To'g'ri o'zbek imlosi** — har bir tarjima oʻ/gʻ, tutuq belgisi, «qo'shtirnoq», tinish belgilari va
+  g'aliz iboralar bo'yicha tahrir qilinadi
+- **Sun'iy intellekt — adabiy tarjima** (ixtiyoriy) — Claude matnni haqiqiy o'zbek kitoblaridagidek
+  ravon tilda tarjima qiladi. Anthropic API kaliti kerak (pullik, console.anthropic.com)
+- **Tez tarjima** — Google Tarjimon'ga o'xshash oyna: so'z yoki matnni 5 til orasida tezda tarjima qilish
 - **Ilova 3 tilda** — interfeys tanlangan tarjima tiliga o'tadi
 - **Yorug' va qorong'i mavzu**, **yangilanishni bir tugma bilan o'rnatish**
 
@@ -193,6 +200,10 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `dublyaj_xizmati.py` | Ovozni gaplar vaqtiga moslash va video bilan birlashtirish (PyAV) |
 | `tarjima_xizmati.py` | Google Tarjimon: bo'laklash, qayta urinish, aralash tillarni aniqlash |
 | `oflayn_tarjima.py` | Oflayn tarjimon: NLLB-200 (CTranslate2 + SentencePiece), yuklab olish |
+| `ai_tarjima.py` | Sun'iy intellekt (Claude API) bilan adabiy tarjima, qatorlar sonini tekshirish |
+| `uz_tahrir.py` | O'zbekcha tarjimani imlo va tinish belgilari bo'yicha tahrir qilish |
+| `arab_matn.py` | Arabcha PDF matnini tuzatish va ekranda o'ngdan chapga ko'rsatish |
+| `statistika.py` | Ilova egasi uchun: o'rnatuvchi necha marta yuklab olingani |
 | `sodda_til.py` | Kitobiy so'zlarni oddiysiga almashtirish (uz/ru/tr) |
 | `izohlar.py` | Murakkab atamalar va ularning sodda izohlari (uz/ru/tr) |
 | `atamalar.py` | Nomlar lug'ati, talaffuz, raqamlarni so'z bilan yozish, gʻ/oʻ imlosi |
@@ -240,4 +251,7 @@ python dev/matnlarni_yig.py      # "tarjimasi yo'q: 0" chiqishi kerak
 
 Oflayn tarjimon modeli — Meta NLLB-200 (distilled 600M), litsenziyasi **CC-BY-NC-4.0**: faqat
 notijorat maqsadda foydalanish mumkin. Shaxsiy o'qish uchun — bemalol.
+
+"Sun'iy intellekt" usulida matn Anthropic (Claude) serverlariga yuboriladi va kalit egasining
+hisobidan to'lanadi. Kalit faqat shu kompyuterdagi sozlamalar faylida saqlanadi.
 

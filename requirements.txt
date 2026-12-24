@@ -9,3 +9,5 @@ numpy
 num2words
 sv-ttk
 sentencepiece
+arabic-reshaper
+python-bidi

@@ -4,6 +4,8 @@ Usullar (sozlamalarda tanlanadi):
   "google" — avval Google (sifatliroq). Google bloklasa yoki internet bo'lmasa, xato bermasdan
              oflayn tarjimonga o'tadi va 15 daqiqa davomida shu bilan ishlaydi.
   "oflayn" — doim oflayn: Google ishlatilmaydi, matn kompyuterdan chiqmaydi.
+  "ai"     — sun'iy intellekt (Claude, API kalit bilan): adabiy, ravon tarjima. Ishlamasa — Google/oflayn.
+O'zbekcha natija har doim imlo va tinish belgilari bo'yicha tahrir qilinadi (uz_tahrir.py).
 Tarjima qilingan bo'laklar faylga saqlab boriladi: ish to'xtasa, keyingi safar o'sha joydan davom etadi.
 """
 import hashlib
@@ -15,8 +17,10 @@ import time
 
 import requests
 
+import ai_tarjima
 import oflayn_tarjima
 import atamalar
+import uz_tahrir
 from sodda_til import soddalashtir
 from til import _
 
@@ -30,11 +34,33 @@ class TarjimaXizmati:
 
     GOOGLE_TANAFFUS = 15 * 60          # Google bloklasa, shuncha vaqt oflayn ishlaymiz
 
-    def __init__(self, xabar=print, chegara=1800, usul="google"):
+    AI_TANAFFUS = 10 * 60              # sun'iy intellekt ishlamasa, shuncha vaqt Google bilan ishlaymiz
+
+    def __init__(self, xabar=print, chegara=1800, usul="google", ai_kalit="", ai_model="sifatli"):
         self.xabar = xabar
         self.chegara = chegara
-        self.usul = usul                 # "google" yoki "oflayn"
+        self.usul = usul                 # "google", "oflayn" yoki "ai"
+        self.ai_kalit = ai_kalit
+        self.ai_model = ai_model
         self._google_toxtagan = 0.0
+        self._ai_toxtagan = 0.0
+
+    def _ai_ishlaydimi(self):
+        return self.usul == "ai" and bool(self.ai_kalit) and time.monotonic() >= self._ai_toxtagan
+
+    def _ai(self, qatorlar, manba, maqsad, dublyaj=False):
+        """Sun'iy intellekt tarjimasi yoki None (ishlamasa — foydalanuvchiga aytib, Google'ga qaytamiz)."""
+        if not self._ai_ishlaydimi():
+            return None
+        try:
+            natija = ai_tarjima.AiTarjimon(self.ai_kalit, self.ai_model, self.xabar).tarjima(
+                qatorlar, manba, maqsad, dublyaj=dublyaj)
+        except ai_tarjima.AiXatosi as xato:
+            self._ai_toxtagan = time.monotonic() + self.AI_TANAFFUS
+            self.xabar(_("⚠️ Sun'iy intellekt ishlamadi ({sabab}) — Google bilan davom etamiz", sabab=xato))
+            ai_tarjima.jurnal.warning("AI ishlamadi: %s", xato)
+            return None
+        return [uz_tahrir.tahrir(q) for q in natija] if maqsad == "uz" else natija
 
     def oflayn_ishlayaptimi(self):
         return self.usul == "oflayn" or time.monotonic() < self._google_toxtagan
@@ -86,7 +112,8 @@ class TarjimaXizmati:
             natija = self._xavfsiz_sorov(matn, manba, maqsad)
         if maqsad == "uz":
             natija = atamalar.uz_imlo(natija)
-        return soddalashtir(natija, maqsad)       # kitobiy so'zlar -> oddiy so'zlar
+        natija = soddalashtir(natija, maqsad)     # kitobiy so'zlar -> oddiy so'zlar
+        return uz_tahrir.tahrir(natija) if maqsad == "uz" else natija
 
     def _bolaklarga_bol(self, matn):
         """Matnni qatorlarini saqlagan holda, har biri chegaradan kichik bo'laklarga bo'ladi."""
@@ -140,7 +167,10 @@ class TarjimaXizmati:
                 continue
             if len(guruhlar) > 1:
                 self.xabar(_("🔄 Tarjima: {i}/{jami}-bo'lak...", i=raqam, jami=len(guruhlar)))
-            if len(guruh) == 1 and len(guruh[0]) >= self.chegara:
+            tarjima = self._ai(guruh, manba, maqsad, dublyaj=True)
+            if tarjima is not None:
+                pass
+            elif len(guruh) == 1 and len(guruh[0]) >= self.chegara:
                 tarjima = [self.tarjima(guruh[0], manba, maqsad).replace("\n", " ")]
             else:
                 tarjima = [q.strip() for q in self._himoyali_sorov("\n".join(guruh), manba, maqsad).split("\n")]
@@ -182,6 +212,8 @@ class TarjimaXizmati:
         nutqni tanish tilni faqat boshidan aniqlaydi, boshqa tildagi gaplar esa tarjimasiz qolib ketadi."""
         if self.oflayn_ishlayaptimi():           # oflayn tarjimonda "auto" yo'q — qayta urinish foydasiz
             return tarjima
+        if self._ai_ishlaydimi():                # sun'iy intellekt nomlar va kodni ataylab o'zgartirmaydi
+            return tarjima
         qolgan = [i for i, (a, b) in enumerate(zip(asl, tarjima)) if self._tarjima_qilinmaganmi(a, b)]
         if not qolgan:
             return tarjima
@@ -199,6 +231,10 @@ class TarjimaXizmati:
 
     def tarjima(self, matn, manba, maqsad):
         """matn: tarjima qilinadigan matn; manba: asl til ("en" yoki "auto"); maqsad: "uz"/"ru"/"tr"."""
+        if self._ai_ishlaydimi():
+            ai = self._ai(matn.split("\n"), manba, maqsad)
+            if ai is not None:
+                return "\n".join(ai)
         bolaklar = self._bolaklarga_bol(matn)
         natijalar = []
         for raqam, bolak in enumerate(bolaklar, start=1):

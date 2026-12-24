@@ -1,4 +1,5 @@
 """Ilova mantig'i: xizmatlarni kutubxona bilan bog'laydi. Oyna faqat shu class bilan ishlaydi."""
+import arab_matn
 import os
 import shutil
 from pathlib import Path
@@ -25,7 +26,9 @@ class Boshqaruvchi:
     def __init__(self, xabar=print, kutubxona_papkasi=KUTUBXONA_PAPKASI):
         self.xabar = xabar
         self.kutubxona = Kutubxona(kutubxona_papkasi)
-        self.tarjimon = TarjimaXizmati(xabar, usul=self.kutubxona.sozlamalar.get("tarjima_usuli", "google"))
+        sozlama = self.kutubxona.sozlamalar
+        self.tarjimon = TarjimaXizmati(xabar, usul=sozlama.get("tarjima_usuli", "google"),
+                                       ai_kalit=sozlama.get("ai_kalit", ""), ai_model=sozlama.get("ai_model", "sifatli"))
         self.video = VideoXizmati(xabar)
         self.pdf = PdfXizmati()
         self.ovoz = OvozXizmati(xabar)
@@ -155,9 +158,18 @@ class Boshqaruvchi:
         return matn
 
     def tarjima_usulini_ornat(self, usul):
-        """"google" (avtomatik: Google, to'xtasa — oflayn) yoki "oflayn" (doim oflayn)."""
+        """"google" (avtomatik: Google, to'xtasa — oflayn), "oflayn" (doim oflayn) yoki "ai" (sun'iy intellekt)."""
         self.tarjimon.usul = usul
         self.kutubxona.sozlama_yoz("tarjima_usuli", usul)
+
+    def ai_sozla(self, kalit=None, model=None):
+        if kalit is not None:
+            self.tarjimon.ai_kalit = kalit.strip()
+            self.tarjimon._ai_toxtagan = 0.0
+            self.kutubxona.sozlama_yoz("ai_kalit", kalit.strip())
+        if model is not None:
+            self.tarjimon.ai_model = model
+            self.kutubxona.sozlama_yoz("ai_model", model)
 
     def qayta_tarjima(self, eid, til):
         """Eski tarjima va undan yasalgan ovoz/dublyajni o'chirib, yangidan tarjima qiladi
@@ -316,7 +328,7 @@ class Boshqaruvchi:
         asl = self.pdf_asl(eid, raqam)
         if asl.strip():
             self.xabar(_("🔄 {n}-sahifa tarjima qilinmoqda...", n=raqam + 1))
-            tarjima = self.tarjimon.tarjima(asl, "auto", til)
+            tarjima = self.tarjimon.tarjima(asl, "ar" if arab_matn.arabchami(asl) else "auto", til)
         else:
             tarjima = ""
 

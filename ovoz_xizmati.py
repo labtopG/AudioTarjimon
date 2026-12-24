@@ -23,7 +23,7 @@ class OvozXatosi(Exception):
 def _gap_qil(matn):
     """Har bir bo'lak gap sifatida tugashi uchun oxiriga nuqta qo'yadi."""
     matn = matn.strip()
-    return matn if matn.endswith((".", "!", "?")) else matn + "."
+    return matn if matn.endswith((".", "!", "?", "؟", "…")) else matn + "."
 
 
 class EdgeOvoz:

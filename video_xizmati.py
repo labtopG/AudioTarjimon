@@ -8,7 +8,7 @@ import yt_dlp
 from faster_whisper import WhisperModel
 
 from til import _
-from umumiy import WHISPER_MODELI
+from umumiy import WHISPER_MODELI, WHISPER_KOPTILLI
 
 
 def _av_moslash():
@@ -71,6 +71,7 @@ class VideoXizmati:
         self.xabar = xabar
         self.model_olchami = model_olchami
         self._model = None
+        self._koptilli = None         # inglizchadan boshqa tillar (arabcha...) uchun kattaroq model
         self._oxirgi_sorov = 0.0
 
     def _navbat_kut(self):
@@ -164,6 +165,14 @@ class VideoXizmati:
 
         self.xabar(_("🎧 Nutq tinglanmoqda, bu bir necha daqiqa olishi mumkin..."))
         bolaklar, malumot = self._model.transcribe(str(ovoz_fayl))
+        if malumot.language != "en" and WHISPER_KOPTILLI and WHISPER_KOPTILLI != self.model_olchami:
+            # Kichik model inglizchani yaxshi taniydi, arabcha va boshqa tillarni esa yomonroq
+            if self._koptilli is None:
+                self.xabar(_("🌍 Til: {til}. Aniqroq tanish uchun kattaroq model yuklanmoqda (bir marta ~480 MB)...",
+                             til=malumot.language))
+                self._koptilli = WhisperModel(WHISPER_KOPTILLI, device="cpu", compute_type="int8")
+            self.xabar(_("🎧 Nutq tinglanmoqda ({til}), bu biroz uzoqroq davom etadi...", til=malumot.language))
+            bolaklar, malumot = self._koptilli.transcribe(str(ovoz_fayl), language=malumot.language)
         natija = []
         for b in bolaklar:
             natija.append({"bosh": round(b.start, 2), "oxir": round(b.end, 2), "matn": b.text.strip()})

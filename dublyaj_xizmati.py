@@ -27,7 +27,7 @@ def guruhlarga_ajrat(bolaklar, max_davom=12.0):
         else:
             joriy["oxir"] = b["oxir"]
             joriy["matn"] += " " + matn
-        if joriy["matn"].endswith((".", "!", "?")) or joriy["oxir"] - joriy["bosh"] >= max_davom:
+        if joriy["matn"].endswith((".", "!", "?", "؟", "…")) or joriy["oxir"] - joriy["bosh"] >= max_davom:
             guruhlar.append(joriy)
             joriy = None
     if joriy:

@@ -16,6 +16,7 @@ import threading
 import time
 from pathlib import Path
 
+import arab_matn
 from til import _
 from umumiy import MODELLAR_PAPKASI
 
@@ -235,7 +236,9 @@ class OflaynTarjimon:
     def tarjima(self, qatorlar, manba, maqsad):
         """Qatorlar ro'yxatini tarjima qiladi; natija aynan shuncha qator (bo'shlari bo'sh qoladi)."""
         self._yukla()
-        manba_kod, maqsad_kod = self.kod(manba if manba != "auto" else "en"), self.kod(maqsad)
+        if manba == "auto":                     # oflayn tarjimon tilni o'zi aniqlamaydi
+            manba = "ar" if arab_matn.arabchami("\n".join(qatorlar)) else "en"
+        manba_kod, maqsad_kod = self.kod(manba), self.kod(maqsad)
         gaplar, joylar = [], []                 # joylar: har bir gap qaysi qatorga tegishli
         for i, qator in enumerate(qatorlar):
             if qator.strip():

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
+import arab_matn
+
 
 def fayl_izi(yol):
     """Faylning SHA-256 izi: bir xil kitob ikki marta qo'shilmasligi uchun."""
@@ -28,11 +30,11 @@ def sahifa_matnini_tozala(matn):
                 xatboshilar.append(joriy)
                 joriy = ""
             continue
-        if not joriy and len(qator) < 50 and not qator.endswith((".", ",", ";", "?", "!", ":")):
+        if not joriy and len(qator) < 50 and not qator.endswith((".", ",", ";", "?", "!", ":", "؟", "،", "؛")):
             xatboshilar.append(qator)   # qisqa alohida qator: sarlavha
             continue
         joriy = f"{joriy} {qator}" if joriy else qator
-        if qator.endswith((".", "?", "!", ":")):
+        if qator.endswith((".", "?", "!", ":", "؟")):
             xatboshilar.append(joriy)
             joriy = ""
     if joriy:
@@ -65,4 +67,4 @@ class PdfXizmati:
         with self._qulf:
             oquvchi = self._oquvchi(yol)
             matn = oquvchi.pages[raqam].extract_text() or ""
-        return sahifa_matnini_tozala(matn)
+        return sahifa_matnini_tozala(arab_matn.pdf_matnini_tuzat(matn))

@@ -1,5 +1,16 @@
 # O'zgarishlar tarixi
 
+## v2.0.0 — 2026-12-24
+
+- **Arab tili**: arabcha videolar va PDF kitoblar o'zbek, rus va turk tiliga tarjima qilinadi.
+  Arabcha nutq aniqlansa — kattaroq Whisper modeli (small) o'zi ishlatiladi. PDF'dagi arabcha harflar va
+  raqamlar joyiga qo'yiladi, ekranda o'ngdan chapga, ulangan harflar bilan ko'rsatiladi
+- **O'zbek imlosi tahriri** (uz_tahrir.py): oʻ/gʻ, tutuq belgisi, «», tinish belgilari, takror so'zlar,
+  gap boshidagi katta harf, g'aliz iboralar — har bir o'zbekcha tarjimada
+- **Sun'iy intellekt — adabiy tarjima** (ai_tarjima.py): Claude bilan ravon, kitobiy o'zbek tilida
+  tarjima. Sozlamalarda API kalit va "Eng sifatli / Tez va arzon". Ishlamasa — o'zi Google'ga qaytadi
+- **Tez tarjima** oynasi: 5 til (o'zbek, rus, turk, ingliz, arab), yozish bilan tarjima, ⇄, nusxa olish
+
 ## v1.9.1 — 2026-12-22
 
 - "⬇️ N kishi yukladi" pastki qatorga ko'chirildi (yuqorida sig'mayotgan edi). Bosilsa: Windows va Linux
