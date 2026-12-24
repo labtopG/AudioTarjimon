@@ -283,7 +283,7 @@ def _sinov():                                   # python oflayn_tarjima.py — t
     for fmt in t.FORMATLAR:
         print(f"[{fmt}] ->", t._toplamni_tarjima([gap], "eng_Latn", "uzn_Latn", fmt))
     boshlandi = time.time()
-    for til in ("uz", "ru", "tr"):
+    for til in ("uz", "ru", "tr", "ar"):
         print(til, "->", t.tarjima([gap, "A compiler translates source code into machine code."], "en", til))
     print(f"vaqt: {time.time() - boshlandi:.1f} s")
 

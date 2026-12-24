@@ -326,7 +326,9 @@ class Boshqaruvchi:
             return tayyor
 
         asl = self.pdf_asl(eid, raqam)
-        if asl.strip():
+        if til == "ar" and arab_matn.arabchami(asl):
+            tarjima = asl                        # kitobning o'zi arabcha
+        elif asl.strip():
             self.xabar(_("🔄 {n}-sahifa tarjima qilinmoqda...", n=raqam + 1))
             tarjima = self.tarjimon.tarjima(asl, "ar" if arab_matn.arabchami(asl) else "auto", til)
         else:

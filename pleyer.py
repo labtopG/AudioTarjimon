@@ -159,12 +159,12 @@ SAHIFA = r"""<!DOCTYPE html>
   #xato { display: none; background: #5a1d1d; padding: 12px 14px; border-radius: 8px; margin-top: 12px; }
 </style></head>
 <body><div class="ust">
-  <h1>__SARLAVHA__</h1>
+  <h1 dir="auto">__SARLAVHA__</h1>
   <div class="ekran">
     <div id="yt"></div>
     <button id="boshla"><span>__T_BOSHLA__</span></button>
   </div>
-  <div id="sub"></div>
+  <div id="sub" dir="auto"></div>
   <div class="boshqaruv">
     <label>__T_OVOZ__ <input id="tovush" type="range" min="0" max="1" step="0.05" value="1"></label>
     <label><input id="asl" type="checkbox"> __T_ASL__</label>

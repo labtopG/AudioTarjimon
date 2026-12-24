@@ -141,7 +141,8 @@ class Ilova:
 
         sozlamalar = self.b.kutubxona.sozlamalar
         self.til = tk.StringVar(value=sozlamalar.get("til", "uz"))
-        til_tizimi.ornat(self.til.get())      # ilova interfeysi ham shu tilda
+        # Interfeys ham shu tilda (arabcha tanlansa — oldingi interfeys tilida qoladi)
+        til_tizimi.ornat(sozlamalar.get("interfeys_tili") or self.til.get())
         self.mavzu = sozlamalar.get("mavzu", "light")
         self.oqish_rangi = tk.StringVar(value=sozlamalar.get("oqish_rangi", "sariq"))
         if self.oqish_rangi.get() not in OQISH_RANGLARI:
@@ -279,6 +280,7 @@ class Ilova:
         _IzohOynasi(matn)
         self._matnni_boya(matn)
         self._matn_maydonlari.append(matn)
+        matn.bind("<Configure>", lambda _h: self._arabchani_rejala(matn), add="+")
         aylantirgich = ttk.Scrollbar(ramka, command=matn.yview)
         matn.configure(yscrollcommand=aylantirgich.set)
         aylantirgich.pack(side="right", fill="y")
@@ -330,6 +332,7 @@ class Ilova:
         self._olcham_matni.set(str(yangi))
         for maydon in self._matn_maydonlari:
             self._matnni_boya(maydon)
+            self._arabchani_rejala(maydon)
         self.b.kutubxona.sozlama_yoz("shrift_olchami", yangi)
 
     def _oqish_rangi_ozgardi(self):
@@ -352,7 +355,8 @@ class Ilova:
         logo = self._rasm("logo_32")
         if logo:
             ttk.Label(yuqori, image=logo).pack(side="left", padx=(0, 10))
-        ttk.Label(yuqori, text=NOMI, style="Sarlavha.TLabel").pack(side="left")
+        nom_yozuvi = ttk.Label(yuqori, text=NOMI, style="Sarlavha.TLabel")
+        nom_yozuvi.pack(side="left")
         versiya = ttk.Label(yuqori, text=f"v{VERSIYA}", style="Xira.TLabel", cursor="hand2")
         versiya.pack(side="left", padx=(8, 0), pady=(5, 0))
         versiya.bind("<Button-1>", lambda _h: self._haqida())
@@ -370,10 +374,30 @@ class Ilova:
 
         til_ramka = ttk.Frame(yuqori)
         til_ramka.pack(side="right", padx=(0, 18))
-        ttk.Label(til_ramka, text=_("Tarjima tili"), style="Xira.TLabel").pack(side="left", padx=(0, 8))
+        til_yozuvi = ttk.Label(til_ramka, text=_("Tarjima tili"), style="Xira.TLabel")
+        til_yozuvi.pack(side="left", padx=(0, 8))
+        til_tugmalari = []
         for kod, nom in TILLAR.items():
-            ttk.Radiobutton(til_ramka, text=nom, value=kod, variable=self.til,
-                            style="Toggle.TButton", width=10).pack(side="left", padx=2)
+            if arab_matn.shakllantirish_kerakmi(self.root):
+                nom = arab_matn.korinish(nom)
+            tugma = ttk.Radiobutton(til_ramka, text=nom, value=kod, variable=self.til,
+                                    style="Toggle.TButton", width=9)
+            tugma.pack(side="left", padx=2)
+            til_tugmalari.append(tugma)
+
+        def sigdir(_h=None):
+            """Oyna tor bo'lsa, yuqori panel yozuvlari ustma-ust tushmasin: avval izoh, keyin nom yashirinadi."""
+            bolalar = [v for v in yuqori.winfo_children() if v not in (til_ramka, nom_yozuvi)]
+            tugmalar = sum(t.winfo_reqwidth() + 4 for t in til_tugmalari)
+            bosh = yuqori.winfo_width() - 32 - tugmalar - sum(v.winfo_reqwidth() + 8 for v in bolalar) - 30
+            nom_kerak = nom_yozuvi.winfo_reqwidth()
+            izoh = bosh >= nom_kerak + til_yozuvi.winfo_reqwidth() + 8
+            if izoh != bool(til_yozuvi.winfo_manager()):
+                til_yozuvi.pack(side="left", padx=(0, 8), before=til_tugmalari[0]) if izoh else til_yozuvi.pack_forget()
+            if (bosh >= nom_kerak) != bool(nom_yozuvi.winfo_manager()):
+                nom_yozuvi.pack(side="left", before=versiya) if bosh >= nom_kerak else nom_yozuvi.pack_forget()
+        yuqori.bind("<Configure>", sigdir)
+        self.yangilash_tugma.bind("<Configure>", sigdir)
 
         ttk.Separator(self.root).grid(row=1, column=0, columnspan=2, sticky="ew")
 
@@ -633,11 +657,12 @@ class Ilova:
         self.navbat.put(("xabar", None, matn))
 
     def _yoz(self, maydon, matn):
+        maydon._asl = matn
         maydon.configure(state="normal")
         maydon.delete("1.0", "end")
         arabcha = bool(matn) and arab_matn._ARAB.search(matn) is not None
         if arabcha and arab_matn.shakllantirish_kerakmi(maydon):
-            matn = arab_matn.korinish(matn, self._matn_kengligi(maydon))
+            matn = arab_matn.korinish(matn, *self._matn_kengligi(maydon))
         maydon.insert("1.0", matn)
         if arabcha:                              # arabcha qatorlar o'ng tomondan boshlanadi
             maydon.tag_configure("ong", justify="right")
@@ -648,16 +673,32 @@ class Ilova:
         maydon.yview_moveto(0)
         maydon._izohlar = {}
 
+    def _arabchani_qayta_bol(self, maydon):
+        """Oyna yoki harf kattaligi o'zgarsa, arabcha qatorlarni yangi kenglikka qarab qayta bo'ladi."""
+        asl = getattr(maydon, "_asl", "")
+        if not asl or not arab_matn._ARAB.search(asl) or not arab_matn.shakllantirish_kerakmi(maydon):
+            return
+        kenglik = (self._matn_kengligi(maydon)[0], tkfont.Font(root=maydon, font=maydon.cget("font")).measure("ab"))
+        if kenglik == getattr(maydon, "_kenglik", None):
+            return
+        maydon._kenglik = kenglik
+        joy = maydon.yview()[0]
+        self._yoz(maydon, asl)
+        maydon.yview_moveto(joy)
+
+    def _arabchani_rejala(self, maydon):
+        if getattr(maydon, "_reja", None):
+            maydon.after_cancel(maydon._reja)
+        maydon._reja = maydon.after(200, lambda: self._arabchani_qayta_bol(maydon))
+
     @staticmethod
     def _matn_kengligi(maydon):
-        """Maydonga bir qatorda taxminan nechta harf sig'adi (arabcha qatorlarni o'zimiz bo'lishimiz uchun)."""
-        try:
-            shrift = tkfont.Font(font=maydon.cget("font"))
-            kenglik = maydon.winfo_width() - 2 * int(str(maydon.cget("padx")) or 0) - 30
-            harf = max(1, shrift.measure("abcdefghij") / 10)
-            return max(20, int(kenglik / harf)) if kenglik > 100 else 70
-        except Exception:                        # noqa: BLE001
-            return 70
+        """(kenglik pikselda, o'lchash funksiyasi) — arabcha qatorlarni o'zimiz bo'lishimiz uchun."""
+        shrift = tkfont.Font(root=maydon, font=maydon.cget("font"))
+        chet = 2 * (int(str(maydon.cget("padx"))) + int(str(maydon.cget("borderwidth")))
+                    + int(str(maydon.cget("highlightthickness"))))
+        kenglik = maydon.winfo_width() - chet - 6
+        return (kenglik if kenglik > 80 else 500), shrift.measure
 
     def _yoz_tarjima(self, maydon, matn):
         """Tarjima matnini yozadi va undagi murakkab atamalarni belgilaydi."""
@@ -895,8 +936,10 @@ class Ilova:
 
     def _til_ozgardi(self):
         self.b.kutubxona.sozlama_yoz("til", self.til.get())
-        if til_tizimi.joriy() != self.til.get():
-            til_tizimi.ornat(self.til.get())
+        oldingi = til_tizimi.joriy()
+        til_tizimi.ornat(self.til.get())
+        self.b.kutubxona.sozlama_yoz("interfeys_tili", til_tizimi.joriy())
+        if til_tizimi.joriy() != oldingi:
             # Tugma o'z buyrug'i ichida o'chirilmasligi uchun — bir lahzadan keyin
             self.root.after_idle(self._qayta_qur)
         elif self.joriy:
@@ -989,7 +1032,7 @@ class Ilova:
         ttk.Label(ichki, text=NOMI, style="Sarlavha.TLabel").pack(pady=(10, 0))
         ttk.Label(ichki, text=_("Versiya {v}", v=VERSIYA), style="Xira.TLabel").pack()
         ttk.Label(ichki, justify="center", text=(
-            "\n" + _("Inglizcha va arabcha video darslar hamda PDF kitoblarni\no'zbek, rus va turk tiliga tarjima qiladi.") + "\n")).pack()
+            "\n" + _("Inglizcha va arabcha video darslar hamda PDF kitoblarni\no'zbek, rus, turk va arab tiliga tarjima qiladi.") + "\n")).pack()
         self._tugma(ichki, _("Sozlamalar"), lambda: (oyna.destroy(), self._sozlamalar()), "sozlama").pack(
             fill="x", pady=(4, 0))
         oyna.bind("<Escape>", lambda _h: oyna.destroy())
@@ -1274,6 +1317,7 @@ class Ilova:
         maqsad.trace_add("write", lambda *_a: None if holatlar.get("almashmoqda") else tarjima_qil())
         oyna.bind("<Escape>", lambda _h: oyna.destroy())
         oyna._ozgaruvchilar = (manba, maqsad, holat)
+        chiqish.bind("<Configure>", lambda _h: self._arabchani_rejala(chiqish), add="+")
         kirish.focus_set()
 
     def _eski_kutubxonalarni_ol(self):

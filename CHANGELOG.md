@@ -1,5 +1,15 @@
 # O'zgarishlar tarixi
 
+## v2.1.0 — 2026-12-24
+
+- **Arab tiliga tarjima**: yuqorida to'rtinchi til — العربية. Video matni, dublyaj (ar-SA-HamedNeural,
+  zaxira: Piper kareem), PDF, YouTube pleyeri va oflayn tarjimon. Interfeys oldingi tilda qoladi
+- Arabcha matn: lotincha so'z aralashgan qatorlar tartibi tuzatildi; oyna yoki harf kattaligi
+  o'zgarsa, qatorlar qayta bo'linadi
+- O'zbek imlo tahriri xavfsizroq: dastur kodi va buyruqlarga, "asta asta", "10 10" kabi takrorlarga
+  tegilmaydi; ma'noni buzishi mumkin bo'lgan ibora almashtirishlari olib tashlandi
+- Oyna tor bo'lsa, yuqori paneldagi yozuvlar ustma-ust tushmaydi
+
 ## v2.0.0 — 2026-12-24
 
 - **Arab tili**: arabcha videolar va PDF kitoblar o'zbek, rus va turk tiliga tarjima qilinadi.

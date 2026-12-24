@@ -1,4 +1,4 @@
-"""Ilova interfeysi tili (o'zbek / rus / turk).
+"""Ilova interfeysi tili (o'zbek / rus / turk). Boshqa til (arabcha) tanlansa, interfeys tili o'zgarmaydi.
 
 Ishlatish:   from til import _
              _("Kutubxona")                       -> "Библиотека" (rus tilida)
@@ -15,7 +15,8 @@ _joriy = "uz"
 
 def ornat(til):
     global _joriy
-    _joriy = til if til in TILLAR else "uz"
+    if til in TILLAR:
+        _joriy = til
 
 
 def joriy():

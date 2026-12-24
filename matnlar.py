@@ -163,9 +163,9 @@ TARJIMALAR = {
     # ---------- Haqida va yangilash ----------
     "{nom} haqida": ("О программе {nom}", "{nom} hakkında"),
     "Versiya {v}": ("Версия {v}", "Sürüm {v}"),
-    "Inglizcha va arabcha video darslar hamda PDF kitoblarni\no'zbek, rus va turk tiliga tarjima qiladi.": (
-        "Переводит английские и арабские видеоуроки и PDF-книги\nна узбекский, русский и турецкий.",
-        "İngilizce ve Arapça video dersleri ile PDF kitapları\nÖzbekçe, Rusça ve Türkçeye çevirir."),
+    "Inglizcha va arabcha video darslar hamda PDF kitoblarni\no'zbek, rus, turk va arab tiliga tarjima qiladi.": (
+        "Переводит английские и арабские видеоуроки и PDF-книги\nна узбекский, русский, турецкий и арабский.",
+        "İngilizce ve Arapça video dersleri ile PDF kitapları\nÖzbekçe, Rusça, Türkçe ve Arapçaya çevirir."),
     "Yangilanishni tekshirish": ("Проверить обновления", "Güncellemeleri denetle"),
     "Xatolar jurnalini ochish": ("Открыть журнал ошибок", "Hata günlüğünü aç"),
     "Ma'lumotlar papkasi": ("Папка данных", "Veri klasörü"),

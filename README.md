@@ -26,7 +26,8 @@ uchun dastur. Windows va Linux'da ishlaydi.
   belgilanadi va sichqoncha ustiga borganda oddiy tilda tushuntiriladi
 - **Oflayn tarjimon** — Google bloklasa yoki internet bo'lmasa, tarjima kompyuterning o'zida davom
   etadi (Meta NLLB-200 modeli, bir marta ~600 MB yuklanadi). Xohlasangiz, "Doim oflayn" rejimi
-- **Arab tili** — arabcha videolar va PDF kitoblar ham o'zbek, rus va turk tiliga tarjima qilinadi
+- **Arab tili** — ikki tomonga: arabcha videolar va PDF kitoblar o'zbek, rus, turk tiliga,
+  inglizchalari esa arabchaga tarjima va dublyaj qilinadi
   (arabcha nutq uchun kattaroq, aniqroq model o'zi yuklanadi; arabcha matn o'ngdan chapga ko'rsatiladi)
 - **To'g'ri o'zbek imlosi** — har bir tarjima oʻ/gʻ, tutuq belgisi, «qo'shtirnoq», tinish belgilari va
   g'aliz iboralar bo'yicha tahrir qilinadi

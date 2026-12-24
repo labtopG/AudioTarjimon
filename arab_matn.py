@@ -9,7 +9,6 @@
 """
 import re
 import sys
-import textwrap
 import unicodedata
 
 ARAB_HARFI = r"\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF"
@@ -55,7 +54,20 @@ def shakllantirish_kerakmi(vidjet=None):
     return sys.platform.startswith("linux")
 
 
-def korinish(matn, kenglik=80):
+def _qatorlarga(qator, kenglik, olcha):
+    """So'zlarni kenglikka sig'adigan qatorlarga bo'ladi; olcha(matn) — ekrandagi haqiqiy kengligi."""
+    chiqish, joriy = [], ""
+    for soz in qator.split():
+        yangi = f"{joriy} {soz}" if joriy else soz
+        if joriy and olcha(yangi) > kenglik:
+            chiqish.append(joriy)
+            joriy = soz
+        else:
+            joriy = yangi
+    return chiqish + [joriy] if joriy else chiqish
+
+
+def korinish(matn, kenglik=80, olcha=len):
     """Arabcha qatorlarni ekranda ko'rsatish uchun tayyorlaydi (qatorlarga o'zimiz bo'lamiz,
     chunki oyna "ko'rinish tartibidagi" matnni noto'g'ri bo'lib yuboradi). Boshqa qatorlar o'zgarmaydi."""
     if not matn or not _ARAB.search(matn):
@@ -65,11 +77,13 @@ def korinish(matn, kenglik=80):
         from bidi.algorithm import get_display
     except ImportError:
         return matn
+    def tayyorla(bolak):
+        return get_display(arabic_reshaper.reshape(bolak), base_dir="R")
     chiqish = []
     for qator in matn.split("\n"):
         if not _ARAB.search(qator):
             chiqish.append(qator)
             continue
-        for bolak in textwrap.wrap(qator, max(20, kenglik)) or [""]:
-            chiqish.append(get_display(arabic_reshaper.reshape(bolak)))
+        for bolak in _qatorlarga(qator, kenglik, lambda b: olcha(tayyorla(b))):
+            chiqish.append(tayyorla(bolak))
     return "\n".join(chiqish)

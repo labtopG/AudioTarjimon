@@ -18,7 +18,7 @@ jurnal = logging.getLogger("ai_tarjima")
 
 URL = "https://api.anthropic.com/v1/messages"
 MODELLAR = {
-    "sifatli": "claude-sonnet-5-5",     # eng sifatli adabiy tarjima
+    "sifatli": "claude-sonnet-5-6",     # eng sifatli adabiy tarjima
     "tez": "claude-haiku-5-5",          # tezroq va arzonroq
 }
 TOPLAM_HAJMI = 3500                      # bir so'rovdagi taxminiy belgilar soni
@@ -42,6 +42,9 @@ word-for-word calque of the source.
 correct grammar and punctuation, not a word-for-word calque. Keep technical terms and names as they are.""",
     "tr": """You are a master literary translator into Turkish. Write natural, fluent, correct Turkish (Türkiye
 Türkçesi), not a word-for-word calque. Keep technical terms and names as they are.""",
+    "ar": """You are a master literary translator into Arabic. Write clear, eloquent, grammatically correct Modern
+Standard Arabic (فصحى), not a word-for-word calque and no dialect. Use Arabic punctuation (، ؛ ؟). Keep
+programming terms and product names in Latin script as they are.""",
 }
 _UMUMIY = """
 You receive a JSON array of lines. Translate every line from {manba} into {maqsad}.
@@ -68,7 +71,7 @@ class AiTarjimon:
             try:
                 javob = requests.post(URL, timeout=180, headers={
                     "x-api-key": self.kalit, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                    json={"model": self.model, "max_tokens": max_tokens, "temperature": 0.3,
+                    json={"model": self.model, "max_tokens": max_tokens,
                           "system": tizim, "messages": [{"role": "user", "content": matn}]})
             except requests.RequestException as xato:
                 if urinish == 3:
