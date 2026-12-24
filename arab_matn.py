@@ -54,22 +54,12 @@ def shakllantirish_kerakmi(vidjet=None):
     return sys.platform.startswith("linux")
 
 
-def _qatorlarga(qator, kenglik, olcha):
-    """So'zlarni kenglikka sig'adigan qatorlarga bo'ladi; olcha(matn) — ekrandagi haqiqiy kengligi."""
-    chiqish, joriy = [], ""
-    for soz in qator.split():
-        yangi = f"{joriy} {soz}" if joriy else soz
-        if joriy and olcha(yangi) > kenglik:
-            chiqish.append(joriy)
-            joriy = soz
-        else:
-            joriy = yangi
-    return chiqish + [joriy] if joriy else chiqish
-
-
 def korinish(matn, kenglik=80, olcha=len):
     """Arabcha qatorlarni ekranda ko'rsatish uchun tayyorlaydi (qatorlarga o'zimiz bo'lamiz,
-    chunki oyna "ko'rinish tartibidagi" matnni noto'g'ri bo'lib yuboradi). Boshqa qatorlar o'zgarmaydi."""
+    chunki oyna "ko'rinish tartibidagi" matnni noto'g'ri bo'lib yuboradi). Boshqa qatorlar o'zgarmaydi.
+
+    olcha(harf) — harfning ekrandagi kengligi. Oynadan so'rash sekin, shuning uchun har bir harf shakli
+    faqat BIR MARTA o'lchanadi (uzun darsda butun qatorlarni o'lchash ilovani bir daqiqaga qotirardi)."""
     if not matn or not _ARAB.search(matn):
         return matn
     try:
@@ -77,13 +67,30 @@ def korinish(matn, kenglik=80, olcha=len):
         from bidi.algorithm import get_display
     except ImportError:
         return matn
-    def tayyorla(bolak):
-        return get_display(arabic_reshaper.reshape(bolak), base_dir="R")
+    kengliklar = {}
+
+    def olcham(soz):
+        jami = 0
+        for harf in soz:
+            k = kengliklar.get(harf)
+            if k is None:
+                k = kengliklar[harf] = olcha(harf)
+            jami += k
+        return jami
+
+    boshliq = olcham(" ")
     chiqish = []
     for qator in matn.split("\n"):
         if not _ARAB.search(qator):
             chiqish.append(qator)
             continue
-        for bolak in _qatorlarga(qator, kenglik, lambda b: olcha(tayyorla(b))):
-            chiqish.append(tayyorla(bolak))
+        joriy, uzunlik = [], 0
+        for soz in arabic_reshaper.reshape(qator).split():
+            k = olcham(soz)
+            if joriy and uzunlik + boshliq + k > kenglik:
+                chiqish.append(get_display(" ".join(joriy), base_dir="R"))
+                joriy, uzunlik = [], 0
+            uzunlik += k + (boshliq if joriy else 0)
+            joriy.append(soz)
+        chiqish.append(get_display(" ".join(joriy), base_dir="R"))
     return "\n".join(chiqish)

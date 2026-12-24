@@ -59,6 +59,10 @@ class AiXatosi(Exception):
     pass
 
 
+class AiJavobXatosi(AiXatosi):
+    """Javob keldi, lekin qatorlari mos emas — kichikroq to'plam bilan qayta so'rash mumkin."""
+
+
 class AiTarjimon:
     def __init__(self, kalit, model="sifatli", xabar=print):
         self.kalit = (kalit or "").strip()
@@ -97,13 +101,13 @@ class AiTarjimon:
         """Javobdan JSON ro'yxatni ajratib oladi (```json ... ``` ichida bo'lsa ham)."""
         m = re.search(r"\[.*\]", matn, re.S)
         if not m:
-            raise AiXatosi("javobda JSON ro'yxat yo'q")
+            raise AiJavobXatosi("javobda JSON ro'yxat yo'q")
         try:
             royxat = json.loads(m.group(0))
         except ValueError as xato:
-            raise AiXatosi("javobdagi JSON buzuq") from xato
+            raise AiJavobXatosi("javobdagi JSON buzuq") from xato
         if not isinstance(royxat, list):
-            raise AiXatosi("javob ro'yxat emas")
+            raise AiJavobXatosi("javob ro'yxat emas")
         return ["" if q is None else str(q) for q in royxat]
 
     def _toplam(self, qatorlar, manba, maqsad, dublyaj):
@@ -112,21 +116,21 @@ class AiTarjimon:
             qoshimcha=_DUBLYAJ if dublyaj else "")
         natija = self._json_ajrat(self._sorov(tizim, json.dumps(qatorlar, ensure_ascii=False)))
         if len(natija) != len(qatorlar):
-            raise AiXatosi(f"qatorlar soni mos emas: {len(qatorlar)} -> {len(natija)}")
+            raise AiJavobXatosi(f"qatorlar soni mos emas: {len(qatorlar)} -> {len(natija)}")
         # bo'sh qator bo'sh qolsin, bo'sh bo'lmagani bo'sh qolmasin
         for i, (a, t) in enumerate(zip(qatorlar, natija)):
             if not a.strip():
                 natija[i] = ""
             elif not t.strip():
-                raise AiXatosi("bo'sh tarjima qaytdi")
+                raise AiJavobXatosi("bo'sh tarjima qaytdi")
         return [t.strip() for t in natija]
 
     def _ishonchli(self, toplam, manba, maqsad, dublyaj):
         """Qatorlar soni adashsa — to'plamni ikkiga bo'lib qayta so'raydi (kerak bo'lsa bittagacha)."""
         try:
             return self._toplam(toplam, manba, maqsad, dublyaj)
-        except AiXatosi as xato:
-            if len(toplam) == 1 or "kalit" in str(xato) or "ulanib" in str(xato) or "API" in str(xato):
+        except AiJavobXatosi as xato:
+            if len(toplam) == 1:
                 raise
             jurnal.info("AI to'plami qayta bo'linmoqda: %s", xato)
             yarim = len(toplam) // 2

@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v2.3.0 — 2026-12-24
+
+- **Qotib qolish tuzatildi**: uzun darsning arabcha matni ochilganda ilova bir daqiqagacha qotardi
+  (sinovda 66 s -> 1,4 s)
+- **Ilova arab tilida**: العربية tanlansa, tugma va yozuvlar ham arabcha (matnlar_ar.py), pleyer sahifasi ham
+
 ## v2.2.0 — 2026-12-24
 
 - **Bekor qilish** tugmasi (pastki qatorda, ish ketayotganda ko'rinadi): yuklash, tinglash, tarjima,

@@ -21,6 +21,7 @@ def kalitlar():
 
 if __name__ == "__main__":
     from matnlar import TARJIMALAR
+    from matnlar_ar import ARABCHA
     hammasi = kalitlar()
     yoq = [k for k in hammasi if k not in TARJIMALAR]
     dinamik = {"Sariq", "Oq", "Kulrang", "Tun"}          # _(nomi) orqali ishlatiladi
@@ -28,9 +29,12 @@ if __name__ == "__main__":
     import string
     joylar = lambda m: sorted(f for _, f, _, _ in string.Formatter().parse(m) if f)
     buzuq = [(k, t) for k, ts in TARJIMALAR.items() for t in ts if joylar(k) != joylar(t)]
+    yoq += [k for k in TARJIMALAR if k not in ARABCHA and k not in yoq]          # arabchasi yo'q
+    ortiqcha += [k for k in ARABCHA if k not in TARJIMALAR]
+    buzuq += [(k, t) for k, t in ARABCHA.items() if joylar(k) != joylar(t)]
     print(f"Jami matnlar: {len(hammasi)}, tarjimasi yo'q: {len(yoq)}, ishlatilmayotgan: {len(ortiqcha)}")
     for k in yoq:
-        print(f"  YO'Q  {hammasi[k]}: {k!r}")
+        print(f"  YO'Q  {hammasi.get(k, 'matnlar_ar.py')}: {k!r}")
     for k in ortiqcha:
         print(f"  ORTIQCHA: {k!r}")
     for k, t in buzuq:

@@ -30,7 +30,7 @@ try:                                   # "kuting" oynasi ham ilova tilida bo'lsi
     from umumiy import KUTUBXONA_PAPKASI
     _sozlamalar = json.loads((KUTUBXONA_PAPKASI / "kutubxona.json").read_text(encoding="utf-8"))
     _sozlamalar = _sozlamalar.get("sozlamalar", {})
-    til_tizimi.ornat(_sozlamalar.get("interfeys_tili") or _sozlamalar.get("til", "uz"))
+    til_tizimi.ornat(_sozlamalar.get("til", "uz"))
 except Exception:                      # noqa: BLE001 — birinchi ishga tushish yoki buzilgan fayl
     try:
         from til import _

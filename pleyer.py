@@ -103,9 +103,11 @@ class Pleyer:
                        "bilan pleyerda ochiladi. Yoki \"Faqat ovoz\" bilan tarjimani eshiting."),
             "xato": _("YouTube videoni ocha olmadi (xato kodi {kod})."),
         }
+        matnlar = {k: til_tizimi.asl(m) for k, m in matnlar.items()}
         malumot = malumot[:-1] + ', "t": ' + json.dumps(matnlar, ensure_ascii=False).replace("</", "<\\/") + "}"
         matn = (SAHIFA.replace("__SARLAVHA__", html.escape(sarlavha))
                       .replace("__LANG__", til_tizimi.joriy())
+                      .replace("__DIR__", "rtl" if til_tizimi.joriy() == "ar" else "ltr")
                       .replace("__T_BOSHLA__", html.escape(matnlar["boshla"]))
                       .replace("__T_OVOZ__", html.escape(matnlar["ovoz"]))
                       .replace("__T_ASL__", html.escape(matnlar["asl"]))
@@ -141,14 +143,14 @@ def firefox():
 
 
 SAHIFA = r"""<!DOCTYPE html>
-<html lang="__LANG__"><head><meta charset="utf-8">
+<html lang="__LANG__" dir="__DIR__"><head><meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>__SARLAVHA__</title>
 <style>
   body { margin: 0; background: #111; color: #eee; font-family: system-ui, sans-serif; }
   .ust { max-width: 1100px; margin: 0 auto; padding: 14px 16px; }
   h1 { font-size: 20px; margin: 4px 0 12px; font-weight: 600; }
-  .ekran { position: relative; aspect-ratio: 16 / 9; max-width: calc(72vh * 16 / 9); margin: 0 auto; background: #000; border-radius: 8px; overflow: hidden; }
+  .ekran { direction: ltr; position: relative; aspect-ratio: 16 / 9; max-width: calc(72vh * 16 / 9); margin: 0 auto; background: #000; border-radius: 8px; overflow: hidden; }
   #yt { position: absolute; inset: 0; width: 100%; height: 100%; }
   #boshla { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
             background: rgba(0,0,0,.55); cursor: pointer; font-size: 26px; border: 0; color: #fff; width: 100%; }

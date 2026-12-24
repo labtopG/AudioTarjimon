@@ -5,7 +5,7 @@ import queue
 import re
 import threading
 import tkinter as tk
-from tkinter import filedialog, font as tkfont, messagebox, ttk
+from tkinter import filedialog, font as tkfont, messagebox as tk_messagebox, ttk
 
 try:
     import sv_ttk                      # zamonaviy (Windows 11 uslubidagi) ko'rinish
@@ -78,6 +78,21 @@ class _Maslahat:
             self.oyna = None
 
 
+class _HolatMatni(tk.StringVar):
+    """Pastki holat qatori: arabcha matn ham bitta qatorda ko'rsatiladi."""
+    def set(self, qiymat):
+        super().set(til_tizimi.bir_qator(qiymat))
+    initialize = set
+
+
+class messagebox:
+    """tkinter.messagebox, faqat sarlavha oyna boshqaruvchisiga oddiy tartibdagi matnda beriladi."""
+    showinfo, showerror, showwarning, askyesno, askyesnocancel = (
+        staticmethod(lambda sarlavha, matn, _f=f, **k: _f(til_tizimi.asl(sarlavha), matn, **k))
+        for f in (tk_messagebox.showinfo, tk_messagebox.showerror, tk_messagebox.showwarning,
+                  tk_messagebox.askyesno, tk_messagebox.askyesnocancel))
+
+
 class _IzohOynasi:
     """Matndagi belgilangan atama ustiga sichqoncha borganda (yoki bosilganda) uning izohini ko'rsatadi."""
 
@@ -128,6 +143,7 @@ class Ilova:
     def __init__(self, root):
         self.root = root
         self.root.title(NOMI)
+        self.root.option_add("*Dialog.msg.wrapLength", "7i")
         self.root.geometry("1180x740")
         self.root.minsize(980, 600)
 
@@ -143,8 +159,7 @@ class Ilova:
 
         sozlamalar = self.b.kutubxona.sozlamalar
         self.til = tk.StringVar(value=sozlamalar.get("til", "uz"))
-        # Interfeys ham shu tilda (arabcha tanlansa — oldingi interfeys tilida qoladi)
-        til_tizimi.ornat(sozlamalar.get("interfeys_tili") or self.til.get())
+        til_tizimi.ornat(self.til.get())      # ilova interfeysi ham shu tilda
         self.mavzu = sozlamalar.get("mavzu", "light")
         self.oqish_rangi = tk.StringVar(value=sozlamalar.get("oqish_rangi", "sariq"))
         if self.oqish_rangi.get() not in OQISH_RANGLARI:
@@ -153,7 +168,7 @@ class Ilova:
         self.kutubxona_qidiruv = tk.StringVar()
         self.kutubxona_qidiruv.trace_add("write", lambda *_a: self._royxatni_yangila())
         self.izoh_korsat = tk.BooleanVar(value=sozlamalar.get("izohlar", True))
-        self.holat = tk.StringVar(value=_("Tayyor"))
+        self.holat = _HolatMatni(value=_("Tayyor"))
 
         self._uslub()
         self.oqish_shrift = tkfont.Font(root=self.root, family=self.shrift[0],
@@ -658,16 +673,17 @@ class Ilova:
 
     def _xabar(self, matn):
         bekor.tekshir()                          # "Bekor qilish" bosilgan bo'lsa, ish shu yerda to'xtaydi
-        jurnal.info(matn)
+        jurnal.info(til_tizimi.asl(matn))
         self.navbat.put(("xabar", None, matn))
 
     def _yoz(self, maydon, matn):
-        maydon._asl = matn
+        matn = maydon._asl = til_tizimi.asl(matn)
         maydon.configure(state="normal")
         maydon.delete("1.0", "end")
         arabcha = bool(matn) and arab_matn._ARAB.search(matn) is not None
         if arabcha and arab_matn.shakllantirish_kerakmi(maydon):
             matn = arab_matn.korinish(matn, *self._matn_kengligi(maydon))
+            maydon._kenglik = self._kenglik_belgisi(maydon)
         maydon.insert("1.0", matn)
         if arabcha:                              # arabcha qatorlar o'ng tomondan boshlanadi
             maydon.tag_configure("ong", justify="right")
@@ -683,13 +699,17 @@ class Ilova:
         asl = getattr(maydon, "_asl", "")
         if not asl or not arab_matn._ARAB.search(asl) or not arab_matn.shakllantirish_kerakmi(maydon):
             return
-        kenglik = (self._matn_kengligi(maydon)[0], tkfont.Font(root=maydon, font=maydon.cget("font")).measure("ab"))
+        kenglik = self._kenglik_belgisi(maydon)
         if kenglik == getattr(maydon, "_kenglik", None):
             return
         maydon._kenglik = kenglik
         joy = maydon.yview()[0]
         self._yoz(maydon, asl)
         maydon.yview_moveto(joy)
+
+    def _kenglik_belgisi(self, maydon):
+        kenglik, olcha = self._matn_kengligi(maydon)
+        return kenglik, olcha("ab")
 
     def _arabchani_rejala(self, maydon):
         if getattr(maydon, "_reja", None):
@@ -770,7 +790,7 @@ class Ilova:
         """Xabarda "45%" yoki "75/97" bo'lsa — pastdagi chiziq aniq foizni ko'rsatadi."""
         if not self.band:
             return
-        m = re.search(r"(\d+)\s*%", matn) or re.search(r"(?<![\d.])(\d+)\s*/\s*(\d+)(?![\d.]*\s*MB)", matn)
+        m = (re.search(r"(\d+)\s*[%٪]", matn) or re.search(r"[%٪]\s*(\d+)", matn)) or re.search(r"(?<![\d.])(\d+)\s*/\s*(\d+)(?![\d.]*\s*MB)", matn)
         foiz = None
         if m and m.lastindex == 1:
             foiz = int(m.group(1))
@@ -819,7 +839,7 @@ class Ilova:
             if tur == "xabar":
                 if not self._bekor_soralgan:
                     self.holat.set(qiymat)
-                    self._jarayonni_korsat(qiymat)
+                    self._jarayonni_korsat(til_tizimi.asl(qiymat))
             elif tur == "bekor":
                 self._band_qil(False)
                 self.holat.set(_("Bekor qilindi"))
@@ -980,7 +1000,6 @@ class Ilova:
         self.b.kutubxona.sozlama_yoz("til", self.til.get())
         oldingi = til_tizimi.joriy()
         til_tizimi.ornat(self.til.get())
-        self.b.kutubxona.sozlama_yoz("interfeys_tili", til_tizimi.joriy())
         if til_tizimi.joriy() != oldingi:
             # Tugma o'z buyrug'i ichida o'chirilmasligi uchun — bir lahzadan keyin
             self.root.after_idle(self._qayta_qur)
@@ -1063,7 +1082,7 @@ class Ilova:
     # ================= HAQIDA, SOZLAMALAR VA YANGILASH =================
     def _haqida(self):
         oyna = tk.Toplevel(self.root)
-        oyna.title(_("{nom} haqida", nom=NOMI))
+        oyna.title(til_tizimi.asl(_("{nom} haqida", nom=NOMI)))
         oyna.resizable(False, False)
         oyna.transient(self.root)
         ichki = ttk.Frame(oyna, padding=26)
@@ -1086,7 +1105,7 @@ class Ilova:
             eski.focus_force()
             return
         oyna = self._sozlama_oynasi = tk.Toplevel(self.root)
-        oyna.title(_("Sozlamalar"))
+        oyna.title(til_tizimi.asl(_("Sozlamalar")))
         oyna.resizable(False, False)
         oyna.transient(self.root)
         ichki = ttk.Frame(oyna, padding=(26, 22, 26, 24))
@@ -1120,7 +1139,7 @@ class Ilova:
                  _("Google ishlatilmaydi, matn kompyuterdan chiqmaydi. Sifati biroz soddaroq."))):
             ttk.Radiobutton(ichki, text=matn, value=qiymat, variable=usul, command=usul_tanlandi).pack(
                 anchor="w", pady=(4, 0))
-            yozuv = ttk.Label(ichki, text=izoh, style="Xira.TLabel", wraplength=470, justify="left")
+            yozuv = ttk.Label(ichki, text=izoh, style="Xira.TLabel", wraplength=470, justify="right" if til_tizimi.joriy() == "ar" else "left")
             yozuv.pack(anchor="w", padx=(30, 0))
             if qiymat == "ai":
                 ai_tugma_izoh = yozuv
@@ -1140,7 +1159,7 @@ class Ilova:
             ttk.Radiobutton(model_qator, text=matn, value=qiymat, variable=model,
                             command=lambda: self.b.ai_sozla(model=model.get())).pack(side="left", padx=(0, 14))
         ai_holat = tk.StringVar()
-        ttk.Label(ai_ramka, textvariable=ai_holat, style="Xira.TLabel", wraplength=440, justify="left").pack(
+        ttk.Label(ai_ramka, textvariable=ai_holat, style="Xira.TLabel", wraplength=440, justify="right" if til_tizimi.joriy() == "ar" else "left").pack(
             anchor="w", pady=(2, 0))
 
         def tekshir():
@@ -1163,7 +1182,7 @@ class Ilova:
             ai_ramka.pack(fill="x", padx=(30, 0), pady=(4, 0), after=ai_tugma_izoh)
 
         holat = tk.StringVar()
-        ttk.Label(ichki, textvariable=holat, style="Xira.TLabel", wraplength=490, justify="left").pack(
+        ttk.Label(ichki, textvariable=holat, style="Xira.TLabel", wraplength=490, justify="right" if til_tizimi.joriy() == "ar" else "left").pack(
             anchor="w", pady=(12, 4))
         yuklash = self._tugma(ichki, _("Oflayn tarjimonni hozir yuklab olish"),
                               lambda: (oyna.destroy(), self._fonda(
@@ -1219,7 +1238,7 @@ class Ilova:
             eski.focus_force()
             return
         oyna = self._tez_oyna = tk.Toplevel(self.root)
-        oyna.title(_("Tez tarjima"))
+        oyna.title(til_tizimi.asl(_("Tez tarjima")))
         oyna.geometry("920x480")
         oyna.minsize(640, 340)
         ichki = ttk.Frame(oyna, padding=16)
@@ -1554,7 +1573,7 @@ class Ilova:
     def _fayl_tanla(self):
         turlar = "*.mp4 *.mkv *.webm *.avi *.mov *.m4v *.wmv *.flv *.mpg *.mpeg *.mp3 *.m4a *.wav *.ogg"
         yol = filedialog.askopenfilename(
-            title=_("Video faylni tanlang"),
+            title=til_tizimi.asl(_("Video faylni tanlang")),
             filetypes=[(_("Video va audio"), f"{turlar} {turlar.upper()}"), (_("Hamma fayllar"), "*.*")])
         if not yol:
             return
@@ -1580,7 +1599,7 @@ class Ilova:
 
     # ================= PDF =================
     def _pdf_tanla(self):
-        yol = filedialog.askopenfilename(title=_("PDF kitobni tanlang"),
+        yol = filedialog.askopenfilename(title=til_tizimi.asl(_("PDF kitobni tanlang")),
                                          filetypes=[(_("PDF fayllar"), "*.pdf"), (_("Hamma fayllar"), "*.*")])
         if yol:
             def tayyor(eid):
