@@ -18,6 +18,7 @@ import time
 import requests
 
 import ai_tarjima
+import bekor
 import oflayn_tarjima
 import atamalar
 import uz_tahrir
@@ -97,7 +98,7 @@ class TarjimaXizmati:
                     return self._oflayn(matn, manba, maqsad)
                 if isinstance(xato, GoogleBand):
                     self.xabar(_("⚠️ Google band. {n} soniya kutamiz ({i}/{jami})...", n=5, i=urinish, jami=urinishlar))
-                time.sleep(5)
+                bekor.kut(5)
 
     def _himoyali_sorov(self, matn, manba, maqsad):
         """Atamalarni (Rust, Linux, C++ ...) tarjimadan himoyalab tarjima qiladi.
@@ -179,7 +180,7 @@ class TarjimaXizmati:
                 tarjima = []
                 for qator in guruh:
                     tarjima.append(self._himoyali_sorov(qator, manba, maqsad).strip() if qator.strip() else "")
-                    time.sleep(0.3)
+                    bekor.kut(0.3)
             tarjima = self._qolganlarni_tarjima(guruh, tarjima, maqsad)
             natija.extend(tarjima)
             if kesh_fayl:
@@ -189,7 +190,7 @@ class TarjimaXizmati:
                     json.dump(kesh, f, ensure_ascii=False)
                 os.replace(vaqtinchalik, kesh_fayl)
             if raqam < len(guruhlar) and not self.oflayn_ishlayaptimi():
-                time.sleep(1)
+                bekor.kut(1)
         return natija
 
     @staticmethod
@@ -223,7 +224,7 @@ class TarjimaXizmati:
             yangi = []
             for i in qolgan:
                 yangi.append(self._himoyali_sorov(asl[i], "auto", maqsad).strip())
-                time.sleep(0.3)
+                bekor.kut(0.3)
         for i, matn in zip(qolgan, yangi):
             if matn:
                 tarjima[i] = matn
@@ -242,5 +243,5 @@ class TarjimaXizmati:
                 self.xabar(_("🔄 Tarjima: {i}/{jami}-bo'lak...", i=raqam, jami=len(bolaklar)))
             natijalar.append(self._himoyali_sorov(bolak, manba, maqsad))
             if raqam < len(bolaklar) and not self.oflayn_ishlayaptimi():
-                time.sleep(1)
+                bekor.kut(1)
         return "\n".join(natijalar)

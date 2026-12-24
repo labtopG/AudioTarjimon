@@ -202,6 +202,7 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `tarjima_xizmati.py` | Google Tarjimon: bo'laklash, qayta urinish, aralash tillarni aniqlash |
 | `oflayn_tarjima.py` | Oflayn tarjimon: NLLB-200 (CTranslate2 + SentencePiece), yuklab olish |
 | `ai_tarjima.py` | Sun'iy intellekt (Claude API) bilan adabiy tarjima, qatorlar sonini tekshirish |
+| `bekor.py` | Fondagi ishni xavfsiz joyda bekor qilish |
 | `uz_tahrir.py` | O'zbekcha tarjimani imlo va tinish belgilari bo'yicha tahrir qilish |
 | `arab_matn.py` | Arabcha PDF matnini tuzatish va ekranda o'ngdan chapga ko'rsatish |
 | `statistika.py` | Ilova egasi uchun: o'rnatuvchi necha marta yuklab olingani |

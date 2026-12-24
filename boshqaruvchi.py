@@ -1,5 +1,6 @@
 """Ilova mantig'i: xizmatlarni kutubxona bilan bog'laydi. Oyna faqat shu class bilan ishlaydi."""
 import arab_matn
+import bekor
 import os
 import shutil
 from pathlib import Path
@@ -57,10 +58,14 @@ class Boshqaruvchi:
         if eid and (self.kutubxona.papka / eid / "guruhlar.json").exists():
             self.xabar(_("♻️ Bu dars kutubxonada bor, tayyor matndan foydalanamiz."))
         else:
-            yuklangan = self.video.yuklab_ol(havola, self.kutubxona.papka)
-            eid = f"v_{yuklangan['id']}"
-            self.xabar(f"📺 {yuklangan['sarlavha']}")
-            asl_til = self._tingla_va_saqla(eid, yuklangan["ovoz"])
+            try:
+                yuklangan = self.video.yuklab_ol(havola, self.kutubxona.papka)
+                eid = f"v_{yuklangan['id']}"
+                self.xabar(f"📺 {yuklangan['sarlavha']}")
+                asl_til = self._tingla_va_saqla(eid, yuklangan["ovoz"])
+            except bekor.Bekor:
+                self._chalasini_tozala(eid)
+                raise
             yuklangan["ovoz"].unlink(missing_ok=True)   # tinglangan ovoz endi kerak emas
 
             if self.kutubxona.top(eid) is None:
@@ -77,6 +82,11 @@ class Boshqaruvchi:
             self.audio_yarat(eid, til)
         self.xabar(_("✅ Tayyor!"))
         return eid
+
+    def _chalasini_tozala(self, eid):
+        """Bekor qilingan, kutubxonaga hali qo'shilmagan darsning papkasini o'chiradi."""
+        if eid and self.kutubxona.top(eid) is None:
+            shutil.rmtree(self.kutubxona.papka / eid, ignore_errors=True)
 
     def _tingla_va_saqla(self, eid, ovoz_fayl):
         """Nutqni tinglab, gaplarni (vaqtlari bilan) va asl matnni saqlaydi. Aniqlangan tilni qaytaradi."""
@@ -110,7 +120,11 @@ class Boshqaruvchi:
                 except OSError:
                     self.xabar(_("📁 Fayl kutubxonaga nusxalanmoqda..."))
                     shutil.copyfile(yol, joy)
-            asl_til = self._tingla_va_saqla(eid, joy)
+            try:
+                asl_til = self._tingla_va_saqla(eid, joy)
+            except bekor.Bekor:
+                self._chalasini_tozala(eid)      # foydalanuvchining asl fayliga tegilmaydi
+                raise
             if self.kutubxona.top(eid) is None:
                 self.kutubxona.qosh({"id": eid, "tur": "video", "manba_turi": "fayl",
                                      "sarlavha": yol.stem, "manba": str(yol), "asl_til": asl_til})
@@ -241,7 +255,11 @@ class Boshqaruvchi:
         davom = (video_davomi(video) if video else 0) or element.get("davom") or guruhlar[-1]["oxir"] + 1
         trek = joylashtir(guruhlar, kliplar, float(davom))
         vaqtinchalik = papka / f"sinxron_{til}.yozilmoqda.mp3"
-        trekni_yoz(trek, vaqtinchalik)
+        try:
+            trekni_yoz(trek, vaqtinchalik)
+        except bekor.Bekor:
+            vaqtinchalik.unlink(missing_ok=True)
+            raise
         os.replace(vaqtinchalik, papka / f"sinxron_{til}.mp3")
         (papka / f"sinxron_{til}.usul").write_text(OVOZ_USULI, encoding="utf-8")
         return papka / f"sinxron_{til}.mp3"
@@ -289,7 +307,11 @@ class Boshqaruvchi:
         self.xabar(_("🎬 Dublyaj video yig'ilmoqda..."))
         natija = papka / f"dublyaj_{til}.mp4"
         vaqtinchalik = papka / f"dublyaj_{til}.yigilmoqda.mp4"
-        birlashtir(video, trek, vaqtinchalik)
+        try:
+            birlashtir(video, trek, vaqtinchalik)
+        except bekor.Bekor:
+            vaqtinchalik.unlink(missing_ok=True)
+            raise
         os.replace(vaqtinchalik, natija)
         return natija
 

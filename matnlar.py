@@ -215,6 +215,15 @@ TARJIMALAR = {
         "Google не используется, текст не покидает компьютер. Качество немного проще.",
         "Google kullanılmaz, metin bilgisayardan çıkmaz. Kalitesi biraz daha basittir."),
     "Sozlamalar": ("Настройки", "Ayarlar"),
+    "Bekor qilish": ("Отменить", "İptal et"),
+    "Bekor qilindi": ("Отменено", "İptal edildi"),
+    "Bekor qilinmoqda... (boshlangan qadam tugashi bilan to'xtaydi)": (
+        "Отмена... (остановится после текущего шага)", "İptal ediliyor... (mevcut adım bitince durur)"),
+    "Tarjima bekor qilindi. Davom ettirish uchun \"Qayta tarjima\" ni bosing — tayyor bo'lgan qismi saqlangan.": (
+        "Перевод отменён. Чтобы продолжить, нажмите «Перевести заново» — готовая часть сохранена.",
+        "Çeviri iptal edildi. Devam etmek için yeniden çeviri düğmesine basın — hazır kısım kaydedildi."),
+    "Tarjima bekor qilindi. Tarjima qilish uchun sahifani qayta oching.": (
+        "Перевод отменён. Чтобы перевести, откройте страницу снова.", "Çeviri iptal edildi. Çevirmek için sayfayı yeniden açın."),
     "Sun'iy intellekt uchun API kalit kiritilmagan.": ("Не введён API-ключ для искусственного интеллекта.", "Yapay zekâ için API anahtarı girilmedi."),
     "API kalit noto'g'ri. Sozlamalarda kalitni tekshiring.": ("Неверный API-ключ. Проверьте ключ в настройках.", "API anahtarı hatalı. Ayarlardan anahtarı kontrol edin."),
     "✨ Sun'iy intellekt tarjimasi: {i}/{jami}...": ("✨ Перевод ИИ: {i}/{jami}...", "✨ Yapay zekâ çevirisi: {i}/{jami}..."),

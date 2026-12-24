@@ -9,6 +9,7 @@ from edge_tts.exceptions import EdgeTTSException
 from piper_tts import PiperVoice
 from piper_tts.download_voices import download_voice
 
+import bekor
 from atamalar import talaffuz
 from dublyaj_xizmati import (SR, chastotani_ozgartir, chegaralarni_guruhlarga, oraliqlarni_aniqla,
                               ovozni_ochish, yumshat)
@@ -41,6 +42,7 @@ class EdgeOvoz:
         ovoz = bytearray()
         chegaralar = []
         async for bolak in tts.stream():
+            bekor.tekshir()
             if bolak["type"] == "audio":
                 ovoz.extend(bolak["data"])
             elif bolak["type"] == "SentenceBoundary":
@@ -123,6 +125,7 @@ class PiperOvoz:
     def kliplar(self, matnlar, jarayon=None):
         natija = []
         for i, m in enumerate(matnlar, start=1):
+            bekor.tekshir()
             natija.append(self._bitta(m) if m.strip() else np.zeros(0, np.float32))
             if jarayon:
                 jarayon(i / len(matnlar))

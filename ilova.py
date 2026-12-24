@@ -16,6 +16,7 @@ import izohlar
 import ai_tarjima
 from tarjima_xizmati import TarjimaXizmati
 import arab_matn
+import bekor
 import oflayn_tarjima
 import statistika
 import kochirish
@@ -133,6 +134,7 @@ class Ilova:
         self.navbat = queue.Queue()
         self.b = Boshqaruvchi(xabar=self._xabar)
         self.band = False
+        self._bekor_mumkin, self._bekor_soralgan = True, False
         self.joriy = None          # ochiq turgan element ID'si
         self.sahifa = 0            # PDF uchun joriy sahifa (0 dan)
         self._rasmlar = {}         # PhotoImage'lar (yo'qolib qolmasligi uchun shu yerda saqlanadi)
@@ -502,6 +504,8 @@ class Ilova:
         past.grid(row=4, column=0, columnspan=2, sticky="ew")
         self.progress = ttk.Progressbar(past, mode="determinate", length=200)
         self.progress.pack(side="right")
+        self.bekor_tugma = ttk.Button(past, text="✕ " + _("Bekor qilish"), command=self._bekor_qil)
+        self._bekor_tugmasini_yangila()
         self._holat_yozuvi = ttk.Label(past, textvariable=self.holat)
         self._holat_yozuvi.pack(side="left", fill="x", expand=True)
         # Necha kishi yuklab oldi — faqat ilova egasida ko'rinadi (statistika.py)
@@ -653,6 +657,7 @@ class Ilova:
         self.root.update_idletasks()      # yangi sahifa darhol chizilsin
 
     def _xabar(self, matn):
+        bekor.tekshir()                          # "Bekor qilish" bosilgan bo'lsa, ish shu yerda to'xtaydi
         jurnal.info(matn)
         self.navbat.put(("xabar", None, matn))
 
@@ -732,8 +737,28 @@ class Ilova:
             if not (maydon is self.video_matn and self.asl_korsat.get()):
                 self._atamalarni_belgila(maydon)
 
-    def _band_qil(self, holat):
+    def _bekor_qil(self):
+        if self.band and self._bekor_mumkin and not self._bekor_soralgan:
+            self._bekor_soralgan = True
+            bekor.sora()
+            self.holat.set(_("Bekor qilinmoqda... (boshlangan qadam tugashi bilan to'xtaydi)"))
+            self._bekor_tugmasini_yangila()
+
+    def _bekor_tugmasini_yangila(self):
+        """Tugma faqat ish ketayotganda ko'rinadi."""
+        if self.band and self._bekor_mumkin:
+            self.bekor_tugma.state(["disabled"] if self._bekor_soralgan else ["!disabled"])
+            self.bekor_tugma.pack(side="right", padx=(8, 12), after=self.progress)
+        else:
+            self.bekor_tugma.pack_forget()
+
+    def _band_qil(self, holat, bekor_mumkin=None):
         self.band = holat
+        if bekor_mumkin is not None:
+            self._bekor_mumkin = bekor_mumkin
+        if not holat:
+            self._bekor_soralgan = False
+        self._bekor_tugmasini_yangila()
         if holat:
             self.progress.configure(mode="indeterminate")
             self.progress.start(12)
@@ -761,19 +786,29 @@ class Ilova:
             self.progress.configure(mode="determinate")
         self.progress.configure(value=max(0, min(100, foiz)))
 
-    def _fonda(self, vazifa, tayyor=None):
-        """Uzoq ishni alohida oqimda bajaradi; tugagach tayyor(natija) oynada chaqiriladi."""
+    def _fonda(self, vazifa, tayyor=None, bekorda=None, bekor_mumkin=True):
+        """Uzoq ishni alohida oqimda bajaradi; tugagach tayyor(natija) oynada chaqiriladi.
+        Foydalanuvchi bekor qilsa — bekorda(). bekor_mumkin=False: yarmida to'xtatib bo'lmaydigan ish."""
         if self.band:
             messagebox.showinfo(_("Kuting"), _("Hozir boshqa ish bajarilmoqda. U tugashini kuting."))
             return False
-        self._band_qil(True)
+        bekor.tozala()
+        self._bekor_soralgan = False
+        self._band_qil(True, bekor_mumkin)
 
         def ish():
+            if bekor_mumkin:
+                bekor.boshla()
             try:
                 self.navbat.put(("natija", tayyor, vazifa()))
+            except bekor.Bekor:
+                jurnal.info("Ish bekor qilindi")
+                self.navbat.put(("bekor", bekorda, None))
             except Exception as xato:
                 jurnal.exception("Xato")
                 self.navbat.put(("xato", None, str(xato) or xato.__class__.__name__))
+            finally:
+                bekor.tugadi()
 
         threading.Thread(target=ish, daemon=True).start()
         return True
@@ -782,8 +817,15 @@ class Ilova:
         while not self.navbat.empty():
             tur, tayyor, qiymat = self.navbat.get()
             if tur == "xabar":
-                self.holat.set(qiymat)
-                self._jarayonni_korsat(qiymat)
+                if not self._bekor_soralgan:
+                    self.holat.set(qiymat)
+                    self._jarayonni_korsat(qiymat)
+            elif tur == "bekor":
+                self._band_qil(False)
+                self.holat.set(_("Bekor qilindi"))
+                self._royxatni_yangila()         # yangi dars kutubxonaga tushib ulgurgan bo'lishi mumkin
+                if tayyor:
+                    tayyor()
             elif tur == "natija":
                 self._band_qil(False)
                 self.holat.set(_("✓ Tayyor"))
@@ -1372,14 +1414,14 @@ class Ilova:
             if messagebox.askyesno(_("Yangi versiya bor"),
                                    f"v{VERSIYA}  →  v{n['versiya']}\n\n" + _("Nimalar o'zgardi:") + f"\n{ozgarishlar}\n\n"
                                    + _("Hozir yangilansinmi? Kutubxonangiz va sozlamalaringiz saqlanib qoladi.")):
-                self._fonda(lambda: yangilash.yangila(self._xabar), yangilandi)
+                self._fonda(lambda: yangilash.yangila(self._xabar), yangilandi, bekor_mumkin=False)
 
         def yangilandi(versiya):
             if messagebox.askyesno(_("Yangilandi"), _("v{v} o'rnatildi. Ilova qayta ochilsinmi?", v=versiya)):
                 yangilash.qayta_ishga_tushir()
                 self.root.destroy()
 
-        self._fonda(yangilash.tekshir, natija)
+        self._fonda(yangilash.tekshir, natija, bekor_mumkin=False)
 
     # ================= VIDEO =================
     def _qoyish(self):
@@ -1443,7 +1485,8 @@ class Ilova:
             if self.joriy == eid and self.til.get() == til and not self.asl_korsat.get():
                 self._yoz_tarjima(self.video_matn, matn)
 
-        if not self._fonda(lambda: self.b.video_tarjimasi(eid, til), korsat):
+        if not self._fonda(lambda: self.b.video_tarjimasi(eid, til), korsat,
+                           lambda: self._tarjima_bekor_boldi(eid, til)):
             self._yoz(self.video_matn, _("Tarjima hali tayyor emas. Joriy ish tugagach, qayta oching."))
 
     def _asosiy_tugma_bosildi(self):
@@ -1464,6 +1507,12 @@ class Ilova:
         else:
             self._fonda(lambda: self.b.pleyer_tayyorla(eid, til), self.b.pleyer.och)
 
+    def _tarjima_bekor_boldi(self, eid, til):
+        if (self.joriy == eid and self.til.get() == til and not self.asl_korsat.get()
+                and self.b.tayyor_tarjima(eid, til) is None):
+            self._yoz(self.video_matn, _("Tarjima bekor qilindi. Davom ettirish uchun \"Qayta tarjima\" ni bosing — "
+                                         "tayyor bo'lgan qismi saqlangan."))
+
     def _qayta_tarjima(self):
         eid, til = self.joriy, self.til.get()
         if not messagebox.askyesno(
@@ -1472,7 +1521,8 @@ class Ilova:
                   "Eski tarjima ovozi va dublyaj o'chiriladi, kerak bo'lganda qayta yasaladi.\n\n"
                   "Lug'atga so'z qo'shish: malumotlar/lugat.json\n\nDavom etaymi?")):
             return
-        self._fonda(lambda: self.b.qayta_tarjima(eid, til), lambda _n: (self._royxatni_yangila(), self.och(eid)))
+        self._fonda(lambda: self.b.qayta_tarjima(eid, til), lambda _n: (self._royxatni_yangila(), self.och(eid)),
+                    lambda: self._tarjima_bekor_boldi(eid, til))
 
     def _yuklab_dublyaj(self):
         eid, til = self.joriy, self.til.get()
@@ -1570,7 +1620,11 @@ class Ilova:
             if self.joriy == eid and self.sahifa == raqam and self.til.get() == til:
                 self._yoz_tarjima(self.pdf_tarjima, matn)
 
-        if not self._fonda(lambda: self.b.pdf_tarjima(eid, raqam, til), korsat):
+        def bekorda():
+            if self.joriy == eid and self.sahifa == raqam and self.til.get() == til:
+                self._yoz(self.pdf_tarjima, _("Tarjima bekor qilindi. Tarjima qilish uchun sahifani qayta oching."))
+
+        if not self._fonda(lambda: self.b.pdf_tarjima(eid, raqam, til), korsat, bekorda):
             self._yoz(self.pdf_tarjima, _("Joriy ish tugagach, sahifani qayta oching."))
 
     def _sahifa_eshit(self):

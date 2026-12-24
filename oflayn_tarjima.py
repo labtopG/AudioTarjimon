@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import arab_matn
+import bekor
 from til import _
 from umumiy import MODELLAR_PAPKASI
 
@@ -103,6 +104,7 @@ class OflaynTarjimon:
                     with open(qism, "ab" if bor else "wb") as f:
                         for bolak in javob.iter_content(1 << 20):
                             f.write(bolak)
+                            bekor.tekshir()
                             holat["joriy"] += len(bolak)
                 break
             except (requests.RequestException, OSError) as xato:
@@ -111,7 +113,7 @@ class OflaynTarjimon:
                     raise RuntimeError(_("Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining.")
                                        + f"\n({xato})") from xato
                 self.xabar(_("⚠️ Internet uzildi — {n} soniyadan keyin davom etamiz...", n=self.QAYTA_KUTISH))
-                time.sleep(self.QAYTA_KUTISH)
+                bekor.kut(self.QAYTA_KUTISH)
         if hajm and qism.stat().st_size != hajm:
             qism.unlink(missing_ok=True)
             raise RuntimeError(_("Oflayn tarjimonni yuklab bo'lmadi. Internetni tekshirib, qayta urining."))
@@ -249,6 +251,7 @@ class OflaynTarjimon:
         for bosh in range(0, len(gaplar), TOPLAM):
             if len(gaplar) > TOPLAM:
                 self.xabar(_("🔄 Oflayn tarjima: {i}/{jami} gap...", i=min(bosh + TOPLAM, len(gaplar)), jami=len(gaplar)))
+            bekor.tekshir()
             toplam = gaplar[bosh:bosh + TOPLAM]
             if self._format is None:
                 self._formatni_aniqla(toplam, manba_kod, maqsad_kod)

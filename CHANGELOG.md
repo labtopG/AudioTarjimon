@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v2.2.0 — 2026-12-24
+
+- **Bekor qilish** tugmasi (pastki qatorda, ish ketayotganda ko'rinadi): yuklash, tinglash, tarjima,
+  ovoz yozish va video yig'ishni to'xtatadi. Chala fayllar tozalanadi, tayyor bo'lgan tarjima
+  bo'laklari saqlanadi va keyin o'sha joydan davom etadi
+
 ## v2.1.0 — 2026-12-24
 
 - **Arab tiliga tarjima**: yuqorida to'rtinchi til — العربية. Video matni, dublyaj (ar-SA-HamedNeural,

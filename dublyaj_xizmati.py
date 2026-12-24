@@ -6,6 +6,8 @@ import av
 import av.filter
 import numpy as np
 
+import bekor
+
 SR = 24000            # dublyaj ovozining chastotasi (Hz)
 MAX_TEZLIK = 1.3      # gap o'z vaqtiga sig'masa, eng ko'pi shuncha marta tezlashtiriladi (bundan tezi shoshilgandek eshitiladi)
 
@@ -97,6 +99,7 @@ def joylashtir(guruhlar, kliplar, jami_davom):
     trek = np.zeros(int(jami_davom * SR) + SR, np.float32)
     bosh_vaqt = 0.0          # oldingi klip tugagan vaqt
     for i, (guruh, klip) in enumerate(zip(guruhlar, kliplar)):
+        bekor.tekshir()
         if len(klip) == 0:
             continue
         bosh = max(guruh["bosh"], bosh_vaqt)
@@ -185,6 +188,7 @@ def _yigish(video_fayl, trek, natija_fayl, qayta_kodlash):
         ovozlar = ovoz_paketlari()
         navbatdagi = next(ovozlar, None)
         for paket in paketlar:
+            bekor.tekshir()
             vaqt = _paket_vaqti(paket)
             # video paketidan oldin keladigan ovoz paketlarini yozamiz (aralash tartibda)
             while navbatdagi is not None and _paket_vaqti(navbatdagi) <= vaqt:
@@ -340,6 +344,7 @@ def trekni_yoz(trek, fayl):
         oqim.bit_rate = 64000
         qadam = 1152 * 20
         for i in range(0, len(trek), qadam):
+            bekor.tekshir()
             kadr = av.AudioFrame.from_ndarray(np.ascontiguousarray(trek[i:i + qadam].reshape(1, -1)),
                                               format="fltp", layout="mono")
             kadr.sample_rate = SR

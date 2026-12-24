@@ -7,6 +7,7 @@ import av
 import yt_dlp
 from faster_whisper import WhisperModel
 
+import bekor
 from til import _
 from umumiy import WHISPER_MODELI, WHISPER_KOPTILLI
 
@@ -79,7 +80,7 @@ class VideoXizmati:
         qoldi = self._oxirgi_sorov + YOUTUBE_ORALIGI - time.monotonic()
         if qoldi > 0:
             self.xabar(_("⏳ YouTube'ni ortiqcha bezovta qilmaslik uchun {n} soniya kutamiz...", n=f"{qoldi:.0f}"))
-            time.sleep(qoldi)
+            bekor.kut(qoldi)
 
     def qidir(self, soz, soni=15):
         """YouTube'da qidiradi. [{id, sarlavha, kanal, davom, havola}] qaytaradi."""
@@ -117,6 +118,7 @@ class VideoXizmati:
             "quiet": True,
             "no_color": True,
             "noplaylist": True,
+            "progress_hooks": [bekor.tekshir],
         }
         self._navbat_kut()
         try:
@@ -142,6 +144,7 @@ class VideoXizmati:
             "quiet": True,
             "no_color": True,
             "noplaylist": True,
+            "progress_hooks": [bekor.tekshir],
         }
         self._navbat_kut()
         try:

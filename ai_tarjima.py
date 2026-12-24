@@ -10,8 +10,8 @@ dublyajda har bir gap o'z vaqtiga mos tushishi kerak.
 import json
 import logging
 import re
-import time
 
+import bekor
 from til import _
 
 jurnal = logging.getLogger("ai_tarjima")
@@ -76,10 +76,10 @@ class AiTarjimon:
             except requests.RequestException as xato:
                 if urinish == 3:
                     raise AiXatosi(_("Sun'iy intellektga ulanib bo'lmadi: {x}", x=xato)) from xato
-                time.sleep(3 * urinish)
+                bekor.kut(3 * urinish)
                 continue
             if javob.status_code in (429, 500, 502, 503, 529) and urinish < 3:
-                time.sleep(10 * urinish)
+                bekor.kut(10 * urinish)
                 continue
             if javob.status_code == 401:
                 raise AiXatosi(_("API kalit noto'g'ri. Sozlamalarda kalitni tekshiring."))
