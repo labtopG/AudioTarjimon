@@ -215,9 +215,9 @@ TARJIMALAR = {
         "Google не используется, текст не покидает компьютер. Качество немного проще.",
         "Google kullanılmaz, metin bilgisayardan çıkmaz. Kalitesi biraz daha basittir."),
     "Sozlamalar": ("Настройки", "Ayarlar"),
-    "Bu dublyaj eski usulda yasalgan: ovozi joy-joyida tezlashib ketadi.\nYangi usulda ovoz tabiiy tezlikda gapiradi, video esa uni kutadi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": (
-        "Эта озвучка сделана старым способом: голос местами ускоряется.\nВ новом способе голос говорит с естественной скоростью, а видео его ждёт.\n\nСделать заново? (текст перевода не изменится)",
-        "Bu dublaj eski yöntemle yapılmış: ses yer yer hızlanıyor.\nYeni yöntemde ses doğal hızda konuşur, video onu bekler.\n\nYeniden yapılsın mı? (çeviri metni değişmez)"),
+    "Bu dublyaj eski usulda yasalgan: ovozi tezlashishi yoki gap boshi tushib qolishi mumkin.\nYangi usulda ovoz shoshmaydi va gaplar to'liq aytiladi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": (
+        "Эта озвучка сделана старым способом: голос может ускоряться или терять начало фраз.\nВ новом способе голос не спешит и фразы звучат полностью.\n\nСделать заново? (текст перевода не изменится)",
+        "Bu dublaj eski yöntemle yapılmış: ses hızlanabilir veya cümle başları kaybolabilir.\nYeni yöntemde ses acele etmez ve cümleler tam söylenir.\n\nYeniden yapılsın mı? (çeviri metni değişmez)"),
     "Bekor qilish": ("Отменить", "İptal et"),
     "Bekor qilindi": ("Отменено", "İptal edildi"),
     "Bekor qilinmoqda... (boshlangan qadam tugashi bilan to'xtaydi)": (

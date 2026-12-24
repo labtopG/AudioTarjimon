@@ -102,6 +102,7 @@ def joylashtir(guruhlar, kliplar, jami_davom):
     xarita = [[0.0, 0.0]]
     joylar, qoyilgan = [], []
     ovoz_oxiri = 0.0
+    BOSHLANISH = 0.6     # video ochilishi bilan karnay/quloqchin darhol uyg'onmaydi: birinchi so'z shundan oldin aytilmaydi
 
     def tugun(v, eng_kami):
         """Video v vaqtiga yetganda natijada kamida eng_kami soniya o'tgan bo'lsin."""
@@ -117,7 +118,7 @@ def joylashtir(guruhlar, kliplar, jami_davom):
         if len(klip) == 0:
             joylar.append(None)
             continue
-        bosh = max(tugun(float(guruh["bosh"]), ovoz_oxiri - KECHIKISH), ovoz_oxiri)
+        bosh = max(tugun(float(guruh["bosh"]), ovoz_oxiri - KECHIKISH), ovoz_oxiri, BOSHLANISH)
         keyingi = next((g["bosh"] for g, k in zip(guruhlar[i + 1:], kliplar[i + 1:]) if len(k)), jami_davom)
         joy = max(keyingi - guruh["bosh"], 0.3)
         if len(klip) / SR > joy:
@@ -272,22 +273,23 @@ def _energiya(ovoz, qadam):
     return np.convolve(kuch, np.ones(5) / 5, mode="same")
 
 
-def _eng_uzun_jimlik(jim, kutilgan):
-    """Jim kadrlar ketma-ketliklaridan eng uzunini topadi (teng bo'lsa — kutilgan joyga yaqinini).
-    Gap ichidagi so'zlar orasidagi qisqa pauzalar emas, gaplar orasidagi uzun pauza kerak."""
-    eng, i, n = None, 0, len(jim)
+def _gaplar_pauzasi(jim, kutilgan):
+    """Jim kadrlar orasidan ikki gap o'rtasidagi pauzani tanlaydi: (boshi, oxiri) yoki None.
+
+    Faqat uzunligiga emas, TUGASHI kutilgan gap boshiga yaqinligiga ham qaraladi. Aks holda "Xo'sh, ..." dagi vergul pauzasi gap chegarasi deb olinib,
+    birinchi so'z tushib qolishi mumkin."""
+    pauzalar, i, n = [], 0, len(jim)
     while i < n:
         if jim[i]:
             j = i
             while j < n and jim[j]:
                 j += 1
-            uzunlik, masofa = j - i, abs((i + j) / 2 - kutilgan)
-            if eng is None or (uzunlik, -masofa) > (eng[1] - eng[0], -abs((eng[0] + eng[1]) / 2 - kutilgan)):
-                eng = (i, j)
+            pauzalar.append((i, j))
             i = j
         else:
             i += 1
-    return eng if eng and eng[1] - eng[0] >= 8 else None       # kamida 80 ms
+    pauzalar = [p for p in pauzalar if p[1] - p[0] >= 8]        # kamida 80 ms
+    return min(pauzalar, key=lambda p: abs(p[1] - kutilgan) - (p[1] - p[0]), default=None)
 
 
 def oraliqlarni_aniqla(ovoz, oraliqlar):
@@ -303,7 +305,9 @@ def oraliqlarni_aniqla(ovoz, oraliqlar):
     kuch = _energiya(ovoz, qadam)
     if len(kuch) == 0:
         return oraliqlar
-    jimlik = max(float(np.percentile(kuch, 20)) * 2.5, float(kuch.max()) * 0.02)
+    # Chegara past bo'lishi kerak: gap boshidagi "s", "h", "sh" juda sekin eshitiladi, ular jimlik emas
+    eng_baland = float(np.percentile(kuch, 99))
+    jimlik = min(max(float(np.percentile(kuch, 2)) * 3, eng_baland * 0.004), eng_baland * 0.02)
     soni = len(kuch)
 
     def kadr(soniya):
@@ -318,10 +322,19 @@ def oraliqlarni_aniqla(ovoz, oraliqlar):
             kesimlar[g] = 0
             continue
         kutilgan = oraliqlar[g][0] + siljish
-        a, b = kadr(max(kutilgan - 0.9, oldingi / 100 + 0.15)), kadr(kutilgan + 0.35)
+        # pauza oldingi gap tugashi bilan bu gap boshlanishi orasida bo'ladi (ikkalasi ham taxminiy)
+        oldingi_oxiri = min(oraliqlar[bor[tartib - 1]][1] + siljish, kutilgan)
+        a = kadr(max(kutilgan - 1.5, min(oldingi_oxiri, kutilgan - 0.3) - 0.3, oldingi / 100 + 0.15))
+        b = kadr(kutilgan + 0.35)
         if b <= a:
             a, b = kadr(oldingi / 100 + 0.05), kadr(oldingi / 100 + 0.6)
-        pauza = _eng_uzun_jimlik(kuch[a:b + 1] <= jimlik, kutilgan * 100 - a)
+        pauza = None
+        for marta in (1, 2, 4):         # kutilgan joyda pauza ko'rinmasa (shovqinli ovoz) — chegarani biroz ko'taramiz
+            nomzod = _gaplar_pauzasi(kuch[a:b + 1] <= jimlik * marta, kutilgan * 100 - a)
+            pauza = pauza or nomzod
+            if nomzod and abs(nomzod[1] - (kutilgan * 100 - a)) <= 20:
+                pauza = nomzod
+                break
         if pauza:                       # gaplar orasidagi pauzaning o'rtasidan kesamiz
             p_bosh, p_oxir = a + pauza[0], a + pauza[1]
             eng_jim = (p_bosh + p_oxir) // 2
@@ -336,10 +349,11 @@ def oraliqlarni_aniqla(ovoz, oraliqlar):
     for tartib, g in enumerate(bor):
         bosh_k = kesimlar[g]
         oxir_k = kesimlar[bor[tartib + 1]] if tartib + 1 < len(bor) else soni
-        # chetlaridagi jimlikni olib tashlaymiz, lekin 60 ms zaxira qoldiramiz
+        # chetlaridagi ortiqcha jimlikni olib tashlaymiz; boshida 200 ms, oxirida 150 ms zaxira qoladi —
+        # sekin boshlanadigan harf ham, so'nib boradigan oxirgi harf ham butun chiqadi
         ichida = np.nonzero(kuch[bosh_k:oxir_k] > jimlik)[0]
         if len(ichida):
-            bosh_k, oxir_k = max(bosh_k, bosh_k + ichida[0] - 6), min(oxir_k, bosh_k + ichida[-1] + 1 + 6)
+            bosh_k, oxir_k = max(bosh_k, bosh_k + ichida[0] - 20), min(oxir_k, bosh_k + ichida[-1] + 1 + 15)
         natija[g] = (bosh_k / 100, oxir_k / 100)
     return natija
 
@@ -370,10 +384,18 @@ def chegaralarni_guruhlarga(chegaralar, matnlar):
         jami += sana(matn)
         guruh_chegarasi.append(jami)
 
+    def zich(matn):
+        return "".join(matn.split())
+
+    butun = "".join(zich(m) for m in matnlar)
     oraliqlar = [None] * len(matnlar)
     hisob = 0
     for ch in chegaralar:
         n = sana(ch["text"])
+        # Microsoft matnni biroz o'zgartirib qaytarsa, hisob asta-sekin adashadi — matnning o'zidan topib to'g'rilaymiz
+        joy = butun.find(zich(ch["text"]), max(0, hisob - 40), hisob + n + 300) if n >= 6 else -1
+        if joy >= 0:
+            hisob = joy
         orta = hisob + n / 2
         hisob += n
         g = next((i for i, oxir in enumerate(guruh_chegarasi) if orta < oxir), len(matnlar) - 1)

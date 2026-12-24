@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v2.4.1 — 2026-12-24
+
+- **Gap boshidagi harf va so'zlar tushib qolmaydi**: sekin boshlanadigan "s", "h", "sh" endi jimlik deb
+  kesilmaydi, gap ichidagi vergul pauzasi gap chegarasi bilan adashtirilmaydi
+- Birinchi so'z video ochilgach kamida 0,6 s dan keyin aytiladi (karnay uyg'onib ulgurishi uchun)
+- YouTube pleyeri: boshqa joyga o'tkazilsa, ovoz gapning boshidan boshlanadi; video tezligi almashganda
+  ovoz uzilmaydi
+
 ## v2.4.0 — 2026-12-24
 
 - **Tabiiy tezlikdagi ovoz**: tarjima asl gapdan uzun bo'lsa, ovoz endi tezlashmaydi (oldin 1.3x gacha,

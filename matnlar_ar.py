@@ -113,7 +113,7 @@ ARABCHA = {
     "Doim oflayn": "بلا إنترنت دائمًا",
     "Google ishlatilmaydi, matn kompyuterdan chiqmaydi. Sifati biroz soddaroq.": "لا يُستخدم Google ولا يغادر النص حاسوبك. الجودة أبسط قليلًا.",
     "Sozlamalar": "الإعدادات",
-    "Bu dublyaj eski usulda yasalgan: ovozi joy-joyida tezlashib ketadi.\nYangi usulda ovoz tabiiy tezlikda gapiradi, video esa uni kutadi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": "أُعدّت هذه الدبلجة بالطريقة القديمة: يتسارع الصوت في بعض المواضع.\nفي الطريقة الجديدة يتكلم الصوت بسرعة طبيعية وينتظره الفيديو.\n\nهل تريد إعدادها من جديد؟ (لن يتغير نص الترجمة)",
+    "Bu dublyaj eski usulda yasalgan: ovozi tezlashishi yoki gap boshi tushib qolishi mumkin.\nYangi usulda ovoz shoshmaydi va gaplar to'liq aytiladi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": "أُعدّت هذه الدبلجة بالطريقة القديمة: قد يتسارع الصوت أو تسقط بدايات الجمل.\nفي الطريقة الجديدة لا يتعجل الصوت وتُنطق الجمل كاملة.\n\nهل تريد إعدادها من جديد؟ (لن يتغير نص الترجمة)",
     "Bekor qilish": "إلغاء",
     "Bekor qilindi": "أُلغي",
     "Bekor qilinmoqda... (boshlangan qadam tugashi bilan to'xtaydi)": "جارٍ الإلغاء... (سيتوقف عند انتهاء الخطوة الحالية)",

@@ -196,7 +196,7 @@ function kochir(t, a, b) {
   return p[b] + (t - p[a]) * (q[b] - p[b]) / ((q[a] - p[a]) || 1);
 }
 const ovozVaqti = (v) => kochir(v, 0, 1), videoVaqti = (o) => kochir(o, 1, 0);
-let asos = 1, biz = 1, oxirgiT = null, oxirgiSoat = 0, almashgan = 0;   // asos — foydalanuvchi tanlagan tezlik
+let asos = 1, biz = 1, oxirgiT = null, oxirgiSoat = 0, almashgan = 0, ozimiz = -9, yuklanish = null, kutilgan = null, tuzatish = false;   // asos — foydalanuvchi tanlagan tezlik
 function tezlikTanla(istalgan) {
   const bor = (pleyer.getAvailablePlaybackRates && pleyer.getAvailablePlaybackRates()) || [1];
   return bor.reduce((e, r) => Math.abs(r - istalgan) < Math.abs(e - istalgan) ? r : e, bor[0]);
@@ -211,7 +211,9 @@ window.onYouTubeIframeAPIReady = function () {
     playerVars: { rel: 0, playsinline: 1, cc_load_policy: 0, origin: location.origin },
     events: {
       onReady: () => { tayyor = true; pleyer.mute(); },
-      onPlaybackRateChange: (h) => { if (h.data !== biz) { asos = biz = h.data; ovoz.playbackRate = asos; } },
+      onPlaybackRateChange: (h) => {
+        if (h.data === kutilgan) kutilgan = null;          // buni o'zimiz o'zgartirganmiz
+        else { asos = biz = h.data; ovoz.playbackRate = asos; } },
       onError: (h) => {
         if (h.data === 101 || h.data === 150 || h.data === 153)
           xato(M.t.taqiq);
@@ -245,16 +247,27 @@ setInterval(() => {
   const t = pleyer.getCurrentTime() || 0, soat = performance.now() / 1000;
   if (!document.getElementById("asl").checked && !pleyer.isMuted()) pleyer.mute();
   if (holat === YT.PlayerState.PLAYING) {
+    yuklanish = null;
     // Foydalanuvchi videoni boshqa joyga o'tkazdimi? (yoki endi boshlandi) — ovozni ham o'sha yerga
     const sakradi = oxirgiT === null || Math.abs(t - oxirgiT - (soat - oxirgiSoat) * biz) > 1.5;
-    if (sakradi && Math.abs(videoVaqti(ovoz.currentTime) - t) > (oxirgiT === null ? 1.0 : 0.3)) ovoz.currentTime = ovozVaqti(t);
+    if (sakradi && soat - ozimiz > 2 && Math.abs(videoVaqti(ovoz.currentTime) - t) > (oxirgiT === null ? 1.5 : 0.3)) {
+      // Gap o'rtasiga tushsak, so'z yarmidan eshitilmasin: o'sha gapning boshidan boshlaymiz
+      const o = ovozVaqti(t), g = M.sub.find((x) => o > x.b && o < x.o);
+      ovoz.currentTime = g ? g.b : o;
+      if (g && o - g.b > 0.8) { ozimiz = soat; pleyer.seekTo(videoVaqti(g.b), true); }
+    }
     oxirgiT = t; oxirgiSoat = soat;
     if (ovoz.paused && ruxsat && !ovoz.ended) ovoz.play().catch(() => {});
     // Ovoz tabiiy tezlikda ketadi, video unga moslashadi
     const a = ovoz.currentTime, farq = t - videoVaqti(a);
     const qiyalik = (videoVaqti(a + 0.5) - videoVaqti(a)) / 0.5;
-    const yangi = tezlikTanla(asos * qiyalik * (1 - Math.max(-0.5, Math.min(0.75, farq))));
-    if (yangi !== biz && (soat - almashgan > 1 || sakradi)) { biz = yangi; almashgan = soat; pleyer.setPlaybackRate(yangi); }
+    // Kichik farqqa tegmaymiz (0.4 s gacha sezilmaydi): tezlik har soniyada o'zgarib turmasin
+    if (Math.abs(farq) > 0.4) tuzatish = true; else if (Math.abs(farq) < 0.12) tuzatish = false;
+    const istalgan = asos * qiyalik * (tuzatish ? 1 - Math.max(-0.4, Math.min(0.6, farq)) : 1);
+    const yangi = Math.abs(istalgan - biz) < 0.13 * asos ? biz : tezlikTanla(istalgan);
+    if (yangi !== biz && (soat - almashgan > 1 || sakradi)) { biz = kutilgan = yangi; almashgan = soat; pleyer.setPlaybackRate(yangi); }
+  } else if (holat === 3 && !ovoz.paused && soat - (yuklanish = yuklanish ?? soat) < 0.8) {
+    // Tezlik almashganda video bir lahza "yuklanadi" — shu paytda ovozni uzmaymiz
   } else {
     oxirgiT = null;
     const oxirgiGap = M.sub.length ? M.sub[M.sub.length - 1].o : 0;
