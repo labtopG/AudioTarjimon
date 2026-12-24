@@ -20,7 +20,7 @@ from video_xizmati import VideoXizmati, oqimlarni_aniqla, video_id_ajrat
 # yasalgan ovozlar (masalan, gap boshi kesilganlari) keyingi safar avtomatik qayta yasaladi.
 #   1 — Microsoft vaqtlari bo'yicha kesish;  2 — gaplar orasidagi jimlikdan kesish (v1.6.1)
 #   3 — o'lchov birliklari va pul so'z bilan aytiladi: "16km" -> "o'n olti kilometr" (v1.6.2)
-OVOZ_USULI = "3"
+OVOZ_USULI = "4"
 
 
 class Boshqaruvchi:
@@ -189,7 +189,8 @@ class Boshqaruvchi:
         """Eski tarjima va undan yasalgan ovoz/dublyajni o'chirib, yangidan tarjima qiladi
         (masalan, lug'atga yangi so'z qo'shilgandan keyin)."""
         papka = self.papka(eid)
-        for naqsh in (f"tarjima_{til}.txt", f"sinxron_{til}.mp3", f"sinxron_{til}.usul", f"pleyer_{til}.html",
+        for naqsh in (f"tarjima_{til}.txt", f"sinxron_{til}.mp3", f"sinxron_{til}.usul", f"sinxron_{til}.json", f"pleyer_{til}.html",
+                      f"dublyaj_{til}.usul",
                       f"dublyaj_{til}.mp4", f"audio_{til}.mp3", f"audio_{til}.wav"):
             (papka / naqsh).unlink(missing_ok=True)
         return self.video_tarjimasi(eid, til)
@@ -253,7 +254,7 @@ class Boshqaruvchi:
         element = self.kutubxona.top(eid) or {}
         video = self._video_fayli(eid)
         davom = (video_davomi(video) if video else 0) or element.get("davom") or guruhlar[-1]["oxir"] + 1
-        trek = joylashtir(guruhlar, kliplar, float(davom))
+        trek, xarita, joylar = joylashtir(guruhlar, kliplar, float(davom))
         vaqtinchalik = papka / f"sinxron_{til}.yozilmoqda.mp3"
         try:
             trekni_yoz(trek, vaqtinchalik)
@@ -261,6 +262,7 @@ class Boshqaruvchi:
             vaqtinchalik.unlink(missing_ok=True)
             raise
         os.replace(vaqtinchalik, papka / f"sinxron_{til}.mp3")
+        json_yoz(papka / f"sinxron_{til}.json", {"xarita": xarita, "joylar": joylar})
         (papka / f"sinxron_{til}.usul").write_text(OVOZ_USULI, encoding="utf-8")
         return papka / f"sinxron_{til}.mp3"
 
@@ -277,7 +279,8 @@ class Boshqaruvchi:
         guruhlar = json_oqi(papka / "guruhlar.json", [])
         tarjimalar = self.video_tarjimasi(eid, til).split("\n")
         element = self.kutubxona.top(eid)
-        return self.pleyer.sahifa_yoz(papka, eid[2:], til, element["sarlavha"], guruhlar, tarjimalar)
+        return self.pleyer.sahifa_yoz(papka, eid[2:], til, element["sarlavha"], guruhlar, tarjimalar,
+                                      json_oqi(papka / f"sinxron_{til}.json", {}))
 
     def tayyor_dublyaj(self, eid, til):
         return self._bor(self.papka(eid) / f"dublyaj_{til}.mp4")
@@ -302,18 +305,40 @@ class Boshqaruvchi:
 
         kliplar = self.ovoz.kliplar(tarjimalar, til)
         self.xabar(_("🎚 Ovoz videodagi nutq vaqtiga moslanmoqda..."))
-        trek = joylashtir(guruhlar, kliplar, video_davomi(video))
+        trek, xarita, _joylar = joylashtir(guruhlar, kliplar, video_davomi(video))
 
         self.xabar(_("🎬 Dublyaj video yig'ilmoqda..."))
         natija = papka / f"dublyaj_{til}.mp4"
         vaqtinchalik = papka / f"dublyaj_{til}.yigilmoqda.mp4"
         try:
-            birlashtir(video, trek, vaqtinchalik)
+            birlashtir(video, trek, vaqtinchalik, xarita)
         except bekor.Bekor:
             vaqtinchalik.unlink(missing_ok=True)
             raise
         os.replace(vaqtinchalik, natija)
+        self.dublyajni_belgila(eid, til)
         return natija
+
+    def dublyaj_eskimi(self, eid, til):
+        """Dublyaj eski usulda (ovozi tezlashtirilgan) yasalganmi."""
+        belgi = self.papka(eid) / f"dublyaj_{til}.usul"
+        return not belgi.exists() or belgi.read_text(encoding="utf-8").strip() != OVOZ_USULI
+
+    def dublyajni_belgila(self, eid, til):
+        (self.papka(eid) / f"dublyaj_{til}.usul").write_text(OVOZ_USULI, encoding="utf-8")
+
+    def dublyajni_yangila(self, eid, til):
+        """Dublyajni yangi usulda qaytadan yasaydi (tarjima matni o'zgarmaydi)."""
+        eski = self.papka(eid) / f"dublyaj_{til}.mp4"
+        zaxira = eski.with_name(f"eski_dublyaj_{til}.mp4")
+        os.replace(eski, zaxira)
+        try:
+            return self.dublyaj_yarat(eid, til)
+        finally:
+            if eski.exists():
+                zaxira.unlink(missing_ok=True)
+            else:
+                os.replace(zaxira, eski)         # xato yoki bekor qilindi — eskisi joyida qoladi
 
     # ================= PDF =================
     def pdf_qosh(self, yol):

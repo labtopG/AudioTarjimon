@@ -1564,6 +1564,14 @@ class Ilova:
     def _dublyaj_kor(self):
         eid, til = self.joriy, self.til.get()
         tayyor = self.b.tayyor_dublyaj(eid, til)
+        if tayyor and not self.band and self.b.dublyaj_eskimi(eid, til):
+            if messagebox.askyesno(_("Dublyajni ko'rish"),
+                                   _("Bu dublyaj eski usulda yasalgan: ovozi joy-joyida tezlashib ketadi.\n"
+                                     "Yangi usulda ovoz tabiiy tezlikda gapiradi, video esa uni kutadi.\n\n"
+                                     "Yangidan yasalsinmi? (tarjima matni o'zgarmaydi)")):
+                self._fonda(lambda: self.b.dublyajni_yangila(eid, til), faylni_och)
+                return
+            self.b.dublyajni_belgila(eid, til)      # qayta so'ramaymiz
         if tayyor:
             faylni_och(tayyor)
         else:

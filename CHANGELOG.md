@@ -1,5 +1,12 @@
 # O'zgarishlar tarixi
 
+## v2.4.0 — 2026-12-24
+
+- **Tabiiy tezlikdagi ovoz**: tarjima asl gapdan uzun bo'lsa, ovoz endi tezlashmaydi (oldin 1.3x gacha,
+  endi ko'pi bilan 1.08x) — video o'sha joyda sekinlashib, ovozni kutadi. Dublyaj faylida ham, YouTube
+  pleyerida ham. Tasvir sifati o'zgarmaydi (faqat kadr vaqtlari suriladi)
+- YouTube darslarining ovozi o'zi qayta yasaladi; eski dublyaj ochilganda yangidan yasash taklif qilinadi
+
 ## v2.3.0 — 2026-12-24
 
 - **Qotib qolish tuzatildi**: uzun darsning arabcha matni ochilganda ilova bir daqiqagacha qotardi

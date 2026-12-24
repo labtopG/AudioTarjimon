@@ -87,11 +87,15 @@ class Pleyer:
                 threading.Thread(target=self._server.serve_forever, daemon=True).start()
             return f"http://127.0.0.1:{self._server.server_address[1]}"
 
-    def sahifa_yoz(self, papka, video_id, til, sarlavha, guruhlar, tarjimalar):
+    def sahifa_yoz(self, papka, video_id, til, sarlavha, guruhlar, tarjimalar, vaqtlar=None):
         """pleyer_<til>.html ni yozadi va uning faylini qaytaradi."""
-        subtitrlar = [{"b": g["bosh"], "o": g["oxir"], "m": m}
-                      for g, m in zip(guruhlar, tarjimalar) if m.strip()]
-        malumot = json.dumps({"id": video_id, "audio": f"sinxron_{til}.mp3", "sub": subtitrlar},
+        vaqtlar = vaqtlar or {}
+        joylar = vaqtlar.get("joylar") or [None] * len(guruhlar)
+        # subtitr ovoz vaqti bo'yicha chiqadi
+        subtitrlar = [{"b": (j or [g["bosh"]])[0], "o": (j or [0, g["oxir"]])[1], "m": m}
+                      for g, m, j in zip(guruhlar, tarjimalar, joylar) if m.strip()]
+        malumot = json.dumps({"id": video_id, "audio": f"sinxron_{til}.mp3", "sub": subtitrlar,
+                              "x": vaqtlar.get("xarita") or [[0, 0], [1, 1]]},
                              ensure_ascii=False).replace("</", "<\\/")
         matnlar = {   # sahifadagi yozuvlar — ilova tilida
             "boshla": _("▶ Tarjima ovozi bilan ko'rish"),
@@ -181,6 +185,23 @@ const ovoz = document.getElementById("ovoz");
 ovoz.src = M.audio;
 let pleyer = null, tayyor = false, ruxsat = false;
 
+// M.x — [video vaqti, ovoz vaqti] nuqtalari. Tarjima uzunroq joyda ovoz tezlashmaydi, video sekinlashadi.
+function kochir(t, a, b) {
+  const x = M.x, n = x.length;
+  if (t <= x[0][a]) return x[0][b] + (t - x[0][a]);
+  let i = 1, j = n - 1;
+  if (t >= x[j][a]) return x[j][b] + (t - x[j][a]);
+  while (i < j) { const m = (i + j) >> 1; if (x[m][a] < t) i = m + 1; else j = m; }
+  const p = x[i - 1], q = x[i];
+  return p[b] + (t - p[a]) * (q[b] - p[b]) / ((q[a] - p[a]) || 1);
+}
+const ovozVaqti = (v) => kochir(v, 0, 1), videoVaqti = (o) => kochir(o, 1, 0);
+let asos = 1, biz = 1, oxirgiT = null, oxirgiSoat = 0, almashgan = 0;   // asos — foydalanuvchi tanlagan tezlik
+function tezlikTanla(istalgan) {
+  const bor = (pleyer.getAvailablePlaybackRates && pleyer.getAvailablePlaybackRates()) || [1];
+  return bor.reduce((e, r) => Math.abs(r - istalgan) < Math.abs(e - istalgan) ? r : e, bor[0]);
+}
+
 function xato(matn) { const e = document.getElementById("xato"); e.textContent = matn; e.style.display = "block"; }
 
 window.onYouTubeIframeAPIReady = function () {
@@ -190,6 +211,7 @@ window.onYouTubeIframeAPIReady = function () {
     playerVars: { rel: 0, playsinline: 1, cc_load_policy: 0, origin: location.origin },
     events: {
       onReady: () => { tayyor = true; pleyer.mute(); },
+      onPlaybackRateChange: (h) => { if (h.data !== biz) { asos = biz = h.data; ovoz.playbackRate = asos; } },
       onError: (h) => {
         if (h.data === 101 || h.data === 150 || h.data === 153)
           xato(M.t.taqiq);
@@ -213,24 +235,33 @@ document.getElementById("asl").onchange = (e) => {
 function subtitr(t) {
   const el = document.getElementById("sub");
   if (!document.getElementById("subkor").checked) { el.textContent = ""; return; }
-  const s = M.sub.find((x) => t >= x.b && t <= x.o + 1.0);
+  const s = M.sub.find((x) => t >= x.b && t <= x.o + 0.4);
   el.textContent = s ? s.m : "";
 }
 
 setInterval(() => {
   if (!tayyor || !pleyer.getPlayerState) return;
   const holat = pleyer.getPlayerState();
-  const t = pleyer.getCurrentTime() || 0;
-  subtitr(t);
+  const t = pleyer.getCurrentTime() || 0, soat = performance.now() / 1000;
   if (!document.getElementById("asl").checked && !pleyer.isMuted()) pleyer.mute();
   if (holat === YT.PlayerState.PLAYING) {
-    const tezlik = pleyer.getPlaybackRate() || 1;
-    if (ovoz.playbackRate !== tezlik) ovoz.playbackRate = tezlik;
-    if (Math.abs(ovoz.currentTime - t) > 0.3) ovoz.currentTime = t;
-    if (ovoz.paused && ruxsat) ovoz.play().catch(() => {});
-  } else if (!ovoz.paused) {
-    ovoz.pause();
+    // Foydalanuvchi videoni boshqa joyga o'tkazdimi? (yoki endi boshlandi) — ovozni ham o'sha yerga
+    const sakradi = oxirgiT === null || Math.abs(t - oxirgiT - (soat - oxirgiSoat) * biz) > 1.5;
+    if (sakradi && Math.abs(videoVaqti(ovoz.currentTime) - t) > (oxirgiT === null ? 1.0 : 0.3)) ovoz.currentTime = ovozVaqti(t);
+    oxirgiT = t; oxirgiSoat = soat;
+    if (ovoz.paused && ruxsat && !ovoz.ended) ovoz.play().catch(() => {});
+    // Ovoz tabiiy tezlikda ketadi, video unga moslashadi
+    const a = ovoz.currentTime, farq = t - videoVaqti(a);
+    const qiyalik = (videoVaqti(a + 0.5) - videoVaqti(a)) / 0.5;
+    const yangi = tezlikTanla(asos * qiyalik * (1 - Math.max(-0.5, Math.min(0.75, farq))));
+    if (yangi !== biz && (soat - almashgan > 1 || sakradi)) { biz = yangi; almashgan = soat; pleyer.setPlaybackRate(yangi); }
+  } else {
+    oxirgiT = null;
+    const oxirgiGap = M.sub.length ? M.sub[M.sub.length - 1].o : 0;
+    const tugatsin = holat === YT.PlayerState.ENDED && ovoz.currentTime < oxirgiGap;   // oxirgi gap bo'linmasin
+    if (!ovoz.paused && !tugatsin) ovoz.pause();
   }
+  subtitr(ruxsat ? ovoz.currentTime : ovozVaqti(t));
 }, 200);
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
