@@ -54,6 +54,12 @@ def ochirish(c):
     c.move_to(10, 10.5); c.line_to(10, 16.5); c.move_to(14, 10.5); c.line_to(14, 16.5); c.stroke()
 
 
+def sayt(c):           # yer shari
+    c.arc(12, 12, 8.5, 0, 2 * math.pi); c.stroke()
+    c.move_to(3.5, 12); c.line_to(20.5, 12); c.stroke()
+    c.save(); c.translate(12, 12); c.scale(0.45, 1); c.arc(0, 0, 8.5, 0, 2 * math.pi); c.restore(); c.stroke()
+
+
 def chap(c):
     c.move_to(15, 5); c.line_to(8, 12); c.line_to(15, 19); c.stroke()
 
@@ -152,7 +158,7 @@ def sozlama(c):        # tishli g'ildirak
 
 CHIZIQLI = dict(qidirish=qidirish, qosh=qosh, video=video, kitob=kitob, ochirish=ochirish, chap=chap, ong=ong,
                 play=play, ovoz=ovoz, yuklash=yuklash, yangilash=yangilash, papka=papka, quyosh=quyosh, oy=oy,
-                internetsiz=internetsiz, hammasi=hammasi, qoyish=qoyish, tarjima=tarjima, malumot=malumot, sozlama=sozlama)
+                internetsiz=internetsiz, hammasi=hammasi, qoyish=qoyish, tarjima=tarjima, malumot=malumot, sozlama=sozlama, sayt=sayt)
 
 
 def chiziqli(nom, rang, olcham=20, xira=False):
@@ -169,7 +175,7 @@ def chiziqli(nom, rang, olcham=20, xira=False):
 def rangli(nom, olcham=20):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, olcham, olcham)
     c = cairo.Context(s); c.scale(olcham / 24, olcham / 24)
-    asosiy = {"r_youtube": "#e5484d", "r_fayl": "#3e8ef7", "r_kitob": "#f59e0b"}[nom.replace("_tayyor", "")]
+    asosiy = {"r_youtube": "#e5484d", "r_fayl": "#3e8ef7", "r_kitob": "#f59e0b", "r_sayt": "#12a594"}[nom.replace("_tayyor", "")]
     yumaloq_tortburchak(c, 2, 4, 20, 16, 4.5); c.set_source_rgb(*hex_rang(asosiy)); c.fill()
     c.set_source_rgb(1, 1, 1)
     if "youtube" in nom:
@@ -179,6 +185,10 @@ def rangli(nom, olcham=20):
             for y in (7, 11, 15):
                 c.rectangle(x, y, 2, 2)
         c.fill(); c.rectangle(9, 7, 6, 10); c.fill()
+    elif "sayt" in nom:
+        c.set_line_width(1.4)
+        c.arc(12, 12, 5.5, 0, 2 * math.pi); c.stroke(); c.move_to(6.5, 12); c.line_to(17.5, 12); c.stroke()
+        c.save(); c.translate(12, 12); c.scale(0.45, 1); c.arc(0, 0, 5.5, 0, 2 * math.pi); c.restore(); c.stroke()
     else:
         c.set_line_width(1.6)
         c.move_to(12, 8); c.curve_to(10, 7, 8, 7, 6.5, 7.5); c.line_to(6.5, 16); c.curve_to(8, 15.5, 10, 15.5, 12, 16.5)
@@ -223,7 +233,7 @@ if __name__ == "__main__":
         for rang in RANGLAR:
             chiziqli(nom, rang)
             chiziqli(nom, rang, xira=True)      # o'chirilgan (disabled) tugma uchun
-    for nom in ("r_youtube", "r_fayl", "r_kitob", "r_youtube_tayyor", "r_fayl_tayyor"):
+    for nom in ("r_youtube", "r_fayl", "r_kitob", "r_sayt", "r_youtube_tayyor", "r_fayl_tayyor"):
         rangli(nom)
     for o in (256, 64, 48, 32, 16):
         logo(o)

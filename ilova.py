@@ -16,6 +16,7 @@ import izohlar
 import ai_tarjima
 from tarjima_xizmati import TarjimaXizmati
 import arab_matn
+import sayt_xizmati
 import bekor
 import oflayn_tarjima
 import statistika
@@ -149,8 +150,10 @@ class Ilova:
 
         self.navbat = queue.Queue()
         self.b = Boshqaruvchi(xabar=self._xabar)
+        self.b.pleyer.sayt_sorovi = self._sayt_sorovi
         self.band = False
         self._bekor_mumkin, self._bekor_soralgan = True, False
+        self._sayt_ishlari, self._oxirgi_xabar = {}, ""
         self.joriy = None          # ochiq turgan element ID'si
         self.sahifa = 0            # PDF uchun joriy sahifa (0 dan)
         self._rasmlar = {}         # PhotoImage'lar (yo'qolib qolmasligi uchun shu yerda saqlanadi)
@@ -433,8 +436,9 @@ class Ilova:
         qoshimcha.columnconfigure((0, 1), weight=1, uniform="q")
         self._tugma(qoshimcha, _("Video fayl"), self._fayl_tanla, "video").grid(row=0, column=0, sticky="ew", pady=(8, 0), padx=(0, 4))
         self._tugma(qoshimcha, _("PDF kitob"), self._pdf_tanla, "kitob").grid(row=0, column=1, sticky="ew", pady=(8, 0), padx=(4, 0))
+        self._tugma(qoshimcha, _("Veb-sayt"), self._sayt_oynasi, "sayt").grid(row=1, column=0, sticky="ew", pady=(8, 0), padx=(0, 4))
         self._tugma(qoshimcha, _("Tez tarjima"), self._tez_tarjima, "tarjima").grid(
-            row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+            row=1, column=1, sticky="ew", pady=(8, 0), padx=(4, 0))
 
         sarlavha = ttk.Frame(chap)
         sarlavha.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(20, 6))
@@ -674,6 +678,7 @@ class Ilova:
     def _xabar(self, matn):
         bekor.tekshir()                          # "Bekor qilish" bosilgan bo'lsa, ish shu yerda to'xtaydi
         jurnal.info(til_tizimi.asl(matn))
+        self._oxirgi_xabar = matn
         self.navbat.put(("xabar", None, matn))
 
     def _yoz(self, maydon, matn):
@@ -840,6 +845,11 @@ class Ilova:
                 if not self._bekor_soralgan:
                     self.holat.set(qiymat)
                     self._jarayonni_korsat(til_tizimi.asl(qiymat))
+            elif tur == "sayt_och":
+                self._sayt_ishini_boshla(*qiymat)
+            elif tur == "sayt_saqla":
+                self.b.saytni_saqla(qiymat)
+                self._royxatni_yangila()
             elif tur == "bekor":
                 self._band_qil(False)
                 self.holat.set(_("Bekor qilindi"))
@@ -888,6 +898,8 @@ class Ilova:
         for element in elementlar:
             if element["tur"] == "pdf":
                 rasm = "r_kitob"
+            elif element["tur"] == "sayt":
+                rasm = "r_sayt"
             else:
                 rasm = "r_fayl" if element.get("manba_turi") == "fayl" else "r_youtube"
                 if self.b.internetsiz_fayllar(element["id"]):
@@ -1044,7 +1056,7 @@ class Ilova:
             self.royxat.see(eid)
         self.sarlavha.set(element["sarlavha"] if len(element["sarlavha"]) <= 70 else element["sarlavha"][:69] + "…")
         self._tugmalarni_yangila()
-        if element["tur"] == "video":
+        if element["tur"] in ("video", "sayt"):
             self._video_tugmalari(eid)
             self._korsat(self.video_kor)
             self._video_matnini_korsat()
@@ -1056,7 +1068,9 @@ class Ilova:
     def _video_tugmalari(self, eid):
         youtube = self.b.youtube_mi(eid)
         video_bor = self.b.video_bormi(eid)
-        if video_bor or self.b.joylash_taqiqlanganmi(eid):
+        if self.b.saytmi(eid):
+            matn, ikonka = _("Brauzerda o'qish"), "sayt"
+        elif video_bor or self.b.joylash_taqiqlanganmi(eid):
             matn, ikonka = _("Dublyajni ko'rish"), "video"
         elif youtube:
             matn, ikonka = _("Videoni ko'rish"), "play"
@@ -1070,7 +1084,7 @@ class Ilova:
 
         self.ovoz_tugma.pack_forget()
         self.yuklash_tugma.pack_forget()
-        if youtube:
+        if youtube or self.b.saytmi(eid):
             self.ovoz_tugma.pack(side="left", padx=(8, 0))
         if youtube and not video_bor and not self.b.joylash_taqiqlanganmi(eid):
             self.yuklash_tugma.pack(side="left", padx=(8, 0))
@@ -1093,7 +1107,7 @@ class Ilova:
         ttk.Label(ichki, text=NOMI, style="Sarlavha.TLabel").pack(pady=(10, 0))
         ttk.Label(ichki, text=_("Versiya {v}", v=VERSIYA), style="Xira.TLabel").pack()
         ttk.Label(ichki, justify="center", text=(
-            "\n" + _("Inglizcha va arabcha video darslar hamda PDF kitoblarni\no'zbek, rus, turk va arab tiliga tarjima qiladi.") + "\n")).pack()
+            "\n" + _("Inglizcha va arabcha video darslar, PDF kitoblar va saytlarni\no'zbek, rus, turk va arab tiliga tarjima qiladi.") + "\n")).pack()
         self._tugma(ichki, _("Sozlamalar"), lambda: (oyna.destroy(), self._sozlamalar()), "sozlama").pack(
             fill="x", pady=(4, 0))
         oyna.bind("<Escape>", lambda _h: oyna.destroy())
@@ -1221,6 +1235,125 @@ class Ilova:
             oyna.destroy()
         oyna.bind("<Escape>", yop)
         oyna.protocol("WM_DELETE_WINDOW", yop)
+
+    # ================= VEB-SAYT =================
+    def _sayt_oynasi(self):
+        eski = getattr(self, "_sayt_oyna", None)
+        if eski is not None and eski.winfo_exists():
+            eski.lift()
+            eski.focus_force()
+            return
+        oyna = self._sayt_oyna = tk.Toplevel(self.root)
+        oyna.title(til_tizimi.asl(_("Veb-sayt")))
+        oyna.resizable(False, False)
+        oyna.transient(self.root)
+        ichki = ttk.Frame(oyna, padding=(26, 22, 26, 24))
+        ichki.pack(fill="both", expand=True)
+        ong = "right" if til_tizimi.joriy() == "ar" else "left"
+        ttk.Label(ichki, text=_("Sayt havolasi"), style="Qalin.TLabel").pack(anchor="w")
+        qator = ttk.Frame(ichki)
+        qator.pack(fill="x", pady=(6, 4))
+        havola = tk.StringVar()
+        maydon = ttk.Entry(qator, textvariable=havola, width=52)
+        maydon.pack(side="left", fill="x", expand=True)
+
+        def qoy():
+            try:
+                havola.set(self.root.clipboard_get().strip())
+            except tk.TclError:
+                pass
+        ttk.Button(qator, text=_("Qo'yish"), command=qoy).pack(side="left", padx=(6, 0))
+        ttk.Label(ichki, style="Xira.TLabel", wraplength=560, justify=ong, text=_(
+            "Masalan: ardupilot.org yoki learncpp.com dagi dars. Sahifa rasmlari va kod namunalari bilan tanlangan "
+            "tilda brauzerda ochiladi, ichidagi havolalarni bossangiz, ular ham tarjima bilan ochiladi. "
+            "Dastur kodi tarjima qilinmaydi.")).pack(anchor="w", pady=(2, 12))
+
+        def boshla(fayl=None):
+            matn, til = havola.get().strip(), self.til.get()
+            if not fayl and not matn:
+                maydon.focus_set()
+                return
+            if not fayl and re.search(r"(youtube\.com|youtu\.be)/", matn):
+                messagebox.showinfo(_("Veb-sayt"), _("Bu YouTube havolasi. Uni \"Yangi YouTube dars\" tugmasi bilan oching."))
+                return
+
+            def ish():
+                eid = self.b.sayt_qosh(matn, til, fayl=fayl)
+                return eid, self.b.sayt_sahifasi(eid, til)
+
+            def tayyor(natija):
+                self._royxatni_yangila()
+                self.och(natija[0])
+                self.b.pleyer.och(natija[1])
+            if self._fonda(ish, tayyor):
+                oyna.destroy()
+
+        def fayl_tanla():
+            yol = filedialog.askopenfilename(parent=oyna, title=til_tizimi.asl(_("Saqlangan sahifa")),
+                                             filetypes=[("HTML", "*.html *.htm *.xhtml"), (_("Hamma fayllar"), "*.*")])
+            if yol:
+                boshla(yol)
+        tugmalar = ttk.Frame(ichki)
+        tugmalar.pack(fill="x")
+        ttk.Button(tugmalar, text=_("Saqlangan sahifa"), command=fayl_tanla).pack(side="left")
+        ttk.Button(tugmalar, text=_("O'qish"), style="Accent.TButton", width=16, command=boshla).pack(side="right")
+        maydon.bind("<Return>", lambda _h: boshla())
+        oyna.bind("<Escape>", lambda _h: oyna.destroy())
+        oyna._ozgaruvchilar = (havola,)
+        maydon.focus_set()
+
+    def _sayt_sorovi(self, url, eid, til, amal):
+        """Brauzerdagi tarjima sahifasidan kelgan so'rov (server oqimida ishlaydi — oynaga tegmaydi)."""
+        if til not in TILLAR:
+            raise ValueError
+        if url:
+            try:
+                url = sayt_xizmati.manzil(url)
+            except RuntimeError as xato:
+                return {"holat": "xato", "xabar": til_tizimi.asl(xato)}
+            eid = sayt_xizmati.sahifa_id(url)
+        elif not re.fullmatch(r"s_[0-9a-f]{12}", eid) or self.b.sayt_malumoti(eid) is None:
+            raise ValueError
+        if amal == "saqla":
+            self.navbat.put(("sayt_saqla", None, eid))
+            return {"holat": "tayyor"}
+        kalit = (eid, til)
+        if self.b.sayt_malumoti(eid) is not None and self.b.tayyor_tarjima(eid, til) is not None:
+            self._sayt_ishlari.pop(kalit, None)
+            return {"holat": "tayyor", "manzil": self.b.pleyer.yol(self.b.sayt_sahifasi(eid, til))}
+        ish = self._sayt_ishlari.get(kalit)
+        if amal == "och" and (ish is None or ish["holat"] == "xato"):
+            self._sayt_ishlari[kalit] = {"holat": "navbatda"}
+            self.navbat.put(("sayt_och", None, (kalit, url)))
+        elif ish and ish["holat"] == "xato":
+            return ish
+        if (ish or {}).get("holat") == "ishda":
+            return {"holat": "ishda", "xabar": til_tizimi.asl(self._oxirgi_xabar)}
+        return {"holat": "ishda", "xabar": til_tizimi.asl(
+            _("Ilova boshqa ish bilan band. Tugashi bilan sahifa tarjima qilinadi.") if self.band else _("Sahifa tarjima qilinmoqda..."))}
+
+    def _sayt_ishini_boshla(self, kalit, url):
+        if self.band:                            # joriy ish tugashini kutamiz
+            self.root.after(700, lambda: self._sayt_ishini_boshla(kalit, url))
+            return
+        eid, til = kalit
+        self._sayt_ishlari[kalit] = {"holat": "ishda"}
+        self._oxirgi_xabar = _("Sahifa tarjima qilinmoqda...")
+
+        def ish():
+            try:
+                if url:
+                    self.b.sayt_qosh(url, til, saqla=False)
+                else:
+                    self.b.video_tarjimasi(eid, til)
+                self._sayt_ishlari.pop(kalit, None)
+            except Exception as xato:            # noqa: BLE001 — xato brauzerdagi sahifada ko'rsatiladi
+                jurnal.warning("Sahifa ochilmadi: %s", url, exc_info=True)
+                self._sayt_ishlari[kalit] = {"holat": "xato", "xabar": str(til_tizimi.asl(xato))}
+
+        def bekorda():
+            self._sayt_ishlari[kalit] = {"holat": "xato", "xabar": til_tizimi.asl(_("Bekor qilindi"))}
+        self._fonda(ish, lambda _n: None, bekorda)
 
     # ================= TEZ TARJIMA =================
     @staticmethod
@@ -1509,7 +1642,11 @@ class Ilova:
             self._yoz(self.video_matn, _("Tarjima hali tayyor emas. Joriy ish tugagach, qayta oching."))
 
     def _asosiy_tugma_bosildi(self):
-        if self.b.video_bormi(self.joriy):
+        eid, til = self.joriy, self.til.get()
+        if self.b.saytmi(eid):
+            self._fonda(lambda: self.b.sayt_sahifasi(eid, til), self.b.pleyer.och,
+                        lambda: self._tarjima_bekor_boldi(eid, til))
+        elif self.b.video_bormi(self.joriy):
             self._dublyaj_kor()
         elif self.b.youtube_mi(self.joriy):
             self._videoni_kor()

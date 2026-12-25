@@ -26,6 +26,34 @@ from til import _
 class _Ishlovchi(SimpleHTTPRequestHandler):
     """Fayllarni beradi va Range so'rovlarini qo'llaydi (ovozni istalgan joyga o'tkazish uchun)."""
 
+    def __init__(self, *args, pleyer=None, **kwargs):
+        self.pleyer = pleyer
+        super().__init__(*args, **kwargs)
+
+    def do_POST(self):
+        """Tarjima qilingan veb-sahifadagi havola bosilganda ilovaga so'rov. Boshqa saytlar bu yerga so'rov
+        yubora olmaydi: maxsus sarlavha (CORS ruxsatini talab qiladi), Host va Origin tekshiriladi."""
+        biz = f"127.0.0.1:{self.server.server_address[1]}"
+        if (self.path != "/__sayt" or self.headers.get("Host") != biz or self.headers.get("X-Audio-Tarjimon") != "1"
+                or self.headers.get("Origin", f"http://{biz}") != f"http://{biz}" or not (self.pleyer and self.pleyer.sayt_sorovi)):
+            self.send_error(403)
+            return
+        try:
+            uzunlik = int(self.headers.get("Content-Length") or 0)
+            if not 0 < uzunlik < 10_000:
+                raise ValueError
+            sorov = json.loads(self.rfile.read(uzunlik))
+            javob = self.pleyer.sayt_sorovi(*(str(sorov.get(k) or "") for k in ("url", "eid", "til", "amal")))
+        except (ValueError, AttributeError):
+            self.send_error(400)
+            return
+        matn = json.dumps(javob, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(matn)))
+        self.end_headers()
+        self.wfile.write(matn)
+
     def log_message(self, *args):          # terminalni so'rovlar bilan to'ldirmaslik uchun
         pass
 
@@ -77,12 +105,13 @@ class Pleyer:
     def __init__(self, kutubxona_papkasi):
         self.ildiz = str(kutubxona_papkasi)
         self._server = None
+        self.sayt_sorovi = None          # (url, eid, til, amal) -> dict; ilova.py ulaydi
         self._qulf = threading.Lock()
 
     def _manzil(self):
         with self._qulf:
             if self._server is None:
-                ishlovchi = partial(_Ishlovchi, directory=self.ildiz)
+                ishlovchi = partial(_Ishlovchi, directory=self.ildiz, pleyer=self)
                 self._server = ThreadingHTTPServer(("127.0.0.1", 0), ishlovchi)
                 threading.Thread(target=self._server.serve_forever, daemon=True).start()
             return f"http://127.0.0.1:{self._server.server_address[1]}"
@@ -121,9 +150,11 @@ class Pleyer:
         fayl.write_text(matn, encoding="utf-8")
         return fayl
 
+    def yol(self, fayl):
+        return "/" + os.path.relpath(fayl, self.ildiz).replace(os.sep, "/")
+
     def och(self, fayl):
-        nisbiy = os.path.relpath(fayl, self.ildiz).replace(os.sep, "/")
-        manzil = f"{self._manzil()}/{nisbiy}"
+        manzil = self._manzil() + self.yol(fayl)
         brauzer = firefox()
         if brauzer is not None:
             brauzer.open_new(manzil)          # Firefox'da alohida oynada (uBlock u yerda ishlaydi)

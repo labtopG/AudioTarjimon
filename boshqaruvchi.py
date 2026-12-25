@@ -1,11 +1,14 @@
 """Ilova mantig'i: xizmatlarni kutubxona bilan bog'laydi. Oyna faqat shu class bilan ishlaydi."""
 import arab_matn
 import bekor
+import sayt_xizmati
 import os
 import shutil
 from pathlib import Path
 
-from dublyaj_xizmati import birlashtir, guruhlarga_ajrat, joylashtir, trekni_yoz, video_davomi
+import numpy as np
+
+from dublyaj_xizmati import SR, birlashtir, guruhlarga_ajrat, joylashtir, trekni_yoz, video_davomi
 from kutubxona import Kutubxona
 from ovoz_xizmati import OvozXizmati
 from pdf_xizmati import PdfXizmati, fayl_izi
@@ -152,10 +155,100 @@ class Boshqaruvchi:
         fayl = self.papka(eid) / f"tarjima_{til}.txt"
         return fayl.read_text(encoding="utf-8") if fayl.exists() else None
 
+    # ---------- Veb-sahifalar ----------
+    def saytmi(self, eid):
+        return bool(eid) and eid.startswith("s_")
+
+    def sayt_malumoti(self, eid):
+        return json_oqi(self.papka(eid) / "sahifa.json", None) if self.saytmi(eid) else None
+
+    def sayt_qosh(self, havola, til, saqla=True, fayl=None):
+        """Sahifani yuklaydi (yoki saqlangan fayldan oladi) va tarjima qiladi. saqla=False — sahifa ichidagi
+        havola orqali ochilgan: tarjimasi saqlanadi, lekin kutubxona ro'yxatini to'ldirmaydi."""
+        if fayl:
+            baytlar, url = sayt_xizmati.fayldan(fayl)
+            eid = sayt_xizmati.sahifa_id(url or Path(fayl).name)
+            kodlash = None
+        else:
+            url = sayt_xizmati.manzil(havola)
+            eid = sayt_xizmati.sahifa_id(url)
+        yangi = self.sayt_malumoti(eid) is None
+        if yangi or fayl:
+            try:
+                if not fayl:
+                    self.xabar(_("🌐 Sahifa yuklanmoqda..."))
+                    baytlar, url, kodlash = sayt_xizmati.yukla(url)
+                papka = self.papka(eid)
+                papka.mkdir(parents=True, exist_ok=True)
+                d = sayt_xizmati.ajrat(baytlar, url, kodlash, papka, Path(fayl).parent if fayl else None)
+                for eski in papka.glob("tarjima_*.txt"):
+                    eski.unlink()                # sahifa yangilangan — eski tarjima mos kelmaydi
+                json_yoz(papka / "sahifa.json", d)
+                (papka / "asl.txt").write_text("\n".join(map(sayt_xizmati.oddiy_matn, d["qatorlar"], d["kodlar"])),
+                                               encoding="utf-8")
+            except BaseException:
+                if yangi:
+                    self._chalasini_tozala(eid)
+                raise
+        if saqla:
+            self.saytni_saqla(eid)
+        self.video_tarjimasi(eid, til)
+        return eid
+
+    def saytni_saqla(self, eid):
+        d = self.sayt_malumoti(eid)
+        if d and not self.kutubxona.top(eid):
+            self.kutubxona.qosh({"id": eid, "tur": "sayt", "manba_turi": "sayt", "sarlavha": d["sarlavha"],
+                                 "manba": d["url"], "asl_til": d["til"]})
+
+    def sayt_sahifasi(self, eid, til):
+        """Tarjima qilingan sahifaning HTML fayli (tarjima bo'lmasa — avval tarjima qiladi)."""
+        d = self.sayt_malumoti(eid)
+        if d is None:
+            raise RuntimeError(_("Bu darsning matni topilmadi. Darsni o'chirib, qayta qo'shing."))
+        self.video_tarjimasi(eid, til)
+        qatorlar = json_oqi(self.papka(eid) / f"sayt_{til}.json", d["qatorlar"])
+        fayl = self.papka(eid) / f"sayt_{til}.html"
+        fayl.write_text(sayt_xizmati.sahifa(d, eid, qatorlar, til, TILLAR, bool(self.kutubxona.top(eid))), encoding="utf-8")
+        return fayl
+
+    def _sayt_tarjimasi(self, eid, til):
+        d = self.sayt_malumoti(eid)
+        papka = self.papka(eid)
+        if d["til"] == til:
+            tarjima = d["qatorlar"]
+        else:
+            self.xabar(_("🔄 Tarjima qilinmoqda..."))
+            kesh = papka / f".tarjima_{til}.qisman.json"
+            tarjima = self.tarjimon.qatorlarni_tarjima(d["qatorlar"], d["til"], til, kesh_fayl=str(kesh))
+            kesh.unlink(missing_ok=True)
+        json_yoz(papka / f"sayt_{til}.json", tarjima)
+        matn = "\n".join(map(sayt_xizmati.oddiy_matn, tarjima, d["kodlar"]))
+        (papka / f"tarjima_{til}.txt").write_text(matn, encoding="utf-8")
+        self.xabar(_("✅ Tayyor!"))
+        return matn
+
+    def _sayt_audio(self, eid, til):
+        """Sahifa matni ketma-ket o'qilgan mp3 (gaplar orasida qisqa pauza)."""
+        gaplar = [q for q in self.video_tarjimasi(eid, til).split("\n") if q.strip()]
+        kliplar = self.ovoz.kliplar(gaplar, til)
+        jim = np.zeros(int(0.35 * SR), np.float32)
+        fayl = self.papka(eid) / f"audio_{til}.mp3"
+        vaqtinchalik = fayl.with_name(f"audio_{til}.yozilmoqda.mp3")
+        try:
+            trekni_yoz(np.concatenate([q for k in kliplar for q in (k, jim)]), vaqtinchalik)
+        except bekor.Bekor:
+            vaqtinchalik.unlink(missing_ok=True)
+            raise
+        os.replace(vaqtinchalik, fayl)
+        return fayl
+
     def video_tarjimasi(self, eid, til):
         tayyor = self.tayyor_tarjima(eid, til)
         if tayyor is not None:
             return tayyor
+        if self.saytmi(eid):
+            return self._sayt_tarjimasi(eid, til)
 
         element = self.kutubxona.top(eid)
         qatorlar = self.asl_matn(eid).split("\n")
@@ -243,6 +336,8 @@ class Boshqaruvchi:
         tayyor = self._bor(papka / f"sinxron_{til}.mp3")
         if tayyor and not self._sinxron_eskimi(papka, til):
             return tayyor
+        if self.saytmi(eid):
+            return self.tayyor_audio(eid, til) or self._sayt_audio(eid, til)
         guruhlar = json_oqi(papka / "guruhlar.json", [])
         if not guruhlar:
             raise RuntimeError(_("Bu darsning matni topilmadi. Darsni o'chirib, qayta qo'shing."))

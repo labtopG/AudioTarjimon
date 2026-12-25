@@ -11,3 +11,4 @@ sv-ttk
 sentencepiece
 arabic-reshaper
 python-bidi
+beautifulsoup4

@@ -1,5 +1,14 @@
 # O'zgarishlar tarixi
 
+## v2.5.0 — 2026-12-25
+
+- **Veb-saytlarni o'qish**: havola (ardupilot.org, learncpp.com va boshqalar) tanlangan tilda brauzerda ochiladi —
+  rasmlar, jadvallar va kod namunalari bilan. Menyu, reklama va izohlar olib tashlanadi
+- Dastur kodi, parametr va funksiya nomlari (LOIT_SPEED, std::cout, main()) tarjima qilinmaydi
+- Sahifa ichidagi havolalar ham tarjima bilan ochiladi; til, harf kattaligi, fon va asl matnni ko'rsatish
+- Sayt sahifani ilovaga bermasa: brauzerda Ctrl+S bilan saqlangan faylni ochish
+- Sahifani tarjima ovozi bilan tinglash
+
 ## v2.4.1 — 2026-12-24
 
 - **Gap boshidagi harf va so'zlar tushib qolmaydi**: sekin boshlanadigan "s", "h", "sh" endi jimlik deb

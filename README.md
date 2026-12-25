@@ -33,6 +33,7 @@ uchun dastur. Windows va Linux'da ishlaydi.
   g'aliz iboralar bo'yicha tahrir qilinadi
 - **Sun'iy intellekt — adabiy tarjima** (ixtiyoriy) — Claude matnni haqiqiy o'zbek kitoblaridagidek
   ravon tilda tarjima qiladi. Anthropic API kaliti kerak (pullik, console.anthropic.com)
+- **Veb-sayt** — istalgan ochiq sahifani (hujjat, darslik) rasmlari va kodi bilan tanlangan tilda o'qish
 - **Tez tarjima** — Google Tarjimon'ga o'xshash oyna: so'z yoki matnni 5 til orasida tezda tarjima qilish
 - **Ilova 4 tilda** — interfeys tanlangan tarjima tiliga o'tadi
 - **Yorug' va qorong'i mavzu**, **yangilanishni bir tugma bilan o'rnatish**
@@ -203,6 +204,7 @@ katta bo'lsa tutiladi: "Rust" (dasturlash tili) — ha, "rust" (zang) — yo'q.
 | `oflayn_tarjima.py` | Oflayn tarjimon: NLLB-200 (CTranslate2 + SentencePiece), yuklab olish |
 | `ai_tarjima.py` | Sun'iy intellekt (Claude API) bilan adabiy tarjima, qatorlar sonini tekshirish |
 | `matnlar_ar.py` | Interfeysning arabcha matnlari |
+| `sayt_xizmati.py` | Veb-sahifadan asosiy matnni ajratish va tarjima bilan o'qish sahifasini yasash |
 | `bekor.py` | Fondagi ishni xavfsiz joyda bekor qilish |
 | `uz_tahrir.py` | O'zbekcha tarjimani imlo va tinish belgilari bo'yicha tahrir qilish |
 | `arab_matn.py` | Arabcha PDF matnini tuzatish va ekranda o'ngdan chapga ko'rsatish |
