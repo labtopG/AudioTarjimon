@@ -1,5 +1,10 @@
 # O'zgarishlar tarixi
 
+## v2.7.2 — 2026-12-26
+
+- Windows: Deno'ni o'rnatish eski Windows 10 da ham ishlaydi; xato bersa ham o'rnatish to'xtamaydi va
+  Ish stolidagi ikonka undan oldin yaratiladi
+
 ## v2.7.1 — 2026-12-26
 
 - **Windows'da o'rnatish tuzatildi** (`Failed to build 'av'`): Python 3.15 va 32-bitli Python uchun kerakli

@@ -129,24 +129,7 @@ if ($kerak) {
 }
 Yoz "Kutubxonalar tayyor" "Green"
 
-# 3. Deno (YouTube'dan yuklash uchun)
-$denoBor = (Get-Command deno -ErrorAction SilentlyContinue) -or (Test-Path "$env:USERPROFILE\.deno\bin\deno.exe")
-if ($denoBor) {
-    Yoz "Deno bor" "Green"
-} else {
-    $javob = Read-Host "Deno topilmadi (YouTube'dan yuklash uchun kerak). Hozir o'rnatilsinmi? [H/y]"
-    if ($javob -notmatch "^[yYnN]") {
-        if (Get-Command winget -ErrorAction SilentlyContinue) {
-            winget install --id DenoLand.Deno -e --accept-source-agreements --accept-package-agreements
-        } else {
-            Invoke-RestMethod https://deno.land/install.ps1 | Invoke-Expression
-        }
-    } else {
-        Yoz "Keyinroq: winget install DenoLand.Deno"
-    }
-}
-
-# 4. Ish stoli va Pusk menyusida yorliq
+# 3. Ish stoli va Pusk menyusida yorliq
 $pythonw = Join-Path $Papka ".venv\Scripts\pythonw.exe"
 $shell = New-Object -ComObject WScript.Shell
 foreach ($joy in @($IshStoli, $Pusk)) {
@@ -159,5 +142,31 @@ foreach ($joy in @($IshStoli, $Pusk)) {
     $l.Save()
 }
 Yoz "Ish stoli va Pusk menyusiga yorliq qo'shildi" "Green"
+# 4. Deno (YouTube'dan yuklash uchun). O'rnatilmasa ham ilova ishlaydi, shuning uchun xatosi o'rnatishni to'xtatmaydi.
+#    Deno'ning o'z skripti eski Windows 10 dagi curl bilan ishlamaydi, shu sababli faylni o'zimiz yuklaymiz.
+$denoPapka = Join-Path $env:USERPROFILE ".deno\bin"
+$denoExe = Join-Path $denoPapka "deno.exe"
+if ((Get-Command deno -ErrorAction SilentlyContinue) -or (Test-Path $denoExe)) {
+    Yoz "Deno bor" "Green"
+} else {
+    Yoz "Deno yuklanmoqda (YouTube uchun kerak, ~45 MB)..." "Yellow"
+    $zip = Join-Path $env:TEMP "deno.zip"
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = "SilentlyContinue"
+        New-Item -ItemType Directory -Force $denoPapka | Out-Null
+        Invoke-WebRequest "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip" -OutFile $zip -UseBasicParsing
+        Expand-Archive $zip -DestinationPath $denoPapka -Force
+        & $denoExe --version | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "deno ishga tushmadi" }
+        Yoz "Deno o'rnatildi" "Green"
+    } catch {
+        Yoz "Deno o'rnatilmadi: $_" "Yellow"
+        Remove-Item $denoExe -Force -ErrorAction SilentlyContinue
+        Yoz "Ilova ishlaydi, faqat YouTube'dan yuklash ishlamasligi mumkin. Keyinroq bu faylni qayta ishga tushiring." "Yellow"
+    }
+    Remove-Item $zip -ErrorAction SilentlyContinue
+}
+
 Yoz ""
 Yoz "Tayyor! Ish stolidagi ""Audio Tarjimon"" ikonkasini bosing." "Cyan"
