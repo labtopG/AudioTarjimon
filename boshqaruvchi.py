@@ -2,8 +2,11 @@
 import arab_matn
 import bekor
 import sayt_xizmati
+import logging
 import os
+import re
 import shutil
+import time
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +20,8 @@ from tarjima_xizmati import TarjimaXizmati
 from til import _
 from umumiy import TILLAR, KUTUBXONA_PAPKASI, json_oqi, json_yoz
 from video_xizmati import VideoXizmati, oqimlarni_aniqla, video_id_ajrat
+
+jurnal = logging.getLogger("boshqaruvchi")
 
 
 # Sinxron ovoz yasash usulining raqami. Usul yaxshilanganda oshiriladi — shunda eski usulda
@@ -162,7 +167,7 @@ class Boshqaruvchi:
     def sayt_malumoti(self, eid):
         return json_oqi(self.papka(eid) / "sahifa.json", None) if self.saytmi(eid) else None
 
-    def sayt_qosh(self, havola, til, saqla=True, fayl=None):
+    def sayt_qosh(self, havola, til, saqla=True, fayl=None, eid=None):
         """Sahifani yuklaydi (yoki saqlangan fayldan oladi) va tarjima qiladi. saqla=False — sahifa ichidagi
         havola orqali ochilgan: tarjimasi saqlanadi, lekin kutubxona ro'yxatini to'ldirmaydi."""
         if fayl:
@@ -171,9 +176,10 @@ class Boshqaruvchi:
             kodlash = None
         else:
             url = sayt_xizmati.manzil(havola)
-            eid = sayt_xizmati.sahifa_id(url)
-        yangi = self.sayt_malumoti(eid) is None
-        if yangi or fayl:
+            eid = eid or sayt_xizmati.sahifa_id(url)
+        eski_d = self.sayt_malumoti(eid)
+        yangi = eski_d is None
+        if yangi or fayl or eski_d.get("usul") != sayt_xizmati.USUL:
             try:
                 if not fayl:
                     self.xabar(_("🌐 Sahifa yuklanmoqda..."))
@@ -181,11 +187,16 @@ class Boshqaruvchi:
                 papka = self.papka(eid)
                 papka.mkdir(parents=True, exist_ok=True)
                 d = sayt_xizmati.ajrat(baytlar, url, kodlash, papka, Path(fayl).parent if fayl else None)
-                for eski in papka.glob("tarjima_*.txt"):
-                    eski.unlink()                # sahifa yangilangan — eski tarjima mos kelmaydi
+                if yangi or eski_d["qatorlar"] != d["qatorlar"]:
+                    for eski in papka.glob("tarjima_*.txt"):
+                        eski.unlink()            # sahifa yangilangan — eski tarjima mos kelmaydi
                 json_yoz(papka / "sahifa.json", d)
                 (papka / "asl.txt").write_text("\n".join(map(sayt_xizmati.oddiy_matn, d["qatorlar"], d["kodlar"])),
                                                encoding="utf-8")
+            except RuntimeError:
+                if yangi or fayl:                # oldin ochilgan sahifa esa internetsiz ham o'qilaveradi
+                    self._chalasini_tozala(eid)
+                    raise
             except BaseException:
                 if yangi:
                     self._chalasini_tozala(eid)
@@ -193,7 +204,63 @@ class Boshqaruvchi:
         if saqla:
             self.saytni_saqla(eid)
         self.video_tarjimasi(eid, til)
+        self._sayt_menyusini_tayyorla(eid, til)
         return eid
+
+    def _saytlar_fayli(self, url, nom):
+        papka = self.kutubxona.papka / "saytlar"
+        papka.mkdir(exist_ok=True)
+        return papka / (re.sub(r"[^\w.-]", "_", sayt_xizmati.host(url)) + f"_{nom}.json")
+
+    def sayt_menyusi(self, d):
+        """Sahifaning boblar menyusi. Sahifaning o'zida bo'lmasa — sayt bosh sahifasidagi mundarija."""
+        ozi = d.get("menyu") or []
+        if not d["url"] or d.get("menyu_ishonchli"):
+            return ozi
+        men = sayt_xizmati.sahifa_id(d["url"])
+        umumiy = json_oqi(self._saytlar_fayli(d["url"], "mundarija"), [])
+        if len(umumiy) > len(ozi) and any(b["h"] and sayt_xizmati.sahifa_id(b["h"]) == men for b in umumiy):
+            return umumiy
+        return ozi
+
+    def _sayt_menyusini_tayyorla(self, eid, til):
+        """Menyuni topadi va boblar nomini tarjima qiladi (har bir sayt uchun bir marta). Xatosi sahifaga xalaqit bermaydi."""
+        d = self.sayt_malumoti(eid)
+        if not d["url"]:
+            return
+        try:
+            fayl = self._saytlar_fayli(d["url"], "mundarija")
+            bosh = sayt_xizmati.bosh_sahifa(d["url"])
+            if not d.get("menyu_ishonchli") and (not fayl.exists() or time.time() - fayl.stat().st_mtime > 14 * 86400):
+                if sayt_xizmati.sahifa_id(d["url"]) == sayt_xizmati.sahifa_id(bosh):
+                    royxat = d.get("royxat") or []
+                else:
+                    self.xabar(_("📑 Sayt mundarijasi olinmoqda..."))
+                    try:
+                        baytlar, url, kodlash = sayt_xizmati.yukla(bosh)
+                        royxat = sayt_xizmati.ajrat(baytlar, url, kodlash)["royxat"]
+                    except RuntimeError:
+                        royxat = []
+                json_yoz(fayl, royxat if len(royxat) >= 10 else [])
+            menyu = sayt_xizmati._yaqini(self.sayt_menyusi(d), sayt_xizmati.sahifa_id(d["url"]))
+            if til == d["til"]:
+                return
+            nomlar_fayli = self._saytlar_fayli(d["url"], til)
+            nomlar = json_oqi(nomlar_fayli, {})
+            yangi = [m for m in dict.fromkeys(b["m"] for b in menyu) if m not in nomlar]
+            if not yangi or (self.tarjimon.oflayn_ishlayaptimi() and len(yangi) > 80):
+                return                           # oflayn tarjimon uchun uzoq — menyu asl tilida qoladi
+            self.xabar(_("📑 Boblar nomi tarjima qilinmoqda..."))
+            kesh = nomlar_fayli.with_suffix(".qisman.json")
+            nomlar.update(zip(yangi, self.tarjimon.qatorlarni_tarjima(yangi, d["til"], til, kesh_fayl=str(kesh))))
+            json_yoz(nomlar_fayli, nomlar)
+            kesh.unlink(missing_ok=True)
+        except Exception:                        # noqa: BLE001
+            jurnal.warning("Sayt menyusi tayyor bo'lmadi: %s", d["url"], exc_info=True)
+
+    def sayt_tayyormi(self, eid, til):
+        d = self.sayt_malumoti(eid)
+        return d is not None and d.get("usul") == sayt_xizmati.USUL and self.tayyor_tarjima(eid, til) is not None
 
     def saytni_saqla(self, eid):
         d = self.sayt_malumoti(eid)
@@ -207,9 +274,11 @@ class Boshqaruvchi:
         if d is None:
             raise RuntimeError(_("Bu darsning matni topilmadi. Darsni o'chirib, qayta qo'shing."))
         self.video_tarjimasi(eid, til)
+        menyu = self.sayt_menyusi(d)
+        nomlar = json_oqi(self._saytlar_fayli(d["url"], til), {}) if menyu else {}
         qatorlar = json_oqi(self.papka(eid) / f"sayt_{til}.json", d["qatorlar"])
         fayl = self.papka(eid) / f"sayt_{til}.html"
-        fayl.write_text(sayt_xizmati.sahifa(d, eid, qatorlar, til, TILLAR, bool(self.kutubxona.top(eid))), encoding="utf-8")
+        fayl.write_text(sayt_xizmati.sahifa(d, eid, qatorlar, til, TILLAR, bool(self.kutubxona.top(eid)), menyu, nomlar), encoding="utf-8")
         return fayl
 
     def _sayt_tarjimasi(self, eid, til):

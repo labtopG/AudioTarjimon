@@ -24,6 +24,7 @@ import til as til_tizimi
 from til import _
 from umumiy import VERSIYA
 
+USUL = 2                  # ajrat() natijasi o'zgarsa oshiriladi: eski sahifalar o'zi qayta yuklanadi
 ENG_KATTA = 12 * 1024 * 1024
 ILOVA_NOMI = f"Mozilla/5.0 (compatible; AudioTarjimon/{VERSIYA}; +https://github.com/labtopG/AudioTarjimon)"
 
@@ -35,6 +36,7 @@ KERAKSIZ_JOY = ("#comments, #respond, .comments-area, .comment-respond, .wpdiscu
                 "[role=navigation], [role=search], [role=banner], [aria-hidden=true], [hidden], .screen-reader-text, .sr-only")
 ASOSIY = ("[itemprop=articleBody]", ".entry-content", ".post-content", ".article-content", ".article-body",
           "#mw-content-text", ".markdown-body", "article", "[role=main]", "main", ".document", "#content", ".content")
+ANIQ_JOYLAR = {"[itemprop=articleBody]", ".entry-content", "#mw-content-text", ".markdown-body", "[role=main]", "main"}
 BLOKLAR = {"address", "article", "blockquote", "body", "center", "dd", "details", "div", "dl", "dt", "fieldset", "figcaption",
            "figure", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "iframe", "li", "main", "ol", "p", "pre", "section",
            "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul"}
@@ -63,6 +65,11 @@ def manzil(havola):
 def sahifa_id(url):
     q = urlsplit(url)
     return "s_" + hashlib.sha1(f"{(q.hostname or '').removeprefix('www.')}{q.path.rstrip('/')}?{q.query}".encode()).hexdigest()[:12]
+
+
+def bosh_sahifa(url):
+    q = urlsplit(url)
+    return f"{q.scheme}://{q.netloc}/"
 
 
 def yukla(url):
@@ -115,7 +122,8 @@ def _asosiy_qism(sahifa):
         if nomzodlar:
             eng = max(nomzodlar, key=lambda t: len(t.get_text(" ", strip=True)))
             uzunlik = len(eng.get_text(" ", strip=True))
-            if uzunlik >= 200 and uzunlik >= butun * 0.25:
+            aniq = tanlov in ANIQ_JOYLAR                   # bular doim asosiy matn — sahifa qisqa bo'lsa ham
+            if uzunlik >= (60 if aniq else 200) and (aniq or uzunlik >= butun * 0.25):
                 return eng
     return sahifa.body or sahifa
 
@@ -285,6 +293,110 @@ def oddiy_matn(qator, kodlar):
     return _BELGI.sub(lambda m: kodlar[int(m.group(1))] if int(m.group(1)) < len(kodlar) else "", qator)
 
 
+# ---------- Boblar menyusi ----------
+MENYU_JOYLARI = (".wy-menu-vertical, .sphinxsidebar, .bd-sidebar-primary, .sidebar-tree, .md-nav--primary, .theme-doc-sidebar-menu, "
+                 ".sidebar, #sidebar, .VPSidebar, .book-menu, .summary, .toc, .chapter, aside, nav, [role=navigation]")
+ANIQ_MENYU = re.compile(r"wy-menu-vertical|sphinxsidebar|bd-sidebar-primary|sidebar-tree|md-nav--primary|theme-doc-sidebar-menu|VPSidebar|book-menu")
+TEPA_MENYU = re.compile(r"\b(top|header|footer|foot|breadcrumb|lang|social|pagination)", re.IGNORECASE)
+
+
+def host(url):
+    return (urlsplit(url).hostname or "").removeprefix("www.")
+
+
+def _havolalar_royxati(joy, asos, url, faqat_royxatda=False):
+    """Element ichidagi shu saytning sahifalariga havolalar: [{"d": chuqurlik, "m": matn, "h": manzil yoki None}].
+    "h": None — bob sarlavhasi. Bir xil sahifa bir marta olinadi."""
+    biz, royxat, bor, kutilgan = host(url), [], set(), None
+    for t in joy.find_all(True):
+        sinf = " ".join(t.get("class") or [])
+        if t.name in ("h1", "h2", "h3", "h4", "h5", "h6") or (t.name != "a" and re.search(r"caption|header-title|chapter-title", sinf)):
+            matn = " ".join(t.get_text(" ").split())
+            if matn and len(matn) < 120 and not t.find("a", href=re.compile(r"^[^#]")):
+                kutilgan = matn                                 # ostida havola bo'lsagina qo'shiladi
+            continue
+        if t.name != "a" or t.get("href") is None:
+            continue
+        if faqat_royxatda and t.find_parent("li") is None:      # menyu ostidagi reklama va xayriya havolalari
+            continue
+        matn = " ".join(" ".join(x for x in t.strings if x.parent.name not in ("button", "script", "style")).split())
+        h = t["href"].strip()
+        joriy = h in ("", "#") and "current" in f"{sinf} {' '.join(t.parent.get('class') or [])}"
+        toliq = url if joriy else urldefrag(urljoin(asos, h))[0]
+        if not matn or len(matn) > 160 or (h.startswith("#") and not joriy) or host(toliq) != biz or not toliq.startswith("http") \
+                or ("#" in h and not joriy and sahifa_id(toliq) in bor) \
+                or re.search(r"\.(pdf|zip|png|jpe?g|gif|svg|xml)$", urlsplit(toliq).path, re.IGNORECASE):
+            continue
+        k = sahifa_id(toliq)
+        if k in bor:
+            continue
+        bor.add(k)
+        if kutilgan:
+            royxat.append({"d": 0, "m": kutilgan, "h": None})
+            kutilgan = None
+        chuqurlik = 0
+        for ota in t.parents:
+            if ota is joy:
+                break
+            chuqurlik += ota.name in ("ul", "ol")
+        royxat.append({"d": max(0, chuqurlik - (joy.name not in ("ul", "ol"))), "m": matn, "h": toliq})
+    return royxat[:1500]
+
+
+def boblar_menyusi(sahifa, asos, url):
+    """Saytning yon tomonidagi boblar menyusini topadi. (royxat, aniqmi) — topilmasa ([], False)."""
+    eng, eng_ball, eng_aniq = [], 0, False
+    men = sahifa_id(url)
+    for joy in sahifa.select(MENYU_JOYLARI):
+        belgi = f"{joy.get('id') or ''} {' '.join(joy.get('class') or [])}"
+        aniq = bool(ANIQ_MENYU.search(belgi))
+        if not aniq and (TEPA_MENYU.search(belgi) or joy.find_parent(["header", "footer"])):
+            continue
+        royxat = _havolalar_royxati(joy, asos, url, faqat_royxatda=len(joy.select("li a")) >= 3)
+        soni = sum(1 for b in royxat if b["h"])
+        menda = any(b["h"] and sahifa_id(b["h"]) == men for b in royxat)
+        if soni < (3 if aniq else 8) or not (aniq or menda):
+            continue
+        ball = min(soni, 300) + 500 * aniq + 100 * menda
+        if ball > eng_ball:
+            eng, eng_ball, eng_aniq = royxat, ball, aniq
+    return eng, eng_aniq
+
+
+def _yaqini(menyu, men, chegara=700):
+    """Juda uzun menyudan joriy sahifa atrofini qoldiradi."""
+    if len(menyu) <= chegara:
+        return menyu
+    joy = next((i for i, b in enumerate(menyu) if b["h"] and sahifa_id(b["h"]) == men), 0)
+    bosh = max(0, min(joy - chegara // 2, len(menyu) - chegara))
+    return menyu[bosh:bosh + chegara]
+
+
+def _menyu_html(menyu, men, nomlar):
+    """Ro'yxat -> ichma-ich ochiladigan boblar. Joriy sahifa turgan bob ochiq bo'ladi."""
+    def daraxt(i, d):
+        chiqish, ochiq = [], False
+        while i < len(menyu) and menyu[i]["d"] >= d:
+            b = menyu[i]
+            matn = _e(nomlar.get(b["m"], b["m"]))
+            if b["h"] is None:
+                chiqish.append(f'<div class="bob" dir="auto">{matn}</div>')
+                i += 1
+                continue
+            joriy = sahifa_id(b["h"]) == men
+            havola = f'<a href="{_e(b["h"])}" title="{_e(b["m"])}" dir="auto"{" class=joriy" if joriy else ""}>{matn}</a>'
+            i += 1
+            if i < len(menyu) and menyu[i]["d"] > b["d"] and menyu[i]["h"]:
+                ichi, i, ichida = daraxt(i, b["d"] + 1)
+                chiqish.append(f'<details{" open" if ichida or joriy else ""}><summary>{havola}</summary><div class="ich">{ichi}</div></details>')
+                joriy = joriy or ichida
+            else:
+                chiqish.append(havola)
+            ochiq = ochiq or joriy
+        return "".join(chiqish), i, ochiq
+    return daraxt(0, 0)[0]
+
+
 def ajrat(baytlar, url, kodlash=None, papka=None, fayl_papkasi=None):
     """HTML -> {"url", "sarlavha", "til", "skelet", "qatorlar", "kodlar", "oldingi", "keyingi"}."""
     from bs4 import BeautifulSoup
@@ -306,6 +418,7 @@ def ajrat(baytlar, url, kodlash=None, papka=None, fayl_papkasi=None):
     sarlavha = " ".join((sahifa.title.get_text() if sahifa.title else "").split())
     sayt_tili = ((sahifa.html.get("lang") if sahifa.html else "") or "")[:2].lower()
 
+    menyu, ishonchli = boblar_menyusi(sahifa, asos, url)
     for t in sahifa.find_all(KERAKSIZ) + sahifa.select(KERAKSIZ_JOY):
         if not t.decomposed:
             t.decompose()
@@ -323,11 +436,12 @@ def ajrat(baytlar, url, kodlash=None, papka=None, fayl_papkasi=None):
     butun = " ".join(sk.qatorlar)
     til = "ar" if arab_matn.arabchami(butun) else "en" if sayt_tili in ("", "en") else sayt_tili
     return {"url": url, "sarlavha": sarlavha or url, "til": til, "skelet": skelet, "qatorlar": sk.qatorlar,
-            "kodlar": sk.kodlar, "oldingi": oldingi, "keyingi": keyingi}
+            "kodlar": sk.kodlar, "oldingi": oldingi, "keyingi": keyingi,
+            "menyu": menyu, "menyu_ishonchli": ishonchli, "royxat": _havolalar_royxati(asosiy, asos, url), "usul": USUL}
 
 
 # ---------- O'qish sahifasi ----------
-def sahifa(d, eid, tarjima, til, tillar, saqlangan):
+def sahifa(d, eid, tarjima, til, tillar, saqlangan, menyu=(), nomlar=None):
     """O'qish uchun HTML. tarjima — d["qatorlar"] bilan bir xil sondagi qatorlar."""
     def joyla(m):
         i = int(m.group(1))
@@ -339,10 +453,25 @@ def sahifa(d, eid, tarjima, til, tillar, saqlangan):
         "manba": _("Asl sahifa"), "saqla": _("Kutubxonaga qo'shish"), "saqlandi": _("✓ Kutubxonada"),
         "ochilmoqda": _("Sahifa tarjima qilinmoqda..."), "yopiq": _("Audio Tarjimon yopilgan. Ilovani oching va sahifani "
                                                                    "kutubxonadan qayta oching."),
-        "bekor": _("Yopish")}.items()}
+        "bekor": _("Yopish"), "boblar": _("Boblar"), "qidir": _("Boblardan qidirish")}.items()}
+    nomlar = nomlar or {}
+    men = sahifa_id(d["url"]) if d["url"] else ""
+    sahifalar = [b for b in menyu if b["h"]]
+    joy = next((i for i, b in enumerate(sahifalar) if sahifa_id(b["h"]) == men), None)
+    yonlar = {}                                  # sayt aytgan oldingi/keyingi, bo'lmasa — menyudagi tartib bo'yicha
+    for k, siljish in (("oldingi", -1), ("keyingi", 1)):
+        h = d.get(k)
+        if not h and joy is not None and 0 <= joy + siljish < len(sahifalar):
+            h = sahifalar[joy + siljish]["h"]
+        if h:
+            nom = next((nomlar.get(b["m"], b["m"]) for b in sahifalar if sahifa_id(b["h"]) == sahifa_id(h)), "")
+            yonlar[k] = (h, nom)
+    tepa = "".join(f'<a class="yon" href="{_e(yonlar[k][0])}" title="{_e(yonlar[k][1] or M[k])}">{matn}</a>' for k, matn in
+                   (("oldingi", f"← {_e(M['oldingi'])}"), ("keyingi", f"{_e(M['keyingi'])} →")) if k in yonlar)
+    menyu_html = _menyu_html(_yaqini(list(menyu), men), men, nomlar) if menyu else ""
     sirli = secrets.token_urlsafe(12)
-    yon = "".join(f'<a class="yon" href="{_e(d[k])}">{belgi}{_e(M[k])}{belgi2}</a>' for k, belgi, belgi2 in
-                  (("oldingi", "← ", ""), ("keyingi", "", " →")) if d.get(k))
+    yon = "".join(f'<a class="yon {k}" href="{_e(yonlar[k][0])}"><small>{_e(M[k])}</small><b dir="auto">{_e(yonlar[k][1])}</b></a>'
+                  for k in ("oldingi", "keyingi") if k in yonlar)
     malumot = json.dumps({"url": d["url"], "eid": eid, "til": til, "t": M}, ensure_ascii=False).replace("</", "<\\/")
     ruxsat = ("default-src 'none'; img-src http: https: 'self'; style-src 'unsafe-inline'; connect-src 'self'; "
               f"base-uri 'none'; form-action 'none'; script-src 'nonce-{sirli}'")
@@ -353,7 +482,10 @@ def sahifa(d, eid, tarjima, til, tillar, saqlangan):
             .replace("__ASL__", _e(M["asl"])).replace("__BEKOR__", _e(M["bekor"]))
             .replace("__SAQLA__", _e(M["saqlandi"] if saqlangan else M["saqla"])).replace("__BOR__", " disabled" if saqlangan else "")
             .replace("__MANBA__", f'<a class="tashqi" href="{_e(d["url"])}">{_e(M["manba"])} ↗</a>' if d["url"] else "")
-            .replace("__YON__", yon).replace("__SARLAVHA__", _e(d["sarlavha"]))
+            .replace("__YON__", yon).replace("__TEPA__", tepa)
+            .replace("__MTUGMA__", f'<button id="mtugma">☰ {_e(M["boblar"])}</button>' if menyu_html else "")
+            .replace("__MENYU__", f'<aside id="menyu"><input id="mqidir" type="search" placeholder="{_e(M["qidir"])}">'
+                                  f'<nav>{menyu_html}</nav></aside>' if menyu_html else "").replace("__SARLAVHA__", _e(d["sarlavha"]))
             .replace("__MALUMOT__", malumot).replace("__TANA__", tana))
 
 
@@ -372,7 +504,20 @@ SAHIFA = r"""<!DOCTYPE html>
   .panel button { font:inherit; color:var(--matn); background:var(--kod); border:1px solid var(--chiziq); border-radius:7px; padding:4px 11px; cursor:pointer; }
   .panel button.tanlangan { background:#0a58a8; border-color:#0a58a8; color:#fff; } .panel button:disabled { opacity:.65; cursor:default; }
   .guruh { display:flex; gap:4px; } .ong { margin-inline-start:auto; }
-  main { max-width:46em; margin:0 auto; padding:22px 20px 70px; overflow-wrap:break-word; }
+  .ikki { display:flex; align-items:flex-start; }
+  main { flex:1; min-width:0; max-width:46em; margin:0 auto; padding:22px 24px 70px; overflow-wrap:break-word; }
+  #menyu { flex:none; width:310px; box-sizing:border-box; position:sticky; top:var(--p,50px); height:calc(100vh - var(--p,50px)); overflow-y:auto;
+           padding:12px 10px 40px; border-inline-end:1px solid var(--chiziq); font-size:15px; line-height:1.4; background:var(--fon); }
+  .menyusiz #menyu { display:none; }
+  #mqidir { width:100%; box-sizing:border-box; font:inherit; color:var(--matn); background:var(--kod); border:1px solid var(--chiziq); border-radius:7px; padding:6px 10px; margin-bottom:8px; }
+  #menyu a { display:block; padding:5px 10px; border-radius:6px; color:var(--matn); text-decoration:none; } #menyu a:hover { background:var(--kod); }
+  #menyu a.joriy { background:#0a58a8; color:#fff; } #menyu .bob { font-weight:700; margin:16px 10px 5px; color:var(--xira); }
+  #menyu .ich { margin-inline-start:18px; } #menyu summary { display:flex; align-items:center; cursor:pointer; list-style:none; }
+  #menyu summary::-webkit-details-marker { display:none; } #menyu summary::before { content:"▸"; width:14px; flex:none; text-align:center; color:var(--xira); }
+  [dir=rtl] #menyu summary::before { content:"◂"; } #menyu details[open] > summary::before { content:"▾"; } #menyu summary a { flex:1; min-width:0; }
+  #menyu nav > a, #menyu .ich > a { margin-inline-start:14px; } #menyu .yoq { display:none; }
+  .panel .yon { text-decoration:none; padding:4px 11px; border:1px solid var(--chiziq); border-radius:7px; background:var(--kod); }
+  @media (max-width:900px) { #menyu { position:fixed; z-index:4; inset-inline-start:0; box-shadow:0 0 24px rgba(0,0,0,.35); } }
   h1 { font-size:1.75em; line-height:1.3; } h2 { font-size:1.4em; margin-top:1.7em; } h3 { font-size:1.18em; margin-top:1.5em; }
   a { color:var(--urgu); } img { max-width:100%; height:auto; border-radius:6px; display:block; margin:14px auto; background:#fff; }
   img.kichik { display:inline-block; margin:0 4px; background:none; vertical-align:middle; }
@@ -384,19 +529,22 @@ SAHIFA = r"""<!DOCTYPE html>
   .havolalar { display:block; font-size:.8em; line-height:1.6; } .havolalar a { margin-inline-end:14px; } .havolalar a::before { content:"↳ "; }
   .asl { display:none; } .aslbor .asl { display:block; color:var(--xira); font-size:.86em; line-height:1.5; font-weight:normal; }
   .yonlar { display:flex; justify-content:space-between; gap:12px; margin-top:44px; padding-top:18px; border-top:1px solid var(--chiziq); }
+  .yonlar a { flex:0 1 48%; border:1px solid var(--chiziq); border-radius:10px; padding:10px 16px; text-decoration:none; background:var(--kod); } .yonlar small { display:block; color:var(--xira); }
+  .yonlar .keyingi { text-align:end; margin-inline-start:auto; } .yonlar .oldingi small::before { content:"← "; } .yonlar .keyingi small::after { content:" →"; }
   #parda { position:fixed; inset:0; z-index:9; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.45); }
   #parda.bor { display:flex; } #parda > div { background:var(--fon); border-radius:12px; padding:24px 28px; max-width:30em; text-align:center; }
   #parda button { font:inherit; margin-top:12px; padding:5px 16px; }
 </style></head>
 <body>
 <div class="panel">
+  __MTUGMA__<div class="guruh tepa">__TEPA__</div>
   <div class="guruh" id="tillar">__TILLAR__</div>
   <label><input type="checkbox" id="aslkor"> __ASL__</label>
   <div class="guruh"><button id="kichik">A−</button><button id="katta">A+</button></div>
   <div class="guruh"><button data-rang="sariq" title="1">☕</button><button data-rang="oq" title="2">☀</button><button data-rang="tun" title="3">☾</button></div>
   <button id="saqla" class="ong"__BOR__>__SAQLA__</button> __MANBA__
 </div>
-<main dir="__DIR__">__TANA__<div class="yonlar">__YON__</div></main>
+<div class="ikki" dir="__DIR__">__MENYU__<main dir="__DIR__">__TANA__<div class="yonlar">__YON__</div></main></div>
 <div id="parda"><div><div id="xabar" dir="auto"></div><button id="yop">__BEKOR__</button></div></div>
 <script nonce="__SIRLI__">
 const M = __MALUMOT__, el = (i) => document.getElementById(i), ildiz = document.documentElement;
@@ -411,6 +559,24 @@ document.querySelectorAll("[data-rang]").forEach((b) => { if (b !== ildiz) b.onc
 const aslKor = () => document.body.classList.toggle("aslbor", el("aslkor").checked);
 el("aslkor").checked = ol("asl", "") === "1"; aslKor();
 el("aslkor").onchange = () => { yoz("asl", el("aslkor").checked ? "1" : ""); aslKor(); };
+
+const panel = document.querySelector(".panel"), olchov = () => ildiz.style.setProperty("--p", panel.offsetHeight + "px");
+olchov(); new ResizeObserver(olchov).observe(panel);
+if (el("menyu")) {
+  const tor = matchMedia("(max-width:900px)").matches, m = (yoq) => document.body.classList.toggle("menyusiz", yoq);
+  m(tor || ol("menyu", "1") === "0");
+  const joriy = document.querySelector("#menyu a.joriy");
+  const korsat = () => { if (joriy) el("menyu").scrollTop = joriy.getBoundingClientRect().top - el("menyu").getBoundingClientRect().top + el("menyu").scrollTop - innerHeight / 3; };
+  korsat();
+  el("mtugma").onclick = () => { const yoq = !document.body.classList.contains("menyusiz"); m(yoq); if (!tor) yoz("menyu", yoq ? "0" : "1"); korsat(); };
+  const ochiq = [...document.querySelectorAll("#menyu details")].map((d) => [d, d.open]);
+  el("mqidir").oninput = () => {
+    const s = el("mqidir").value.trim().toLowerCase();
+    document.querySelectorAll("#menyu nav a").forEach((a) => a.classList.toggle("yoq", !!s && !(a.textContent + " " + a.title).toLowerCase().includes(s)));
+    document.querySelectorAll("#menyu .bob").forEach((b) => b.classList.toggle("yoq", !!s));
+    ochiq.forEach(([d, o]) => { d.open = s ? true : o; d.classList.toggle("yoq", !!s && !d.querySelector("a:not(.yoq)")); });
+  };
+}
 
 async function sora(url, til, amal) {        // faqat shu kompyuterdagi ilovaga so'rov
   const j = await fetch("/__sayt", { method: "POST", headers: { "Content-Type": "application/json", "X-Audio-Tarjimon": "1" },

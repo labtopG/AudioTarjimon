@@ -243,6 +243,10 @@ TARJIMALAR = {
     "✓ Kutubxonada": ("✓ В библиотеке", "✓ Kitaplıkta"),
     "Audio Tarjimon yopilgan. Ilovani oching va sahifani kutubxonadan qayta oching.": ("Audio Tarjimon закрыт. Откройте приложение и страницу из библиотеки снова.", "Audio Tarjimon kapalı. Uygulamayı açın ve sayfayı kitaplıktan yeniden açın."),
     "Yopish": ("Закрыть", "Kapat"),
+    "Boblar": ("Главы", "Bölümler"),
+    "Boblardan qidirish": ("Поиск по главам", "Bölümlerde ara"),
+    "📑 Sayt mundarijasi olinmoqda...": ("📑 Загружается оглавление сайта...", "📑 Site içindekiler tablosu alınıyor..."),
+    "📑 Boblar nomi tarjima qilinmoqda...": ("📑 Переводятся названия глав...", "📑 Bölüm adları çevriliyor..."),
     "Bekor qilish": ("Отменить", "İptal et"),
     "Bekor qilindi": ("Отменено", "İptal edildi"),
     "Bekor qilinmoqda... (boshlangan qadam tugashi bilan to'xtaydi)": (

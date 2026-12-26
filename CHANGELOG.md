@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v2.6.0 — 2026-12-26
+
+- **Boblar menyusi**: tarjima qilingan sahifaning chap tomonida saytning o'z boblari (tarjima bilan), qidiruvi bor.
+  Menyusi yo'q saytlarda (learncpp kabi) bosh sahifadagi mundarija ishlatiladi
+- **Oldingi / Keyingi sahifa** tugmalari tepada ham, pastda ham (bob nomi bilan)
+- Qisqa sahifalarda saytning umumiy menyusi matnga qo'shilib ketmaydi
+- Oldin ochilgan sahifalar o'zi yangilanadi, matni o'zgarmagan bo'lsa qayta tarjima qilinmaydi
+
 ## v2.5.0 — 2026-12-25
 
 - **Veb-saytlarni o'qish**: havola (ardupilot.org, learncpp.com va boshqalar) tanlangan tilda brauzerda ochiladi —

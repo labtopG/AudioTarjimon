@@ -1318,10 +1318,10 @@ class Ilova:
             self.navbat.put(("sayt_saqla", None, eid))
             return {"holat": "tayyor"}
         kalit = (eid, til)
-        if self.b.sayt_malumoti(eid) is not None and self.b.tayyor_tarjima(eid, til) is not None:
+        ish = self._sayt_ishlari.get(kalit)
+        if ish["holat"] == "tayyor" if ish else self.b.sayt_tayyormi(eid, til):
             self._sayt_ishlari.pop(kalit, None)
             return {"holat": "tayyor", "manzil": self.b.pleyer.yol(self.b.sayt_sahifasi(eid, til))}
-        ish = self._sayt_ishlari.get(kalit)
         if amal == "och" and (ish is None or ish["holat"] == "xato"):
             self._sayt_ishlari[kalit] = {"holat": "navbatda"}
             self.navbat.put(("sayt_och", None, (kalit, url)))
@@ -1331,6 +1331,13 @@ class Ilova:
             return {"holat": "ishda", "xabar": til_tizimi.asl(self._oxirgi_xabar)}
         return {"holat": "ishda", "xabar": til_tizimi.asl(
             _("Ilova boshqa ish bilan band. Tugashi bilan sahifa tarjima qilinadi.") if self.band else _("Sahifa tarjima qilinmoqda..."))}
+
+    def _sayt_tayyorla(self, eid, til, url=""):
+        manzil = url or (self.b.sayt_malumoti(eid) or {}).get("url")
+        if manzil:
+            self.b.sayt_qosh(manzil, til, saqla=False, eid=eid)
+        else:
+            self.b.video_tarjimasi(eid, til)
 
     def _sayt_ishini_boshla(self, kalit, url):
         if self.band:                            # joriy ish tugashini kutamiz
@@ -1342,11 +1349,8 @@ class Ilova:
 
         def ish():
             try:
-                if url:
-                    self.b.sayt_qosh(url, til, saqla=False)
-                else:
-                    self.b.video_tarjimasi(eid, til)
-                self._sayt_ishlari.pop(kalit, None)
+                self._sayt_tayyorla(eid, til, url)
+                self._sayt_ishlari[kalit] = {"holat": "tayyor"}
             except Exception as xato:            # noqa: BLE001 — xato brauzerdagi sahifada ko'rsatiladi
                 jurnal.warning("Sahifa ochilmadi: %s", url, exc_info=True)
                 self._sayt_ishlari[kalit] = {"holat": "xato", "xabar": str(til_tizimi.asl(xato))}
@@ -1644,7 +1648,7 @@ class Ilova:
     def _asosiy_tugma_bosildi(self):
         eid, til = self.joriy, self.til.get()
         if self.b.saytmi(eid):
-            self._fonda(lambda: self.b.sayt_sahifasi(eid, til), self.b.pleyer.och,
+            self._fonda(lambda: (self._sayt_tayyorla(eid, til), self.b.sayt_sahifasi(eid, til))[1], self.b.pleyer.och,
                         lambda: self._tarjima_bekor_boldi(eid, til))
         elif self.b.video_bormi(self.joriy):
             self._dublyaj_kor()
