@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v2.7.3 — 2026-12-26
+
+- **Windows: `DLL load failed while importing onnxruntime_pybind11_state` tuzatildi.** O'rnatuvchi kutubxonalarni
+  ochib ko'radi, Microsoft Visual C++ yetishmasa, uni Microsoft saytidan o'zi yuklab o'rnatadi
+- Ilova shu sababli ochilmasa, nima qilish kerakligini ilova tilida aytadi va yuklash sahifasini ochadi
+
 ## v2.7.2 — 2026-12-26
 
 - Windows: Deno'ni o'rnatish eski Windows 10 da ham ishlaydi; xato bersa ham o'rnatish to'xtamaydi va

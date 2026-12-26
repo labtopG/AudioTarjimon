@@ -21,6 +21,7 @@ sys.path.insert(0, str(PAPKA))
 MUHIT = Path(sys.prefix)                      # .venv papkasi
 BELGI = MUHIT / "tayyor"                      # o'rnatilgan requirements.txt nusxasi
 YT_BELGI = MUHIT / "yt-dlp-yangilangan"
+VC_HAVOLA = "https://aka.ms/vc14/vc_redist.x64.exe"      # Microsoft Visual C++ (faqat Windows)
 YASHIRIN = 0x08000000 if os.name == "nt" else 0   # Windows: qora oyna ochilmasin
 
 try:                                   # "kuting" oynasi ham ilova tilida bo'lsin
@@ -125,6 +126,11 @@ def _xato_korsat(matn):
     oyna.destroy()
 
 
+def _vc_yetishmaydi(xato):
+    """Windows'da Microsoft Visual C++ fayllari (msvcp140.dll va boshqalar) yo'qligi belgisi."""
+    return os.name == "nt" and isinstance(xato, ImportError) and "DLL load failed" in str(xato)
+
+
 def main():
     _deno_yoli()
     ishlar = _vazifalar()
@@ -146,6 +152,13 @@ def main():
             qayerda = "\n\n" + _("Batafsil: {fayl}", fayl=JURNAL_FAYLI)
         except Exception:                  # noqa: BLE001
             qayerda = "\n\n" + traceback.format_exc()[-800:]
+        if _vc_yetishmaydi(xato):
+            _xato_korsat(_("Windows'da Microsoft Visual C++ yetishmayapti. OK ni bossangiz, u Microsoft saytidan "
+                           "yuklanadi. Uni o'rnating va ilovani qayta oching.") + "\n\n" + VC_HAVOLA
+                         + "\n\n" + str(xato) + qayerda)
+            import webbrowser
+            webbrowser.open(VC_HAVOLA)
+            return
         _xato_korsat(_("Ilova ochilmadi: {xato}", xato=xato) + qayerda)
 
 

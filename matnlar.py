@@ -12,6 +12,9 @@ TARJIMALAR = {
     "YouTube yuklovchisi tekshirilmoqda...": ("Проверка загрузчика YouTube...", "YouTube indiricisi kontrol ediliyor..."),
     "Internetni tekshirib, qayta oching.": ("Проверьте интернет и откройте снова.", "İnterneti kontrol edip tekrar açın."),
     "Batafsil: {fayl}": ("Подробнее: {fayl}", "Ayrıntılar: {fayl}"),
+    "Windows'da Microsoft Visual C++ yetishmayapti. OK ni bossangiz, u Microsoft saytidan yuklanadi. Uni o'rnating va ilovani qayta oching.": (
+        "В Windows не хватает Microsoft Visual C++. Нажмите OK, и он загрузится с сайта Microsoft. Установите его и снова откройте приложение.",
+        "Windows'ta Microsoft Visual C++ eksik. Tamam'a basarsanız Microsoft sitesinden indirilir. Kurun ve uygulamayı yeniden açın."),
     "Ilova ochilmadi: {xato}": ("Не удалось открыть приложение: {xato}", "Uygulama açılamadı: {xato}"),
     "Kutubxonalarni o'rnatib bo'lmadi:": ("Не удалось установить библиотеки:", "Kütüphaneler kurulamadı:"),
 

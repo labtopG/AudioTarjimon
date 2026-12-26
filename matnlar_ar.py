@@ -9,6 +9,8 @@ ARABCHA = {
     "YouTube yuklovchisi tekshirilmoqda...": "جارٍ فحص أداة تنزيل YouTube...",
     "Internetni tekshirib, qayta oching.": "تحقق من الإنترنت ثم افتح التطبيق مجددًا.",
     "Batafsil: {fayl}": "التفاصيل: {fayl}",
+    "Windows'da Microsoft Visual C++ yetishmayapti. OK ni bossangiz, u Microsoft saytidan yuklanadi. Uni o'rnating va ilovani qayta oching.":
+        "ينقص نظام Windows برنامج Microsoft Visual C++. اضغط OK ليُنزَّل من موقع Microsoft، ثم ثبّته وافتح التطبيق من جديد.",
     "Ilova ochilmadi: {xato}": "تعذّر فتح التطبيق: {xato}",
     "Kutubxonalarni o'rnatib bo'lmadi:": "تعذّر تثبيت المكتبات:",
     "Tarjima tili": "لغة الترجمة",

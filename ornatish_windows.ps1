@@ -142,7 +142,45 @@ foreach ($joy in @($IshStoli, $Pusk)) {
     $l.Save()
 }
 Yoz "Ish stoli va Pusk menyusiga yorliq qo'shildi" "Green"
-# 4. Deno (YouTube'dan yuklash uchun). O'rnatilmasa ham ilova ishlaydi, shuning uchun xatosi o'rnatishni to'xtatmaydi.
+
+# 4. Microsoft Visual C++ (msvcp140.dll, msvcp140_1.dll). onnxruntime va ctranslate2 usiz ochilmaydi, yangi
+#    o'rnatilgan Windows'da esa u bo'lmasligi mumkin. Haqiqatan kerakligini kutubxonani ochib ko'rib bilamiz.
+$Ochilish = Join-Path $Papka "dev\kutubxona_sinovi.py"
+function Kutubxona-Xatosi {
+    $chiqish = (& $venvPy $Ochilish | Out-String).Trim()
+    if ($LASTEXITCODE -eq 0) { return "" }
+    if ($chiqish) { return $chiqish }
+    return "noma'lum xato, kod $LASTEXITCODE"
+}
+$xato = Kutubxona-Xatosi
+if ($xato) {
+    Yoz "Microsoft Visual C++ yetishmayapti, Microsoft saytidan yuklanmoqda (~25 MB)..." "Yellow"
+    Yoz "Windows ruxsat so'rasa, 'Ha' ('Da' / 'Yes') ni bosing." "Yellow"
+    $vc = Join-Path $env:TEMP "vc_redist.x64.exe"
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = "SilentlyContinue"
+        Invoke-WebRequest "https://aka.ms/vc14/vc_redist.x64.exe" -OutFile $vc -UseBasicParsing
+        $imzo = Get-AuthenticodeSignature $vc
+        if ($imzo.Status -ne "Valid" -or $imzo.SignerCertificate.Subject -notmatch "O=Microsoft Corporation") {
+            throw "faylning raqamli imzosi to'g'ri emas"
+        }
+        $jarayon = Start-Process $vc -ArgumentList "/install", "/passive", "/norestart" -Wait -PassThru
+        if ($jarayon.ExitCode -eq 3010) { Yoz "Kompyuterni bir marta o'chirib yoqing." "Yellow" }
+    } catch { Yoz "Visual C++ o'rnatilmadi: $_" "Red" }
+    Remove-Item $vc -ErrorAction SilentlyContinue
+    $xato = Kutubxona-Xatosi
+}
+if ($xato) {
+    Yoz "Ilova hali ochilmaydi:" "Red"
+    Yoz "   $xato" "Red"
+    Yoz "Shu faylni oching va o'rnating: https://aka.ms/vc14/vc_redist.x64.exe" "Yellow"
+    Yoz "Keyin kompyuterni o'chirib yoqing va bu o'rnatuvchini qayta ishga tushiring." "Yellow"
+} else {
+    Yoz "Kutubxonalar ochilishi tekshirildi" "Green"
+}
+
+# 5. Deno (YouTube'dan yuklash uchun). O'rnatilmasa ham ilova ishlaydi, shuning uchun xatosi o'rnatishni to'xtatmaydi.
 #    Deno'ning o'z skripti eski Windows 10 dagi curl bilan ishlamaydi, shu sababli faylni o'zimiz yuklaymiz.
 $denoPapka = Join-Path $env:USERPROFILE ".deno\bin"
 $denoExe = Join-Path $denoPapka "deno.exe"
@@ -169,4 +207,5 @@ if ((Get-Command deno -ErrorAction SilentlyContinue) -or (Test-Path $denoExe)) {
 }
 
 Yoz ""
+if ($xato) { Yoz "O'rnatish tugamadi: yuqoridagi qizil yozuvga qarang." "Red"; exit 1 }
 Yoz "Tayyor! Ish stolidagi ""Audio Tarjimon"" ikonkasini bosing." "Cyan"
