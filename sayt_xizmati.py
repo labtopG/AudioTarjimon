@@ -24,7 +24,7 @@ import til as til_tizimi
 from til import _
 from umumiy import VERSIYA
 
-USUL = 2                  # ajrat() natijasi o'zgarsa oshiriladi: eski sahifalar o'zi qayta yuklanadi
+USUL = 3                  # ajrat() natijasi o'zgarsa oshiriladi: eski sahifalar o'zi qayta yuklanadi
 ENG_KATTA = 12 * 1024 * 1024
 ILOVA_NOMI = f"Mozilla/5.0 (compatible; AudioTarjimon/{VERSIYA}; +https://github.com/labtopG/AudioTarjimon)"
 
@@ -184,7 +184,8 @@ class _Skelet:
                     def nomi(m):
                         kodlar.append(m.group(0))
                         return f"ZK{len(kodlar) - 1}Z"
-                    qismlar.append(_NOM.sub(nomi, str(t)))
+                    # HTML kodidagi qator ko'chirish — oddiy bo'shliq; yangi qatorni faqat <br> bildiradi
+                    qismlar.append(_NOM.sub(nomi, re.sub(r"\s+", " ", str(t))))
             elif nom in KODLAR:
                 kod = " ".join(t.get_text().split())
                 if kod:
@@ -295,7 +296,7 @@ def oddiy_matn(qator, kodlar):
 
 # ---------- Boblar menyusi ----------
 MENYU_JOYLARI = (".wy-menu-vertical, .sphinxsidebar, .bd-sidebar-primary, .sidebar-tree, .md-nav--primary, .theme-doc-sidebar-menu, "
-                 ".sidebar, #sidebar, .VPSidebar, .book-menu, .summary, .toc, .chapter, aside, nav, [role=navigation]")
+                 ".sidebar, #sidebar, .VPSidebar, #top-menu, #cssmenu, .navbar, .main-menu, .book-menu, .summary, .toc, .chapter, aside, nav, [role=navigation]")
 ANIQ_MENYU = re.compile(r"wy-menu-vertical|sphinxsidebar|bd-sidebar-primary|sidebar-tree|md-nav--primary|theme-doc-sidebar-menu|VPSidebar|book-menu")
 TEPA_MENYU = re.compile(r"\b(top|header|footer|foot|breadcrumb|lang|social|pagination)", re.IGNORECASE)
 
@@ -344,12 +345,17 @@ def _havolalar_royxati(joy, asos, url, faqat_royxatda=False):
 
 
 def boblar_menyusi(sahifa, asos, url):
-    """Saytning yon tomonidagi boblar menyusini topadi. (royxat, aniqmi) — topilmasa ([], False)."""
-    eng, eng_ball, eng_aniq = [], 0, False
+    """Saytning yon tomonidagi boblar menyusini topadi: (royxat, aniqmi, zaxira) — topilmasa ([], False, ...).
+    zaxira — saytning umumiy (odatda tepadagi) menyusi: boblar menyusi yo'q sahifalarda shu ko'rsatiladi."""
+    eng, eng_ball, eng_aniq, zaxira = [], 0, False, []
     men = sahifa_id(url)
     for joy in sahifa.select(MENYU_JOYLARI):
         belgi = f"{joy.get('id') or ''} {' '.join(joy.get('class') or [])}"
         aniq = bool(ANIQ_MENYU.search(belgi))
+        if not aniq and joy.find_parent("footer") is None and not re.search(r"foot|breadcrumb|lang|social|pagination", belgi, re.I):
+            umumiy = _havolalar_royxati(joy, asos, url)
+            if len(umumiy) > len(zaxira):
+                zaxira = umumiy
         if not aniq and (TEPA_MENYU.search(belgi) or joy.find_parent(["header", "footer"])):
             continue
         royxat = _havolalar_royxati(joy, asos, url, faqat_royxatda=len(joy.select("li a")) >= 3)
@@ -360,7 +366,7 @@ def boblar_menyusi(sahifa, asos, url):
         ball = min(soni, 300) + 500 * aniq + 100 * menda
         if ball > eng_ball:
             eng, eng_ball, eng_aniq = royxat, ball, aniq
-    return eng, eng_aniq
+    return eng, eng_aniq, zaxira if len(zaxira) >= 4 else []
 
 
 def _yaqini(menyu, men, chegara=700):
@@ -418,7 +424,7 @@ def ajrat(baytlar, url, kodlash=None, papka=None, fayl_papkasi=None):
     sarlavha = " ".join((sahifa.title.get_text() if sahifa.title else "").split())
     sayt_tili = ((sahifa.html.get("lang") if sahifa.html else "") or "")[:2].lower()
 
-    menyu, ishonchli = boblar_menyusi(sahifa, asos, url)
+    menyu, ishonchli, zaxira = boblar_menyusi(sahifa, asos, url)
     for t in sahifa.find_all(KERAKSIZ) + sahifa.select(KERAKSIZ_JOY):
         if not t.decomposed:
             t.decompose()
@@ -437,7 +443,7 @@ def ajrat(baytlar, url, kodlash=None, papka=None, fayl_papkasi=None):
     til = "ar" if arab_matn.arabchami(butun) else "en" if sayt_tili in ("", "en") else sayt_tili
     return {"url": url, "sarlavha": sarlavha or url, "til": til, "skelet": skelet, "qatorlar": sk.qatorlar,
             "kodlar": sk.kodlar, "oldingi": oldingi, "keyingi": keyingi,
-            "menyu": menyu, "menyu_ishonchli": ishonchli, "royxat": _havolalar_royxati(asosiy, asos, url), "usul": USUL}
+            "menyu": menyu, "menyu_ishonchli": ishonchli, "zaxira": zaxira, "royxat": _havolalar_royxati(asosiy, asos, url), "usul": USUL}
 
 
 # ---------- O'qish sahifasi ----------

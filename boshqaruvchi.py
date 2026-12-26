@@ -221,7 +221,9 @@ class Boshqaruvchi:
         umumiy = json_oqi(self._saytlar_fayli(d["url"], "mundarija"), [])
         if len(umumiy) > len(ozi) and any(b["h"] and sayt_xizmati.sahifa_id(b["h"]) == men for b in umumiy):
             return umumiy
-        return ozi
+        if men == sayt_xizmati.sahifa_id(sayt_xizmati.bosh_sahifa(d["url"])):      # bosh sahifa: mundarija yoki umumiy menyu
+            return max(ozi, umumiy, d.get("zaxira") or [], d.get("royxat") or [], key=len)
+        return ozi or d.get("zaxira") or []
 
     def _sayt_menyusini_tayyorla(self, eid, til):
         """Menyuni topadi va boblar nomini tarjima qiladi (har bir sayt uchun bir marta). Xatosi sahifaga xalaqit bermaydi."""

@@ -1,5 +1,10 @@
 # O'zgarishlar tarixi
 
+## v2.6.1 — 2026-12-26
+
+- Saytning bosh sahifasida va yon menyusi yo'q sahifalarda ham boblar menyusi chiqadi (saytning umumiy menyusi)
+- Gaplar o'rtasidan bo'linib tarjima qilinmaydi: HTML kodidagi qator ko'chirish endi yangi gap deb olinmaydi
+
 ## v2.6.0 — 2026-12-26
 
 - **Boblar menyusi**: tarjima qilingan sahifaning chap tomonida saytning o'z boblari (tarjima bilan), qidiruvi bor.
