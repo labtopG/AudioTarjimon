@@ -1211,6 +1211,17 @@ class Ilova:
         elif self.band:
             yuklash.state(["disabled"])
 
+        # --- Tarjima ovozi ---
+        bolim(_("Tarjima ovozi"))
+        surat = tk.StringVar(value=self.b.ovoz.surat)
+        surat_qator = ttk.Frame(ichki)
+        surat_qator.pack(anchor="w")
+        for qiymat, matn in (("sekin", _("Sekin")), ("xotirjam", _("Xotirjam")), ("oddiy", _("Oddiy tezlik"))):
+            ttk.Radiobutton(surat_qator, text=matn, value=qiymat, variable=surat,
+                            command=lambda: self.b.ovoz_suratini_ornat(surat.get())).pack(side="left", padx=(0, 16))
+        ttk.Label(ichki, text=_("Eski ovozlar ochilganda tanlangan tezlikda qayta yasaladi."),
+                  style="Xira.TLabel", wraplength=490, justify="right" if til_tizimi.joriy() == "ar" else "left").pack(anchor="w", pady=(2, 0))
+
         # --- Ko'rinish ---
         bolim(_("Ko'rinish"))
         qorongi = tk.BooleanVar(value=self.mavzu == "dark")
@@ -1229,7 +1240,7 @@ class Ilova:
                 (_("Ma'lumotlar papkasi"), lambda: faylni_och(MALUMOTLAR), "papka")):
             self._tugma(ichki, matn, buyruq, ikonka).pack(fill="x", pady=3)
         ttk.Label(ichki, text=f"{NOMI} v{VERSIYA}", style="Xira.TLabel").pack(pady=(10, 0))
-        oyna._ozgaruvchilar = (usul, holat, qorongi, kalit, model, ai_holat)     # Python ularni xotiradan tozalab yubormasligi uchun
+        oyna._ozgaruvchilar = (surat, usul, holat, qorongi, kalit, model, ai_holat)     # Python ularni xotiradan tozalab yubormasligi uchun
         def yop(_h=None):
             self.b.ai_sozla(kalit=kalit.get())
             oyna.destroy()
@@ -1707,8 +1718,8 @@ class Ilova:
         tayyor = self.b.tayyor_dublyaj(eid, til)
         if tayyor and not self.band and self.b.dublyaj_eskimi(eid, til):
             if messagebox.askyesno(_("Dublyajni ko'rish"),
-                                   _("Bu dublyaj eski usulda yasalgan: ovozi tezlashishi yoki gap boshi tushib qolishi mumkin.\n"
-                                     "Yangi usulda ovoz shoshmaydi va gaplar to'liq aytiladi.\n\n"
+                                   _("Bu dublyajning ovozi eski sozlamada yasalgan, tezroq gapirishi mumkin.\n"
+                                     "Ovoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\n"
                                      "Yangidan yasalsinmi? (tarjima matni o'zgarmaydi)")):
                 self._fonda(lambda: self.b.dublyajni_yangila(eid, til), faylni_och)
                 return

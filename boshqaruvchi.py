@@ -28,7 +28,7 @@ jurnal = logging.getLogger("boshqaruvchi")
 # yasalgan ovozlar (masalan, gap boshi kesilganlari) keyingi safar avtomatik qayta yasaladi.
 #   1 — Microsoft vaqtlari bo'yicha kesish;  2 — gaplar orasidagi jimlikdan kesish (v1.6.1)
 #   3 — o'lchov birliklari va pul so'z bilan aytiladi: "16km" -> "o'n olti kilometr" (v1.6.2)
-OVOZ_USULI = "5"
+OVOZ_USULI = "6"
 
 
 class Boshqaruvchi:
@@ -40,7 +40,7 @@ class Boshqaruvchi:
                                        ai_kalit=sozlama.get("ai_kalit", ""), ai_model=sozlama.get("ai_model", "sifatli"))
         self.video = VideoXizmati(xabar)
         self.pdf = PdfXizmati()
-        self.ovoz = OvozXizmati(xabar)
+        self.ovoz = OvozXizmati(xabar, surat=self.kutubxona.sozlamalar.get("ovoz_surati", "xotirjam"))
         self.pleyer = Pleyer(self.kutubxona.papka)
 
     def papka(self, eid):
@@ -312,6 +312,7 @@ class Boshqaruvchi:
             vaqtinchalik.unlink(missing_ok=True)
             raise
         os.replace(vaqtinchalik, fayl)
+        self._audio_belgila(fayl.with_suffix(""))
         return fayl
 
     def video_tarjimasi(self, eid, til):
@@ -386,13 +387,31 @@ class Boshqaruvchi:
 
     def _sinxron_eskimi(self, papka, til):
         belgi = papka / f"sinxron_{til}.usul"
-        return not belgi.exists() or belgi.read_text(encoding="utf-8").strip() != OVOZ_USULI
+        return not belgi.exists() or belgi.read_text(encoding="utf-8").strip() != self.ovoz_usuli()
+
+    def ovoz_usuli(self):
+        """Ovoz qaysi usul va sur'atda yasalganini bildiruvchi belgi. O'zgarsa, eski ovozlar qayta yasaladi."""
+        return f"{OVOZ_USULI}-{self.ovoz.surat}"
+
+    def ovoz_suratini_ornat(self, surat):
+        self.ovoz.surat = surat
+        self.kutubxona.sozlama_yoz("ovoz_surati", surat)
+
+    def _audio_yangimi(self, asos):
+        """audio_... fayli hozirgi sur'atda yasalganmi (asos — kengaytmasiz yo'l)."""
+        belgi = asos.with_name(asos.name + ".usul")
+        return belgi.exists() and belgi.read_text(encoding="utf-8").strip() == self.ovoz_usuli()
+
+    def _audio_belgila(self, asos):
+        asos.with_name(asos.name + ".usul").write_text(self.ovoz_usuli(), encoding="utf-8")
 
     def tayyor_audio(self, eid, til):
         """Tarjima ovozi: avval videoga moslangani (sinxron), bo'lmasa eski uzluksiz mp3.
         Eski usulda yasalgan sinxron ovoz "tayyor emas" hisoblanadi — u qayta yasaladi."""
         papka = self.papka(eid)
         if (papka / f"sinxron_{til}.mp3").exists() and self._sinxron_eskimi(papka, til):
+            return None
+        if self.saytmi(eid) and not self._audio_yangimi(papka / f"audio_{til}"):
             return None
         for nom in (f"sinxron_{til}.mp3", f"audio_{til}.mp3", f"audio_{til}.wav"):
             fayl = self._bor(papka / nom)
@@ -408,14 +427,25 @@ class Boshqaruvchi:
         if tayyor and not self._sinxron_eskimi(papka, til):
             return tayyor
         if self.saytmi(eid):
-            return self.tayyor_audio(eid, til) or self._sayt_audio(eid, til)
+            eski = self._bor(papka / f"audio_{til}.mp3")
+            try:
+                return self.tayyor_audio(eid, til) or self._sayt_audio(eid, til)
+            except RuntimeError:                 # internet yo'q — oldingi sur'atdagi ovoz ham bo'ladi
+                if eski:
+                    return eski
+                raise
         guruhlar = json_oqi(papka / "guruhlar.json", [])
         if not guruhlar:
             raise RuntimeError(_("Bu darsning matni topilmadi. Darsni o'chirib, qayta qo'shing."))
         tarjimalar = self.video_tarjimasi(eid, til).split("\n")
         tarjimalar = (tarjimalar + [""] * len(guruhlar))[:len(guruhlar)]
 
-        kliplar = self.ovoz.kliplar(tarjimalar, til)
+        try:
+            kliplar = self.ovoz.kliplar(tarjimalar, til)
+        except RuntimeError:                     # internet yo'q — oldingi usuldagi ovoz ham bo'ladi
+            if tayyor:
+                return tayyor
+            raise
         self.xabar(_("🎚 Ovoz videodagi nutq vaqtiga moslanmoqda..."))
         element = self.kutubxona.top(eid) or {}
         video = self._video_fayli(eid)
@@ -429,7 +459,7 @@ class Boshqaruvchi:
             raise
         os.replace(vaqtinchalik, papka / f"sinxron_{til}.mp3")
         json_yoz(papka / f"sinxron_{til}.json", {"xarita": xarita, "joylar": joylar})
-        (papka / f"sinxron_{til}.usul").write_text(OVOZ_USULI, encoding="utf-8")
+        (papka / f"sinxron_{til}.usul").write_text(self.ovoz_usuli(), encoding="utf-8")
         return papka / f"sinxron_{til}.mp3"
 
     def joylash_taqiqlanganmi(self, eid):
@@ -488,10 +518,10 @@ class Boshqaruvchi:
     def dublyaj_eskimi(self, eid, til):
         """Dublyaj eski usulda (ovozi tezlashtirilgan) yasalganmi."""
         belgi = self.papka(eid) / f"dublyaj_{til}.usul"
-        return not belgi.exists() or belgi.read_text(encoding="utf-8").strip() != OVOZ_USULI
+        return not belgi.exists() or belgi.read_text(encoding="utf-8").strip() != self.ovoz_usuli()
 
     def dublyajni_belgila(self, eid, til):
-        (self.papka(eid) / f"dublyaj_{til}.usul").write_text(OVOZ_USULI, encoding="utf-8")
+        (self.papka(eid) / f"dublyaj_{til}.usul").write_text(self.ovoz_usuli(), encoding="utf-8")
 
     def dublyajni_yangila(self, eid, til):
         """Dublyajni yangi usulda qaytadan yasaydi (tarjima matni o'zgarmaydi)."""
@@ -556,6 +586,8 @@ class Boshqaruvchi:
         self.kutubxona.yangila(eid, oxirgi_sahifa=raqam)
 
     def pdf_tayyor_audio(self, eid, raqam, til):
+        if not self._audio_yangimi(self.papka(eid) / f"audio_{til}_s{raqam + 1}"):
+            return None                          # yo'q yoki boshqa sur'atda yasalgan
         for kengaytma in (".mp3", ".wav"):
             fayl = self._bor(self.papka(eid) / f"audio_{til}_s{raqam + 1}{kengaytma}")
             if fayl:
@@ -563,13 +595,23 @@ class Boshqaruvchi:
         return None
 
     def pdf_audio(self, eid, raqam, til):
-        tayyor = self.pdf_tayyor_audio(eid, raqam, til)
-        if tayyor:
-            return tayyor
+        asos = self.papka(eid) / f"audio_{til}_s{raqam + 1}"
+        if self.pdf_tayyor_audio(eid, raqam, til):
+            return self.pdf_tayyor_audio(eid, raqam, til)
+        eski = next((f for f in (self._bor(asos.with_name(asos.name + k)) for k in (".mp3", ".wav")) if f), None)
         tarjima = self.pdf_tarjima(eid, raqam, til)
         if not tarjima.strip():
             raise RuntimeError(_("Bu sahifada o'qiladigan matn yo'q."))
-        return self.ovoz.yoz(tarjima, self.papka(eid) / f"audio_{til}_s{raqam + 1}", til)
+        try:
+            fayl = self.ovoz.yoz(tarjima, asos, til)
+        except RuntimeError:                     # internet yo'q — oldingi sur'atdagi ovoz ham bo'ladi
+            if eski:
+                return eski
+            raise
+        if eski and eski != fayl:
+            eski.unlink(missing_ok=True)
+        self._audio_belgila(asos)
+        return fayl
 
     # ================= UMUMIY =================
     def ochir(self, eid):

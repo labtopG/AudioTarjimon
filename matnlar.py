@@ -215,9 +215,9 @@ TARJIMALAR = {
         "Google не используется, текст не покидает компьютер. Качество немного проще.",
         "Google kullanılmaz, metin bilgisayardan çıkmaz. Kalitesi biraz daha basittir."),
     "Sozlamalar": ("Настройки", "Ayarlar"),
-    "Bu dublyaj eski usulda yasalgan: ovozi tezlashishi yoki gap boshi tushib qolishi mumkin.\nYangi usulda ovoz shoshmaydi va gaplar to'liq aytiladi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": (
-        "Эта озвучка сделана старым способом: голос может ускоряться или терять начало фраз.\nВ новом способе голос не спешит и фразы звучат полностью.\n\nСделать заново? (текст перевода не изменится)",
-        "Bu dublaj eski yöntemle yapılmış: ses hızlanabilir veya cümle başları kaybolabilir.\nYeni yöntemde ses acele etmez ve cümleler tam söylenir.\n\nYeniden yapılsın mı? (çeviri metni değişmez)"),
+    "Bu dublyajning ovozi eski sozlamada yasalgan, tezroq gapirishi mumkin.\nOvoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": (
+        "Эта озвучка сделана со старыми настройками, голос может говорить быстрее.\nСкорость голоса выбирается в настройках, раздел «Озвучка».\n\nСделать заново? (текст перевода не изменится)",
+        "Bu dublajın sesi eski ayarla yapılmış, daha hızlı konuşabilir.\nSes hızı Ayarlar'daki “Çeviri sesi” bölümünden seçilir.\n\nYeniden yapılsın mı? (çeviri metni değişmez)"),
     "🌐 Sahifa yuklanmoqda...": ("🌐 Загрузка страницы...", "🌐 Sayfa indiriliyor..."),
     "Sahifa tarjima qilinmoqda...": ("Страница переводится...", "Sayfa çevriliyor..."),
     "Brauzerda o'qish": ("Читать в браузере", "Tarayıcıda oku"),
@@ -247,6 +247,10 @@ TARJIMALAR = {
     "Boblardan qidirish": ("Поиск по главам", "Bölümlerde ara"),
     "📑 Sayt mundarijasi olinmoqda...": ("📑 Загружается оглавление сайта...", "📑 Site içindekiler tablosu alınıyor..."),
     "📑 Boblar nomi tarjima qilinmoqda...": ("📑 Переводятся названия глав...", "📑 Bölüm adları çevriliyor..."),
+    "Sekin": ("Медленно", "Yavaş"),
+    "Xotirjam": ("Спокойно", "Sakin"),
+    "Oddiy tezlik": ("Обычная скорость", "Normal hız"),
+    "Eski ovozlar ochilganda tanlangan tezlikda qayta yasaladi.": ("Старая озвучка при открытии будет переделана с выбранной скоростью.", "Eski sesler açıldığında seçilen hızda yeniden yapılır."),
     "Bekor qilish": ("Отменить", "İptal et"),
     "Bekor qilindi": ("Отменено", "İptal edildi"),
     "Bekor qilinmoqda... (boshlangan qadam tugashi bilan to'xtaydi)": (

@@ -9,7 +9,7 @@ import numpy as np
 import bekor
 
 SR = 24000            # dublyaj ovozining chastotasi (Hz)
-MAX_TEZLIK = 1.08     # gap sig'masa, ovoz ko'pi bilan shuncha tezlashadi (quloqqa sezilmaydi); qolganini video kutadi
+MAX_TEZLIK = 1.0      # gap sig'masa ham ovoz tezlashtirilmaydi (1.0) — video uni kutadi
 KECHIKISH = 0.8       # ovoz tasvirdan ko'pi bilan shuncha soniya kechikishi mumkin (keyingi pauzada yetib oladi)
 
 
@@ -121,7 +121,7 @@ def joylashtir(guruhlar, kliplar, jami_davom):
         bosh = max(tugun(float(guruh["bosh"]), ovoz_oxiri - KECHIKISH), ovoz_oxiri, BOSHLANISH)
         keyingi = next((g["bosh"] for g, k in zip(guruhlar[i + 1:], kliplar[i + 1:]) if len(k)), jami_davom)
         joy = max(keyingi - guruh["bosh"], 0.3)
-        if len(klip) / SR > joy:
+        if MAX_TEZLIK > 1 and len(klip) / SR > joy:
             klip = tezlashtir(klip, min(len(klip) / SR / joy, MAX_TEZLIK))
         ovoz_oxiri = bosh + len(klip) / SR
         qoyilgan.append((bosh, klip))

@@ -1,5 +1,12 @@
 # O'zgarishlar tarixi
 
+## v2.7.0 — 2026-12-26
+
+- **Xotirjam ovoz**: tarjima ovozi oddiy tezlikdan 12% sekinroq gapiradi. Sozlamalarda tanlov: Sekin (-22%),
+  Xotirjam, Oddiy tezlik. Video, dublyaj, PDF va saytlar ovoziga birdek ta'sir qiladi
+- Tarjima uzun bo'lsa ham ovoz umuman tezlashtirilmaydi (oldin 8% gacha), video uni kutadi
+- Eski ovozlar ochilganda qayta yasaladi; internet bo'lmasa, oldingisi ishlayveradi
+
 ## v2.6.1 — 2026-12-26
 
 - Saytning bosh sahifasida va yon menyusi yo'q sahifalarda ham boblar menyusi chiqadi (saytning umumiy menyusi)

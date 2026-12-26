@@ -17,6 +17,12 @@ from til import _
 from umumiy import MODELLAR_PAPKASI
 
 
+try:
+    from piper_tts.config import SynthesisConfig
+except ImportError:                       # eski piper: sur'atni o'zgartirib bo'lmaydi
+    SynthesisConfig = None
+
+
 class OvozXatosi(Exception):
     """Ovoz dvigateli ishlamadi, keyingisiga o'tish kerak."""
 
@@ -27,7 +33,12 @@ def _gap_qil(matn):
     return matn if matn.endswith((".", "!", "?", "؟", "…")) else matn + "."
 
 
+# Gapirish sur'ati (foizda): sozlamalardagi tanlov -> oddiy tezlikdan qancha sekin
+SURATLAR = {"sekin": -22, "xotirjam": -12, "oddiy": 0}
+
+
 class EdgeOvoz:
+    surat = 0                       # foiz; OvozXizmati har ishdan oldin o'rnatadi
     """Microsoft Edge ovozlari: internet orqali, sifati yuqori."""
 
     def __init__(self, nom):
@@ -38,7 +49,7 @@ class EdgeOvoz:
         return f"Microsoft ({self.nom})"
 
     async def _oqim(self, matn, jarayon=None, jami=0):
-        tts = edge_tts.Communicate(matn, self.nom, boundary="SentenceBoundary")
+        tts = edge_tts.Communicate(matn, self.nom, rate=f"{self.surat:+d}%", boundary="SentenceBoundary")
         ovoz = bytearray()
         chegaralar = []
         async for bolak in tts.stream():
@@ -83,6 +94,7 @@ class EdgeOvoz:
 
 
 class PiperOvoz:
+    surat = 0
     """Piper ovozlari: kompyuterning o'zida, internetsiz ishlaydi."""
 
     def __init__(self, nom):
@@ -105,7 +117,10 @@ class PiperOvoz:
 
     def _bitta(self, matn):
         qismlar, sr = [], SR
-        for bolak in self._yukla().synthesize(talaffuz(matn, self.til)):
+        sozlama = {}
+        if self.surat and SynthesisConfig is not None:
+            sozlama["syn_config"] = SynthesisConfig(length_scale=1 / (1 + self.surat / 100))
+        for bolak in self._yukla().synthesize(talaffuz(matn, self.til), **sozlama):
             qismlar.append(bolak.audio_float_array)
             sr = bolak.sample_rate
         if not qismlar:
@@ -140,11 +155,13 @@ class OvozXizmati:
         "ar": [EdgeOvoz("ar-SA-HamedNeural"), PiperOvoz("ar_JO-kareem-medium")],
     }
 
-    def __init__(self, xabar=print):
+    def __init__(self, xabar=print, surat="xotirjam"):
         self.xabar = xabar
+        self.surat = surat                       # SURATLAR kalitlaridan biri
 
     def _dvigatellar_bilan(self, til, ish):
         for dvigatel in self.OVOZLAR[til]:
+            dvigatel.surat = SURATLAR.get(self.surat, 0)
             self.xabar(_("🔊 Ovoz yozilmoqda: {nom}...", nom=dvigatel))
             oxirgi = [-1]
 
