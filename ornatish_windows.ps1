@@ -24,43 +24,87 @@ Yoz "======================================="  "Cyan"
 Yoz "   Audio Tarjimon - o'rnatish"            "Cyan"
 Yoz "======================================="  "Cyan"
 
-# 1. Python 3.10+ (tkinter bilan) ni topamiz
+# 1. 64-bitli Python 3.10 - 3.14 (tkinter bilan). Yangirog'i (3.15) yoki 32-bitlisi yaramaydi: onnxruntime
+#    va av kutubxonalarining tayyor fayllari yo'q, pip ularni manba kodidan yig'olmay xato beradi.
+if (-not [Environment]::Is64BitOperatingSystem) {
+    Yoz "Bu kompyuterda 32-bitli Windows o'rnatilgan. Audio Tarjimon faqat 64-bitli Windows 10/11 da ishlaydi." "Red"
+    exit 1
+}
+$Tekshiruv = "import sys, struct, sysconfig, tkinter, venv; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 14) and struct.calcsize('P') == 8 and not sysconfig.get_config_var('Py_GIL_DISABLED') else 1)"
+
+function Python-Yaraydimi($exe, $qolgan) {
+    try {
+        & $exe @qolgan -c $Tekshiruv 2>$null | Out-Null
+        return ($LASTEXITCODE -eq 0)
+    } catch { return $false }
+}
+
 function Python-Top {
-    $nomzodlar = @(@("py", "-3.12"), @("py", "-3.13"), @("py", "-3.11"), @("py", "-3.10"), @("py", "-3"), @("python"))
+    $nomzodlar = @()
+    foreach ($v in @("312", "313", "311", "310", "314")) {
+        foreach ($joy in @("$env:LOCALAPPDATA\Programs\Python\Python$v\python.exe", "$env:ProgramFiles\Python$v\python.exe")) {
+            if (Test-Path $joy) { $nomzodlar += , @($joy) }
+        }
+    }
+    $nomzodlar += @(@("py", "-3.12"), @("py", "-3.13"), @("py", "-3.11"), @("py", "-3.10"), @("py", "-3.14"), @("py", "-3"))
+    $nomzodlar += , @("python")
     foreach ($n in $nomzodlar) {
         $exe = $n[0]
         $qolgan = @()
         if ($n.Count -gt 1) { $qolgan = @($n[1..($n.Count - 1)]) }
         if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { continue }
-        try {
-            & $exe @qolgan -c "import sys, tkinter, venv; sys.exit(sys.version_info < (3, 10))" 2>$null | Out-Null
-            if ($LASTEXITCODE -eq 0) { return , $n }
-        } catch { }
+        if (Python-Yaraydimi $exe $qolgan) { return , $n }
     }
     return $null
 }
 
 $python = Python-Top
 if (-not $python) {
-    Yoz "Python 3.10 yoki yangirog'i topilmadi." "Yellow"
-    $javob = Read-Host "Python 3.12 hozir o'rnatilsinmi (winget orqali)? [H/y]"
-    if ($javob -notmatch "^[yYnN]") {
-        winget install --id Python.Python.3.12 -e --accept-source-agreements --accept-package-agreements
-        Yoz "Python o'rnatildi. Endi ornatish.bat ni QAYTA ishga tushiring." "Green"
-    } else {
-        Yoz "python.org dan Python 3.12 ni o'rnating (""Add Python to PATH"" belgisini qo'ying), keyin qayta urining."
+    Yoz "Mos Python topilmadi (64-bitli 3.10 - 3.14 kerak)." "Yellow"
+    $javob = Read-Host "64-bitli Python 3.12 hozir o'rnatilsinmi? Boshqa Python bo'lsa, unga tegilmaydi. [H/y]"
+    if ($javob -match "^[yYnN]") {
+        Yoz "python.org dan 64-bitli Python 3.12 ni o'rnating, keyin qayta urining."
+        exit 1
     }
-    exit 1
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        winget install --id Python.Python.3.12 -e --source winget --architecture x64 --accept-source-agreements --accept-package-agreements
+        $python = Python-Top
+    }
+    if (-not $python) {
+        Yoz "Python python.org dan yuklanmoqda (~26 MB)..." "Yellow"
+        $ornatuvchi = Join-Path $env:TEMP "python-3.12.10-amd64.exe"
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            $ProgressPreference = "SilentlyContinue"
+            Invoke-WebRequest "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe" -OutFile $ornatuvchi -UseBasicParsing
+            $imzo = Get-AuthenticodeSignature $ornatuvchi
+            if ($imzo.Status -ne "Valid" -or $imzo.SignerCertificate.Subject -notmatch "Python Software Foundation") {
+                throw "faylning raqamli imzosi to'g'ri emas"
+            }
+            Start-Process $ornatuvchi -ArgumentList "/passive", "InstallAllUsers=0", "Include_test=0" -Wait
+        } catch { Yoz "Python yuklanmadi: $_" "Red" }
+        Remove-Item $ornatuvchi -ErrorAction SilentlyContinue
+        $python = Python-Top
+    }
+    if (-not $python) {
+        Yoz "Python o'rnatilmadi. https://www.python.org/downloads/windows/ dan 64-bitli Python 3.12 ni" "Red"
+        Yoz "(Windows installer 64-bit) o'rnating va bu faylni qayta ishga tushiring." "Red"
+        exit 1
+    }
 }
 $pyExe = $python[0]
 $pyArgs = @()
 if ($python.Count -gt 1) { $pyArgs = @($python[1..($python.Count - 1)]) }
-Yoz ("Python: " + (& $pyExe @pyArgs --version)) "Green"
+Yoz ("Python: " + (& $pyExe @pyArgs --version) + " (64-bit)") "Green"
 
 # 2. Alohida muhit (.venv) va kutubxonalar
 $venvPy = Join-Path $Papka ".venv\Scripts\python.exe"
 $belgi = Join-Path $Papka ".venv\tayyor"
 $talablar = Join-Path $Papka "requirements.txt"
+if ((Test-Path $venvPy) -and -not (Python-Yaraydimi $venvPy @())) {
+    Yoz "Oldingi urinishda mos bo'lmagan Python ishlatilgan, muhit yangidan yaratiladi." "Yellow"
+    Remove-Item (Join-Path $Papka ".venv") -Recurse -Force
+}
 $kerak = -not (Test-Path $venvPy)
 if (-not $kerak) {
     $kerak = -not (Test-Path $belgi)
@@ -74,8 +118,13 @@ if ($kerak) {
         if ($LASTEXITCODE -ne 0) { Yoz "Muhit yaratilmadi." "Red"; exit 1 }
         & $venvPy -m pip install -q --upgrade pip
     }
-    & $venvPy -m pip install -q -r requirements.txt
-    if ($LASTEXITCODE -ne 0) { Yoz "Kutubxonalarni o'rnatishda xato (internetni tekshiring)." "Red"; exit 1 }
+    # Bu kutubxonalar faqat tayyor fayldan o'rnatiladi (manba kodidan yig'ish oddiy kompyuterda ishlamaydi)
+    & $venvPy -m pip install -q --only-binary "av,ctranslate2,onnxruntime,tokenizers,sentencepiece,numpy,piper-tts" -r requirements.txt
+    if ($LASTEXITCODE -ne 0) {
+        Yoz "Kutubxonalarni o'rnatishda xato. Internetni tekshirib, qayta urining." "Red"
+        Yoz ("Yordam so'rasangiz, shu qatorni ham yuboring: " + (& $venvPy -c "import sys, platform; print(sys.version, platform.platform())")) "Yellow"
+        exit 1
+    }
     Copy-Item $talablar $belgi -Force
 }
 Yoz "Kutubxonalar tayyor" "Green"

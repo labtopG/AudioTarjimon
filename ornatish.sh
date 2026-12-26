@@ -27,9 +27,9 @@ echo "════════════════════════�
 
 # 1. Oyna (tkinter) bor, 3.10 yoki yangiroq Python
 PYTHON=""
-for nom in python3.13 python3.12 python3.11 python3.10 python3; do
+for nom in python3.12 python3.13 python3.11 python3.10 python3.14 python3; do
     if command -v "$nom" >/dev/null 2>&1 && \
-       "$nom" -c "import sys, tkinter, venv; sys.exit(sys.version_info < (3, 10))" 2>/dev/null; then
+       "$nom" -c "import sys, tkinter, venv; sys.exit(not (3, 10) <= sys.version_info[:2] <= (3, 14))" 2>/dev/null; then
         PYTHON="$nom"
         break
     fi

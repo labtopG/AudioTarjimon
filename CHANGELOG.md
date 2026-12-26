@@ -1,5 +1,12 @@
 # O'zgarishlar tarixi
 
+## v2.7.1 — 2026-12-26
+
+- **Windows'da o'rnatish tuzatildi** (`Failed to build 'av'`): Python 3.15 va 32-bitli Python uchun kerakli
+  kutubxonalar hali yo'q. O'rnatuvchi endi mos Python'ni (64-bit, 3.10–3.14) tanlaydi, bo'lmasa 3.12 ni yoniga
+  o'zi o'rnatadi va to'xtamasdan davom etadi. Oldingi urinishdan qolgan muhitni o'zi tozalaydi
+- Linux o'rnatuvchisi ham 3.10–3.14 versiyalarni tanlaydi
+
 ## v2.7.0 — 2026-12-26
 
 - **Xotirjam ovoz**: tarjima ovozi oddiy tezlikdan 12% sekinroq gapiradi. Sozlamalarda tanlov: Sekin (-22%),

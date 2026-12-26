@@ -4,39 +4,16 @@ REM Birinchi marta kerakli kutubxonalarni o'zi o'rnatadi, keyingi safar darhol o
 title Audio Tarjimon
 cd /d "%~dp0"
 
-REM 1. Python'ni topamiz (3.12 afzal)
-set "PY="
-py -3.12 --version >nul 2>nul && set "PY=py -3.12"
-if not defined PY py -3 --version >nul 2>nul && set "PY=py -3"
-if not defined PY python --version >nul 2>nul && set "PY=python"
-if not defined PY (
-    echo Python topilmadi. python.org dan Python 3.12 ni o'rnating.
-    echo O'rnatishda "Add Python to PATH" belgisini qo'ying.
-    pause
-    exit /b 1
-)
-
-REM 2. Birinchi ishga tushirish: alohida muhit (.venv) va kutubxonalar
+REM 1. Birinchi ishga tushirish: Python va kutubxonalarni o'rnatuvchi tayyorlaydi (mos Python'ni o'zi tanlaydi)
 if not exist ".venv\tayyor" (
-    echo Birinchi ishga tushirish: kutubxonalar o'rnatilmoqda, bir necha daqiqa kuting...
-    if exist ".venv" rmdir /s /q ".venv"
-    %PY% -m venv .venv
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0ornatish_windows.ps1"
     if errorlevel 1 (
-        echo Muhit yaratilmadi.
         pause
         exit /b 1
     )
-    ".venv\Scripts\python.exe" -m pip install --upgrade pip
-    ".venv\Scripts\python.exe" -m pip install -r requirements.txt
-    if errorlevel 1 (
-        echo Kutubxonalarni o'rnatishda xato.
-        pause
-        exit /b 1
-    )
-    copy /y requirements.txt ".venv\tayyor" >nul
 )
 
-REM 2b. Yangilanishdan keyin yangi kutubxona qo'shilgan bo'lsa - o'rnatamiz
+REM 2. Yangilanishdan keyin yangi kutubxona qo'shilgan bo'lsa - o'rnatamiz
 fc /b requirements.txt ".venv\tayyor" >nul 2>nul
 if errorlevel 1 (
     echo Yangi kutubxonalar o'rnatilmoqda...
