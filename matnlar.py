@@ -15,6 +15,48 @@ TARJIMALAR = {
     "Windows'da Microsoft Visual C++ yetishmayapti. OK ni bossangiz, u Microsoft saytidan yuklanadi. Uni o'rnating va ilovani qayta oching.": (
         "В Windows не хватает Microsoft Visual C++. Нажмите OK, и он загрузится с сайта Microsoft. Установите его и снова откройте приложение.",
         "Windows'ta Microsoft Visual C++ eksik. Tamam'a basarsanız Microsoft sitesinden indirilir. Kurun ve uygulamayı yeniden açın."),
+    "Video tayyor": (
+        "Видео готово",
+        "Video hazır"),
+    "Video qaysi pleyerda ochilsin?": (
+        "В каком плеере открыть видео?",
+        "Video hangi oynatıcıda açılsın?"),
+    "Oldinga yoki orqaga o'tkazganda video qotsa, VLC ni tanlang.": (
+        "Если видео зависает при перемотке, выберите VLC.",
+        "İleri veya geri sararken video takılıyorsa VLC'yi seçin."),
+    "Oldinga yoki orqaga o'tkazganda video qotsa, VLC yordam berishi mumkin. U bepul, lekin bu kompyuterda hali o'rnatilmagan.": (
+        "Если видео зависает при перемотке, может помочь VLC. Он бесплатный, но на этом компьютере ещё не установлен.",
+        "İleri veya geri sararken video takılıyorsa VLC yardımcı olabilir. Ücretsizdir, ama bu bilgisayarda henüz kurulu değil."),
+    "VLC da ochish": (
+        "Открыть в VLC",
+        "VLC'de aç"),
+    "VLC ni o'rnatish": (
+        "Установить VLC",
+        "VLC'yi kur"),
+    "Oddiy pleyerda ochish": (
+        "Открыть в обычном плеере",
+        "Normal oynatıcıda aç"),
+    "Tanlovimni eslab qol, boshqa so'rama": (
+        "Запомнить выбор и больше не спрашивать",
+        "Seçimimi hatırla, bir daha sorma"),
+    "Buni ⚙ Sozlamalarda o'zgartirish mumkin.": (
+        "Это можно изменить в ⚙ Настройках.",
+        "Bunu ⚙ Ayarlar'dan değiştirebilirsiniz."),
+    "1. Terminalni oching (Ctrl+Alt+T)\n2. Ctrl+Shift+V ni bosing, buyruq allaqachon nusxalangan:\n\n{buyruq}\n\n3. Enter bosing va parolingizni yozing\n\nTugagach, videoni ilovada qayta oching.": (
+        "1. Откройте терминал (Ctrl+Alt+T)\n2. Нажмите Ctrl+Shift+V, команда уже скопирована:\n\n{buyruq}\n\n3. Нажмите Enter и введите пароль\n\nЗатем снова откройте видео в приложении.",
+        "1. Terminali açın (Ctrl+Alt+T)\n2. Ctrl+Shift+V'ye basın, komut zaten kopyalandı:\n\n{buyruq}\n\n3. Enter'a basın ve parolanızı yazın\n\nBitince videoyu uygulamada yeniden açın."),
+    "Brauzerda VLC ning rasmiy sayti ochildi. Uni yuklab o'rnating va videoni ilovada qayta oching.": (
+        "В браузере открылся официальный сайт VLC. Скачайте и установите его, затем снова откройте видео в приложении.",
+        "Tarayıcıda VLC'nin resmî sitesi açıldı. İndirip kurun ve videoyu uygulamada yeniden açın."),
+    "Tayyor videoni ochish": (
+        "Открытие готового видео",
+        "Hazır videoyu açma"),
+    "Har safar so'ralsin": (
+        "Спрашивать каждый раз",
+        "Her seferinde sor"),
+    "Oddiy pleyer": (
+        "Обычный плеер",
+        "Normal oynatıcı"),
     "Ilova ochilmadi: {xato}": ("Не удалось открыть приложение: {xato}", "Uygulama açılamadı: {xato}"),
     "Kutubxonalarni o'rnatib bo'lmadi:": ("Не удалось установить библиотеки:", "Kütüphaneler kurulamadı:"),
 

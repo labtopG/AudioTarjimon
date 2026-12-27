@@ -1,5 +1,10 @@
 # O'zgarishlar tarixi
 
+## v2.8.0 — 2026-12-27
+
+- **Tayyor video VLC da ham ochiladi.** Video tayyor bo'lganda ilova qaysi pleyerda ochishni so'raydi, tanlovni
+  eslab qolish mumkin (⚙ Sozlamalar → "Tayyor videoni ochish"). VLC bo'lmasa, o'rnatishga yordam beradi
+
 ## v2.7.3 — 2026-12-26
 
 - **Windows: `DLL load failed while importing onnxruntime_pybind11_state` tuzatildi.** O'rnatuvchi kutubxonalarni

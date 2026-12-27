@@ -5,6 +5,8 @@ import queue
 import re
 import threading
 import tkinter as tk
+import webbrowser
+from pathlib import Path
 from tkinter import filedialog, font as tkfont, messagebox as tk_messagebox, ttk
 
 try:
@@ -22,6 +24,7 @@ import oflayn_tarjima
 import statistika
 import kochirish
 import til as til_tizimi
+import vlc_xizmati
 import yangilash
 from boshqaruvchi import Boshqaruvchi
 from til import _
@@ -1001,7 +1004,7 @@ class Ilova:
     def _offline_kor(self):
         tanlangan = self._offline_tanlangan()
         if tanlangan:
-            faylni_och(tanlangan[1])
+            self._video_och(tanlangan[1])
 
     def _offline_dars(self):
         tanlangan = self._offline_tanlangan()
@@ -1222,25 +1225,43 @@ class Ilova:
         ttk.Label(ichki, text=_("Eski ovozlar ochilganda tanlangan tezlikda qayta yasaladi."),
                   style="Xira.TLabel", wraplength=490, justify="right" if til_tizimi.joriy() == "ar" else "left").pack(anchor="w", pady=(2, 0))
 
+        # --- Video pleyer ---
+        bolim(_("Tayyor videoni ochish"))
+        pleyer = tk.StringVar(value=self.b.kutubxona.sozlamalar.get("video_pleyer", "sora"))
+        pleyer_qator = ttk.Frame(ichki)
+        pleyer_qator.pack(anchor="w")
+        for qiymat, matn in (("sora", _("Har safar so'ralsin")), ("vlc", "VLC"), ("oddiy", _("Oddiy pleyer"))):
+            ttk.Radiobutton(pleyer_qator, text=matn, value=qiymat, variable=pleyer,
+                            command=lambda: self.b.kutubxona.sozlama_yoz("video_pleyer", pleyer.get())).pack(
+                side="left", padx=(0, 16))
+
         # --- Ko'rinish ---
-        bolim(_("Ko'rinish"))
+        ttk.Separator(ichki).pack(fill="x", pady=(14, 12))
+        korinish_qator = ttk.Frame(ichki)
+        korinish_qator.pack(fill="x")
+        ttk.Label(korinish_qator, text=_("Ko'rinish"), style="Qalin.TLabel").pack(side="left")
         qorongi = tk.BooleanVar(value=self.mavzu == "dark")
 
         def mavzu():
             if qorongi.get() != (self.mavzu == "dark"):
                 self._mavzuni_almashtir()
-        ttk.Checkbutton(ichki, text=_("Qorong'i mavzu"), variable=qorongi, command=mavzu,
-                        style="Switch.TCheckbutton").pack(anchor="w")
+        ttk.Checkbutton(korinish_qator, text=_("Qorong'i mavzu"), variable=qorongi, command=mavzu,
+                        style="Switch.TCheckbutton").pack(side="right")
 
         # --- Boshqa ---
         bolim(_("Boshqa"))
-        for matn, buyruq, ikonka in (
-                (_("Yangilanishni tekshirish"), lambda: (oyna.destroy(), self._yangilashni_tekshir()), "yangilash"),
+        self._tugma(ichki, _("Yangilanishni tekshirish"), lambda: (oyna.destroy(), self._yangilashni_tekshir()),
+                    "yangilash").pack(fill="x", pady=3)
+        boshqa_qator = ttk.Frame(ichki)
+        boshqa_qator.pack(fill="x")
+        for ustun, (matn, buyruq, ikonka) in enumerate((
                 (_("Xatolar jurnalini ochish"), lambda: faylni_och(JURNAL_FAYLI) if JURNAL_FAYLI.exists() else None, "malumot"),
-                (_("Ma'lumotlar papkasi"), lambda: faylni_och(MALUMOTLAR), "papka")):
-            self._tugma(ichki, matn, buyruq, ikonka).pack(fill="x", pady=3)
+                (_("Ma'lumotlar papkasi"), lambda: faylni_och(MALUMOTLAR), "papka"))):
+            boshqa_qator.columnconfigure(ustun, weight=1)
+            self._tugma(boshqa_qator, matn, buyruq, ikonka).grid(
+                row=0, column=ustun, sticky="ew", pady=3, padx=(0, 3) if ustun == 0 else (3, 0))
         ttk.Label(ichki, text=f"{NOMI} v{VERSIYA}", style="Xira.TLabel").pack(pady=(10, 0))
-        oyna._ozgaruvchilar = (surat, usul, holat, qorongi, kalit, model, ai_holat)     # Python ularni xotiradan tozalab yubormasligi uchun
+        oyna._ozgaruvchilar = (surat, pleyer, usul, holat, qorongi, kalit, model, ai_holat)     # Python ularni xotiradan tozalab yubormasligi uchun
         def yop(_h=None):
             self.b.ai_sozla(kalit=kalit.get())
             oyna.destroy()
@@ -1701,7 +1722,7 @@ class Ilova:
         def tayyor(fayl):
             self._royxatni_yangila()
             self.och(eid)
-            faylni_och(fayl)
+            self._video_och(fayl)
 
         self._fonda(lambda: self.b.dublyaj_yarat(eid, til), tayyor)
 
@@ -1721,13 +1742,86 @@ class Ilova:
                                    _("Bu dublyajning ovozi eski sozlamada yasalgan, tezroq gapirishi mumkin.\n"
                                      "Ovoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\n"
                                      "Yangidan yasalsinmi? (tarjima matni o'zgarmaydi)")):
-                self._fonda(lambda: self.b.dublyajni_yangila(eid, til), faylni_och)
+                self._fonda(lambda: self.b.dublyajni_yangila(eid, til), self._video_och)
                 return
             self.b.dublyajni_belgila(eid, til)      # qayta so'ramaymiz
         if tayyor:
-            faylni_och(tayyor)
+            self._video_och(tayyor)
         else:
             self._yuklab_dublyaj()
+
+    # ================= VIDEO PLEYER (VLC yoki kompyuterdagi) =================
+    def _video_och(self, fayl):
+        """Tayyor videoni ochadi: sozlamaga qarab VLC da, oddiy pleyerda yoki so'rab."""
+        if Path(fayl).suffix.lower() not in (".mp4", ".mkv", ".webm", ".avi", ".mov"):
+            faylni_och(fayl)                    # faqat ovoz
+            return
+        tanlov = self.b.kutubxona.sozlamalar.get("video_pleyer", "sora")
+        if tanlov == "oddiy":
+            faylni_och(fayl)
+        elif tanlov == "vlc" and vlc_xizmati.topildi():
+            self._vlc_da_och(fayl)
+        else:
+            self._pleyer_sora(fayl)
+
+    def _vlc_da_och(self, fayl):
+        try:
+            vlc_xizmati.och(fayl)
+        except OSError as xato:
+            logging.getLogger("ilova").warning("VLC ochilmadi: %s", xato)
+            faylni_och(fayl)
+
+    def _pleyer_sora(self, fayl):
+        eski = getattr(self, "_pleyer_oyna", None)
+        if eski is not None and eski.winfo_exists():
+            eski.destroy()
+        oyna = self._pleyer_oyna = tk.Toplevel(self.root)
+        oyna.title(til_tizimi.asl(_("Video tayyor")))
+        oyna.resizable(False, False)
+        oyna.transient(self.root)
+        ichki = ttk.Frame(oyna, padding=(26, 22, 26, 22))
+        ichki.pack(fill="both", expand=True)
+        ong = "right" if til_tizimi.joriy() == "ar" else "left"
+        bor = vlc_xizmati.topildi()
+        ttk.Label(ichki, text=_("Video qaysi pleyerda ochilsin?"), style="Qalin.TLabel").pack(anchor="w")
+        ttk.Label(ichki, style="Xira.TLabel", wraplength=430, justify=ong, text=(
+            _("Oldinga yoki orqaga o'tkazganda video qotsa, VLC ni tanlang.") if bor else
+            _("Oldinga yoki orqaga o'tkazganda video qotsa, VLC yordam berishi mumkin. U bepul, lekin bu kompyuterda "
+              "hali o'rnatilmagan."))).pack(anchor="w", pady=(4, 14))
+        doim = tk.BooleanVar(value=False)
+
+        def tanla(qaysi):
+            if doim.get():
+                self.b.kutubxona.sozlama_yoz("video_pleyer", qaysi)
+            oyna.destroy()
+            self._vlc_da_och(fayl) if qaysi == "vlc" else faylni_och(fayl)
+
+        if bor:
+            vlc = self._tugma(ichki, _("VLC da ochish"), lambda: tanla("vlc"), "play", urgu=True)
+        else:
+            vlc = self._tugma(ichki, _("VLC ni o'rnatish"), lambda: (oyna.destroy(), self._vlc_ornatish()), "yuklash")
+        oddiy = self._tugma(ichki, _("Oddiy pleyerda ochish"), lambda: tanla("oddiy"), "play", urgu=not bor)
+        for tugma in (vlc, oddiy) if bor else (oddiy, vlc):
+            tugma.pack(fill="x", pady=3)
+        ttk.Checkbutton(ichki, text=_("Tanlovimni eslab qol, boshqa so'rama"), variable=doim).pack(
+            anchor="w", pady=(12, 0))
+        ttk.Label(ichki, text=_("Buni ⚙ Sozlamalarda o'zgartirish mumkin."), style="Xira.TLabel").pack(anchor="w")
+        oyna._ozgaruvchilar = (doim,)
+        oyna.bind("<Escape>", lambda _h: oyna.destroy())
+        (vlc if bor else oddiy).focus_set()
+
+    def _vlc_ornatish(self):
+        if platform.system() == "Linux":
+            self.root.clipboard_clear()
+            self.root.clipboard_append(vlc_xizmati.LINUX_BUYRUQ)
+            messagebox.showinfo(_("VLC ni o'rnatish"), _(
+                "1. Terminalni oching (Ctrl+Alt+T)\n2. Ctrl+Shift+V ni bosing, buyruq allaqachon nusxalangan:\n\n"
+                "{buyruq}\n\n3. Enter bosing va parolingizni yozing\n\nTugagach, videoni ilovada qayta oching.",
+                buyruq=vlc_xizmati.LINUX_BUYRUQ))
+        else:
+            webbrowser.open(vlc_xizmati.SAYT)
+            messagebox.showinfo(_("VLC ni o'rnatish"), _(
+                "Brauzerda VLC ning rasmiy sayti ochildi. Uni yuklab o'rnating va videoni ilovada qayta oching."))
 
     # ================= KOMPYUTERDAGI VIDEO =================
     def _fayl_tanla(self):
@@ -1753,7 +1847,7 @@ class Ilova:
             if javob:
                 fayl = self.b.tayyor_dublyaj(eid, til) or self.b.tayyor_audio(eid, til)
                 if fayl:
-                    faylni_och(fayl)
+                    self._video_och(fayl)
 
         self._fonda(lambda: self.b.fayl_qosh(yol, til, dublyaj=javob), tayyor)
 
