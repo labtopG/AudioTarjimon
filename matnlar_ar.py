@@ -27,6 +27,7 @@ ARABCHA = {
     "Oddiy pleyer": "المشغّل العادي",
     "🎬 Video qayta ishlanmoqda: {foiz}%": "🎬 جارٍ معالجة الفيديو: {foiz}%",
     "Bu videoni oldinga yoki orqaga o'tkazganda qotib qolishi mumkin.\n\nBir marta qayta ishlansa, qotmaydi. Uzun videoda bu ancha vaqt oladi, jarayon foizda ko'rinadi.\n\nHozir qayta ishlansinmi?": "قد يتجمّد هذا الفيديو عند التقديم أو الترجيع.\n\nإذا عولج مرة واحدة فلن يتجمّد. يستغرق ذلك وقتًا طويلًا للفيديو الطويل، ويظهر التقدم بالنسبة المئوية.\n\nهل نعالجه الآن؟",
+    "Bu videoning ba'zi joylarida rasm qotib turadi: u ilovaning eski versiyasida yig'ilgan.\n\nYangidan yig'ilsa, tuzaladi. Tarjima matni o'zgarmaydi, faqat ovoz qayta yoziladi. Uzun videoda bu ancha vaqt oladi.\n\nHozir yangidan yig'ilsinmi?": "تتجمّد الصورة في بعض مواضع هذا الفيديو لأنه أُعدّ بإصدار قديم من التطبيق.\n\nإذا أُعيد إعداده فسيُصلَح ذلك. لن يتغير نص الترجمة، وسيُعاد تسجيل الصوت فقط. يستغرق ذلك وقتًا طويلًا للفيديو الطويل.\n\nهل نعيد إعداده الآن؟",
     "Ilova ochilmadi: {xato}": "تعذّر فتح التطبيق: {xato}",
     "Kutubxonalarni o'rnatib bo'lmadi:": "تعذّر تثبيت المكتبات:",
     "Tarjima tili": "لغة الترجمة",

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dublyaj_xizmati import SR, birlashtir, guruhlarga_ajrat, joylashtir, silliqla, tayanch_oraligi, trekni_yoz, video_davomi
+from dublyaj_xizmati import SR, birlashtir, guruhlarga_ajrat, joylashtir, qotgan_vaqt, silliqla, tayanch_oraligi, trekni_yoz, video_davomi
 from kutubxona import Kutubxona
 from ovoz_xizmati import OvozXizmati
 from pdf_xizmati import PdfXizmati, fayl_izi
@@ -515,6 +515,17 @@ class Boshqaruvchi:
         os.replace(vaqtinchalik, natija)
         self.dublyajni_belgila(eid, til)
         return natija
+
+    def rasmi_qotadimi(self, eid, til):
+        """Dublyaj eski usulda (videoni haddan tashqari sekinlashtirib) yig'ilgan va rasmi joyida turib qoladimi."""
+        fayl, asl = self.tayyor_dublyaj(eid, til), self._video_fayli(eid)
+        if not fayl or not asl:
+            return False
+        try:                    # ekran yozuvlarida asl videoning o'zi ham "turib qolishi" mumkin — farqiga qaraymiz
+            return qotgan_vaqt(fayl) - 2 * qotgan_vaqt(asl) > 3.0
+        except Exception as xato:                       # noqa: BLE001
+            jurnal.warning("Video tekshirilmadi: %s", xato)
+            return False
 
     def silliqlash_kerakmi(self, fayl):
         """Oldinga/orqaga o'tkazganda uzoq qotadigan videomi (tayanch kadrlari juda siyrak)."""

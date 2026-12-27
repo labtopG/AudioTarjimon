@@ -10,7 +10,8 @@ import bekor
 
 SR = 24000            # dublyaj ovozining chastotasi (Hz)
 MAX_TEZLIK = 1.0      # gap sig'masa ham ovoz tezlashtirilmaydi (1.0) — video uni kutadi
-KECHIKISH = 0.8       # ovoz tasvirdan ko'pi bilan shuncha soniya kechikishi mumkin (keyingi pauzada yetib oladi)
+MAX_SEKIN = 2.0       # video ko'pi bilan shuncha baravar sekinlashadi, aks holda rasm qotib turgandek ko'rinadi
+KECHIKISH = 0.8       # ovoz tasvirdan odatda shuncha soniyagacha kechikadi; juda zich joyda ko'proq, keyin yetib oladi
 
 
 # ---------- Gaplarni guruhlash ----------
@@ -95,7 +96,7 @@ def joylashtir(guruhlar, kliplar, jami_davom):
     """Har bir gap ovozini (klipini) o'z joyiga qo'yadi. (trek, xarita, joylar) qaytaradi.
 
     Tarjima asl gapdan uzunroq bo'lsa, ovoz tezlashtirilmaydi (faqat sezilmas darajada) — o'sha joyda
-    VIDEO sekinlashib, ovozni kutadi:
+    VIDEO sekinlashib (ko'pi bilan MAX_SEKIN baravar), ovozni kutadi:
       xarita — [[video vaqti, natija vaqti], ...]: oradagi vaqtlar chiziqli; qiyalik doim >= 1
       joylar — har bir gapning natijadagi [boshi, oxiri] (subtitr uchun) yoki None
     """
@@ -109,7 +110,7 @@ def joylashtir(guruhlar, kliplar, jami_davom):
         v0, o0 = xarita[-1]
         tabiiy = o0 + (v - v0)
         if v - v0 >= 0.2 and v <= jami_davom:       # juda qisqa oraliqda cho'zmaymiz — keyingisi qoplaydi
-            xarita.append([v, max(tabiiy, eng_kami)])
+            xarita.append([v, max(tabiiy, min(eng_kami, o0 + (v - v0) * MAX_SEKIN))])
             return xarita[-1][1]
         return tabiiy
 
@@ -130,7 +131,8 @@ def joylashtir(guruhlar, kliplar, jami_davom):
     tabiiy = xarita[-1][1] + max(0.0, jami_davom - xarita[-1][0])
     oxir = max(tabiiy, ovoz_oxiri)
     if jami_davom - xarita[-1][0] >= 0.2:
-        xarita.append([float(jami_davom), oxir])
+        v0, o0 = xarita[-1]
+        xarita.append([float(jami_davom), max(tabiiy, min(oxir, o0 + (jami_davom - v0) * MAX_SEKIN))])
     trek = np.zeros(int(oxir * SR) + SR, np.float32)
     for bosh, klip in qoyilgan:
         boshi = int(bosh * SR)
@@ -280,6 +282,17 @@ def tayanch_oraligi(video_fayl):
             vaqtlar = [_paket_vaqti(p) for p in k.demux(oqim) if p.is_keyframe and p.size]
     vaqtlar = sorted(vaqtlar) + [video_davomi(video_fayl)]
     return max((b - a for a, b in zip(vaqtlar, vaqtlar[1:])), default=0.0)
+
+
+def qotgan_vaqt(video_fayl, chegara=0.25):
+    """Bitta rasm "chegara" soniyadan uzoq turib qolgan joylarning jami davomi (soniya)."""
+    with av.open(str(video_fayl)) as k:
+        oqim = asosiy_video_oqimi(k)
+        try:
+            vaqtlar = sorted(float(e.timestamp * oqim.time_base) for e in oqim.index_entries)
+        except AttributeError:
+            vaqtlar = sorted(_paket_vaqti(p) for p in k.demux(oqim) if p.size)
+    return sum(b - a for a, b in zip(vaqtlar, vaqtlar[1:]) if b - a > chegara)
 
 
 def silliqla(video_fayl, natija_fayl, foiz=lambda n: None):

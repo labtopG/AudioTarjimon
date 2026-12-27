@@ -1756,6 +1756,16 @@ class Ilova:
         if Path(fayl).suffix.lower() not in (".mp4", ".mkv", ".webm", ".avi", ".mov"):
             faylni_och(fayl)                    # faqat ovoz
             return
+        eid, til = Path(fayl).parent.name, Path(fayl).stem.removeprefix("dublyaj_")
+        soralgan = self.__dict__.setdefault("_qotish_soralgan", set())
+        if not self.band and str(fayl) not in soralgan and til in TILLAR and self.b.papka(eid) == Path(fayl).parent:
+            soralgan.add(str(fayl))
+            if self.b.rasmi_qotadimi(eid, til) and messagebox.askyesno(_("Video tayyor"), _(
+                    "Bu videoning ba'zi joylarida rasm qotib turadi: u ilovaning eski versiyasida yig'ilgan.\n\n"
+                    "Yangidan yig'ilsa, tuzaladi. Tarjima matni o'zgarmaydi, faqat ovoz qayta yoziladi. "
+                    "Uzun videoda bu ancha vaqt oladi.\n\nHozir yangidan yig'ilsinmi?")):
+                self._fonda(lambda: self.b.dublyajni_yangila(eid, til), self._video_och)
+                return
         if not self.band and self.b.silliqlash_kerakmi(fayl):
             if messagebox.askyesno(_("Video tayyor"), _(
                     "Bu videoni oldinga yoki orqaga o'tkazganda qotib qolishi mumkin.\n\n"

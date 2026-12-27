@@ -61,15 +61,45 @@ def _snap_uchun(fayl):
     return yangi
 
 
+_ochilgan = None        # ilova ochgan oxirgi VLC
+
+
+def _oldingisini_yop():
+    """Ilova ochgan oldingi VLC ni yopadi — aks holda har video uchun yangi VLC qolib ketadi.
+
+    Foydalanuvchi o'zi ochgan VLC larga tegmaydi."""
+    global _ochilgan
+    if _ochilgan is not None and _ochilgan.poll() is None:
+        _ochilgan.terminate()
+        try:
+            _ochilgan.wait(3)
+        except subprocess.TimeoutExpired:
+            _ochilgan.kill()
+    _ochilgan = None
+
+
 def och(fayl, dastur=None, tez=True):
     """Faylni VLC da ochadi. VLC topilmasa yoki ishga tushmasa — OSError."""
+    global _ochilgan
     dastur = dastur or topildi()
     if not dastur:
         raise FileNotFoundError("VLC")
     if dastur.startswith("/snap/"):
         fayl = _snap_uchun(fayl)
+    _oldingisini_yop()
     # Tez o'tkazish: eng yaqin tayanch kadrdan darhol davom etadi. Busiz VLC oradagi hamma kadrni ochib
     # chiqadi va kuchsiz kompyuterda video bir necha soniya qotib turadi.
     # Tayanch kadrlari juda siyrak videoda (tez=False) bu rejim yaramaydi: 10 soniya oldinga bosilsa ham joyida qoladi.
-    subprocess.Popen([dastur, *(["--input-fast-seek"] if tez else []), str(Path(fayl).resolve())], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=(os.name != "nt"))
+    # Panelda belgi qolmasin: oyna yopilsa, VLC ham butunlay yopiladi.
+    buyruq = [dastur, "--no-one-instance", "--no-qt-system-tray"]
+    if tez:
+        buyruq.append("--input-fast-seek")
+    muhit = dict(os.environ)
+    if platform.system() == "Linux" and muhit.get("DISPLAY"):
+        # Wayland'da VLC ning rasm oynasi ajralib, osilib qolishi mumkin (ortda qora oyna qoladi). Shuning uchun
+        # X11 oynasida, videokartani ishlatmay chiqaramiz; bu usul yo'q bo'lsa, VLC o'zi boshqasini tanlaydi.
+        muhit["QT_QPA_PLATFORM"] = "xcb"
+        buyruq += ["--avcodec-hw=none", "--vout=xcb_x11,any"]
+    _ochilgan = subprocess.Popen([*buyruq, str(Path(fayl).resolve())], env=muhit, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 start_new_session=(os.name != "nt"))

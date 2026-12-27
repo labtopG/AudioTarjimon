@@ -63,6 +63,9 @@ TARJIMALAR = {
     "Bu videoni oldinga yoki orqaga o'tkazganda qotib qolishi mumkin.\n\nBir marta qayta ishlansa, qotmaydi. Uzun videoda bu ancha vaqt oladi, jarayon foizda ko'rinadi.\n\nHozir qayta ishlansinmi?": (
         "Это видео может зависать при перемотке.\n\nПосле однократной обработки зависать не будет. Для длинного видео это займёт немало времени, ход виден в процентах.\n\nОбработать сейчас?",
         "Bu video ileri veya geri sararken takılabilir.\n\nBir kez işlenirse takılmaz. Uzun videoda bu epey zaman alır, ilerleme yüzde olarak görünür.\n\nŞimdi işlensin mi?"),
+    "Bu videoning ba'zi joylarida rasm qotib turadi: u ilovaning eski versiyasida yig'ilgan.\n\nYangidan yig'ilsa, tuzaladi. Tarjima matni o'zgarmaydi, faqat ovoz qayta yoziladi. Uzun videoda bu ancha vaqt oladi.\n\nHozir yangidan yig'ilsinmi?": (
+        "В некоторых местах этого видео картинка застывает: оно собрано старой версией приложения.\n\nЕсли собрать его заново, это исправится. Текст перевода не изменится, заново запишется только озвучка. Для длинного видео это займёт немало времени.\n\nСобрать заново сейчас?",
+        "Bu videonun bazı yerlerinde görüntü donuyor: uygulamanın eski sürümüyle hazırlanmış.\n\nYeniden hazırlanırsa düzelir. Çeviri metni değişmez, yalnızca ses yeniden kaydedilir. Uzun videoda bu epey zaman alır.\n\nŞimdi yeniden hazırlansın mı?"),
     "Ilova ochilmadi: {xato}": ("Не удалось открыть приложение: {xato}", "Uygulama açılamadı: {xato}"),
     "Kutubxonalarni o'rnatib bo'lmadi:": ("Не удалось установить библиотеки:", "Kütüphaneler kurulamadı:"),
 

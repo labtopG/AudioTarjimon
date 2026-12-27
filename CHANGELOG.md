@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v2.8.2 — 2026-12-27
+
+- **Rasm joyida qotib turishi tuzatildi.** Gaplar zich kelgan joyda video 15 baravargacha sekinlashar edi, endi
+  ko'pi bilan 2 baravar. Eski videoda shu nuqson bo'lsa, ilova uni yangidan yig'ishni taklif qiladi
+- Linux: VLC rasmni videokartasiz, X11 oynasida chiqaradi (ajralib qoladigan qora oyna va osilib qolishga qarshi)
+- Yangi video ochilganda ilova ochgan oldingi VLC yopiladi, panelda ortiqcha VLC belgilari yig'ilmaydi
+- `dev/video_tekshir.py`: tayyor video nega qotishini o'lchaydi
+
 ## v2.8.1 — 2026-12-27
 
 - **Videoni oldinga/orqaga o'tkazganda qotish kamaytirildi.** VLC endi tez o'tkazish rejimida ochiladi. Tayanch
