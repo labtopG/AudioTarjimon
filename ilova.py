@@ -1756,6 +1756,14 @@ class Ilova:
         if Path(fayl).suffix.lower() not in (".mp4", ".mkv", ".webm", ".avi", ".mov"):
             faylni_och(fayl)                    # faqat ovoz
             return
+        if not self.band and self.b.silliqlash_kerakmi(fayl):
+            if messagebox.askyesno(_("Video tayyor"), _(
+                    "Bu videoni oldinga yoki orqaga o'tkazganda qotib qolishi mumkin.\n\n"
+                    "Bir marta qayta ishlansa, qotmaydi. Uzun videoda bu ancha vaqt oladi, jarayon foizda ko'rinadi.\n\n"
+                    "Hozir qayta ishlansinmi?")):
+                self._fonda(lambda: self.b.videoni_silliqla(fayl), self._video_och)
+                return
+            Path(fayl).with_suffix(".silliqsiz").touch()        # bu video uchun qayta so'ramaymiz
         tanlov = self.b.kutubxona.sozlamalar.get("video_pleyer", "sora")
         if tanlov == "oddiy":
             faylni_och(fayl)
@@ -1766,7 +1774,7 @@ class Ilova:
 
     def _vlc_da_och(self, fayl):
         try:
-            vlc_xizmati.och(fayl)
+            vlc_xizmati.och(fayl, tez=not Path(fayl).with_suffix(".silliqsiz").exists())
         except OSError as xato:
             logging.getLogger("ilova").warning("VLC ochilmadi: %s", xato)
             faylni_och(fayl)

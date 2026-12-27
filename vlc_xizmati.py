@@ -61,12 +61,15 @@ def _snap_uchun(fayl):
     return yangi
 
 
-def och(fayl, dastur=None):
+def och(fayl, dastur=None, tez=True):
     """Faylni VLC da ochadi. VLC topilmasa yoki ishga tushmasa — OSError."""
     dastur = dastur or topildi()
     if not dastur:
         raise FileNotFoundError("VLC")
     if dastur.startswith("/snap/"):
         fayl = _snap_uchun(fayl)
-    subprocess.Popen([dastur, str(Path(fayl).resolve())], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+    # Tez o'tkazish: eng yaqin tayanch kadrdan darhol davom etadi. Busiz VLC oradagi hamma kadrni ochib
+    # chiqadi va kuchsiz kompyuterda video bir necha soniya qotib turadi.
+    # Tayanch kadrlari juda siyrak videoda (tez=False) bu rejim yaramaydi: 10 soniya oldinga bosilsa ham joyida qoladi.
+    subprocess.Popen([dastur, *(["--input-fast-seek"] if tez else []), str(Path(fayl).resolve())], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=(os.name != "nt"))

@@ -1,5 +1,10 @@
 # O'zgarishlar tarixi
 
+## v2.8.1 — 2026-12-27
+
+- **Videoni oldinga/orqaga o'tkazganda qotish kamaytirildi.** VLC endi tez o'tkazish rejimida ochiladi. Tayanch
+  kadrlari juda siyrak videoni ilova bir marta qayta ishlashni taklif qiladi
+
 ## v2.8.0 — 2026-12-27
 
 - **Tayyor video VLC da ham ochiladi.** Video tayyor bo'lganda ilova qaysi pleyerda ochishni so'raydi, tanlovni

@@ -25,6 +25,8 @@ ARABCHA = {
     "Tayyor videoni ochish": "فتح الفيديو الجاهز",
     "Har safar so'ralsin": "السؤال في كل مرة",
     "Oddiy pleyer": "المشغّل العادي",
+    "🎬 Video qayta ishlanmoqda: {foiz}%": "🎬 جارٍ معالجة الفيديو: {foiz}%",
+    "Bu videoni oldinga yoki orqaga o'tkazganda qotib qolishi mumkin.\n\nBir marta qayta ishlansa, qotmaydi. Uzun videoda bu ancha vaqt oladi, jarayon foizda ko'rinadi.\n\nHozir qayta ishlansinmi?": "قد يتجمّد هذا الفيديو عند التقديم أو الترجيع.\n\nإذا عولج مرة واحدة فلن يتجمّد. يستغرق ذلك وقتًا طويلًا للفيديو الطويل، ويظهر التقدم بالنسبة المئوية.\n\nهل نعالجه الآن؟",
     "Ilova ochilmadi: {xato}": "تعذّر فتح التطبيق: {xato}",
     "Kutubxonalarni o'rnatib bo'lmadi:": "تعذّر تثبيت المكتبات:",
     "Tarjima tili": "لغة الترجمة",

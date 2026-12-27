@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dublyaj_xizmati import SR, birlashtir, guruhlarga_ajrat, joylashtir, trekni_yoz, video_davomi
+from dublyaj_xizmati import SR, birlashtir, guruhlarga_ajrat, joylashtir, silliqla, tayanch_oraligi, trekni_yoz, video_davomi
 from kutubxona import Kutubxona
 from ovoz_xizmati import OvozXizmati
 from pdf_xizmati import PdfXizmati, fayl_izi
@@ -29,6 +29,7 @@ jurnal = logging.getLogger("boshqaruvchi")
 #   1 — Microsoft vaqtlari bo'yicha kesish;  2 — gaplar orasidagi jimlikdan kesish (v1.6.1)
 #   3 — o'lchov birliklari va pul so'z bilan aytiladi: "16km" -> "o'n olti kilometr" (v1.6.2)
 OVOZ_USULI = "6"
+SIYRAK_KADR = 10.0    # tayanch kadrlar orasi bundan uzun bo'lsa (soniya), video o'tkazilganda sezilarli qotadi
 
 
 class Boshqaruvchi:
@@ -514,6 +515,27 @@ class Boshqaruvchi:
         os.replace(vaqtinchalik, natija)
         self.dublyajni_belgila(eid, til)
         return natija
+
+    def silliqlash_kerakmi(self, fayl):
+        """Oldinga/orqaga o'tkazganda uzoq qotadigan videomi (tayanch kadrlari juda siyrak)."""
+        fayl = Path(fayl)
+        if fayl.with_suffix(".silliqsiz").exists():     # foydalanuvchi rad etgan
+            return False
+        try:
+            return tayanch_oraligi(fayl) > SIYRAK_KADR
+        except Exception as xato:                       # noqa: BLE001 — tekshiruv videoni ochishga xalaqit bermasin
+            jurnal.warning("Tayanch kadrlar tekshirilmadi: %s", xato)
+            return False
+
+    def videoni_silliqla(self, fayl):
+        fayl = Path(fayl)
+        vaqtinchalik = fayl.with_name(fayl.stem + ".silliqlanmoqda.mp4")
+        try:
+            silliqla(fayl, vaqtinchalik, lambda n: self.xabar(_("🎬 Video qayta ishlanmoqda: {foiz}%", foiz=n)))
+            os.replace(vaqtinchalik, fayl)
+        finally:
+            vaqtinchalik.unlink(missing_ok=True)
+        return fayl
 
     def dublyaj_eskimi(self, eid, til):
         """Dublyaj eski usulda (ovozi tezlashtirilgan) yasalganmi."""

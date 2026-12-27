@@ -57,6 +57,12 @@ TARJIMALAR = {
     "Oddiy pleyer": (
         "Обычный плеер",
         "Normal oynatıcı"),
+    "🎬 Video qayta ishlanmoqda: {foiz}%": (
+        "🎬 Обработка видео: {foiz}%",
+        "🎬 Video işleniyor: {foiz}%"),
+    "Bu videoni oldinga yoki orqaga o'tkazganda qotib qolishi mumkin.\n\nBir marta qayta ishlansa, qotmaydi. Uzun videoda bu ancha vaqt oladi, jarayon foizda ko'rinadi.\n\nHozir qayta ishlansinmi?": (
+        "Это видео может зависать при перемотке.\n\nПосле однократной обработки зависать не будет. Для длинного видео это займёт немало времени, ход виден в процентах.\n\nОбработать сейчас?",
+        "Bu video ileri veya geri sararken takılabilir.\n\nBir kez işlenirse takılmaz. Uzun videoda bu epey zaman alır, ilerleme yüzde olarak görünür.\n\nŞimdi işlensin mi?"),
     "Ilova ochilmadi: {xato}": ("Не удалось открыть приложение: {xato}", "Uygulama açılamadı: {xato}"),
     "Kutubxonalarni o'rnatib bo'lmadi:": ("Не удалось установить библиотеки:", "Kütüphaneler kurulamadı:"),
 

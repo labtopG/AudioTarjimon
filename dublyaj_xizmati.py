@@ -264,6 +264,66 @@ def birlashtir(video_fayl, trek, natija_fayl, xarita=None):
     return natija_fayl
 
 
+# ---------- Oldinga/orqaga o'tkazganda qotmasligi ----------
+def tayanch_oraligi(video_fayl):
+    """Ikki tayanch (to'liq) kadr orasidagi eng katta masofa, soniyada.
+
+    Pleyer faqat tayanch kadrdan boshlay oladi. Masofa katta bo'lsa, o'tkazganda oradagi hamma kadrni
+    ochib chiqadi va kuchsiz kompyuterda bir necha soniya qotadi."""
+    with av.open(str(video_fayl)) as k:
+        oqim = asosiy_video_oqimi(k)
+        try:                                    # MP4 mundarijasidan: faylni o'qib chiqmasdan
+            vaqtlar = [float(e.timestamp * oqim.time_base) for e in oqim.index_entries if e.is_keyframe]
+        except AttributeError:                  # eski PyAV
+            vaqtlar = []
+        if not vaqtlar:
+            vaqtlar = [_paket_vaqti(p) for p in k.demux(oqim) if p.is_keyframe and p.size]
+    vaqtlar = sorted(vaqtlar) + [video_davomi(video_fayl)]
+    return max((b - a for a, b in zip(vaqtlar, vaqtlar[1:])), default=0.0)
+
+
+def silliqla(video_fayl, natija_fayl, foiz=lambda n: None):
+    """Tasvirni har soniyada bitta tayanch kadr bilan H.264 ga qayta yozadi. Ovoz va kadr vaqtlari o'zgarmaydi."""
+    davom = video_davomi(video_fayl) or 1.0
+    with av.open(str(video_fayl)) as kirish, av.open(str(natija_fayl), "w") as chiqish:
+        v_kirish = asosiy_video_oqimi(kirish)
+        a_kirish = kirish.streams.audio[0] if kirish.streams.audio else None
+        kodek = "libx264" if "libx264" in av.codecs_available else "mpeg4"
+        v_chiqish = chiqish.add_stream(kodek, rate=v_kirish.average_rate or 25)
+        c = v_chiqish.codec_context
+        c.width, c.height = v_kirish.codec_context.width // 2 * 2, v_kirish.codec_context.height // 2 * 2
+        c.pix_fmt = "yuv420p"
+        c.time_base = v_kirish.time_base
+        if kodek == "libx264":
+            c.options = {"preset": "veryfast", "crf": "23"}
+        else:
+            c.bit_rate = 2_500_000
+        v_kirish.thread_type = "AUTO"
+        a_chiqish = chiqish.add_stream_from_template(a_kirish) if a_kirish else None
+        keyingi = 0.0
+        for paket in kirish.demux([o for o in (v_kirish, a_kirish) if o]):
+            bekor.tekshir()
+            if a_kirish is not None and paket.stream.index == a_kirish.index:
+                if paket.size:
+                    paket.stream = a_chiqish
+                    chiqish.mux(paket)
+                continue
+            for kadr in paket.decode():
+                if kadr.pts is None:
+                    continue
+                t = float(kadr.pts * kadr.time_base)
+                yangi = kadr.reformat(width=c.width, height=c.height, format="yuv420p")
+                yangi.pts, yangi.time_base = kadr.pts, kadr.time_base
+                yangi.pict_type = av.video.frame.PictureType.NONE
+                if t >= keyingi:
+                    yangi.pict_type = av.video.frame.PictureType.I
+                    keyingi = t + 1.0
+                    foiz(min(99, int(t * 100 / davom)))
+                chiqish.mux(v_chiqish.encode(yangi))
+        chiqish.mux(v_chiqish.encode(None))
+    return natija_fayl
+
+
 def _energiya(ovoz, qadam):
     """Har qadam (10 ms) uchun ovoz kuchi, 50 ms bo'yicha silliqlangan."""
     n = len(ovoz) // qadam
