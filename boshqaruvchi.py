@@ -100,12 +100,16 @@ class Boshqaruvchi:
     def _tingla_va_saqla(self, eid, ovoz_fayl):
         """Nutqni tinglab, gaplarni (vaqtlari bilan) va asl matnni saqlaydi. Aniqlangan tilni qaytaradi."""
         papka = self.papka(eid)
-        bolaklar, asl_til = self.video.matnga(ovoz_fayl)
+        # Darsning o'z papkasida emas: bekor qilinganda u o'chadi, tinglangan qismi esa saqlanib qolsin
+        chala = self.kutubxona.papka / "chala" / f"{eid}.json"
+        chala.parent.mkdir(parents=True, exist_ok=True)
+        bolaklar, asl_til = self.video.matnga(ovoz_fayl, chala)
         guruhlar = guruhlarga_ajrat(bolaklar)
         if not guruhlar:
             raise RuntimeError(_("Bu faylda nutq topilmadi (faqat musiqa yoki jimlik bo'lishi mumkin)."))
         json_yoz(papka / "guruhlar.json", guruhlar)
         (papka / "asl.txt").write_text("\n".join(g["matn"] for g in guruhlar), encoding="utf-8")
+        chala.unlink(missing_ok=True)
         return asl_til
 
     # ================= KOMPYUTERDAGI FAYL =================
@@ -150,7 +154,7 @@ class Boshqaruvchi:
 
     def _video_fayli(self, eid):
         topilgan = sorted(f for f in self.papka(eid).glob("video.*")
-                          if f.suffix not in (".part", ".ytdl") and f.stat().st_size > 0)
+                          if f.suffix not in (".part", ".ytdl", ".olchov") and f.stat().st_size > 0)
         return topilgan[0] if topilgan else None
 
     def asl_matn(self, eid):
@@ -442,7 +446,7 @@ class Boshqaruvchi:
         tarjimalar = (tarjimalar + [""] * len(guruhlar))[:len(guruhlar)]
 
         try:
-            kliplar = self.ovoz.kliplar(tarjimalar, til)
+            kliplar = self.ovoz.kliplar(tarjimalar, til, papka / f".kliplar_{til}")
         except RuntimeError:                     # internet yo'q — oldingi usuldagi ovoz ham bo'ladi
             if tayyor:
                 return tayyor
@@ -461,6 +465,7 @@ class Boshqaruvchi:
         os.replace(vaqtinchalik, papka / f"sinxron_{til}.mp3")
         json_yoz(papka / f"sinxron_{til}.json", {"xarita": xarita, "joylar": joylar})
         (papka / f"sinxron_{til}.usul").write_text(self.ovoz_usuli(), encoding="utf-8")
+        shutil.rmtree(papka / f".kliplar_{til}", ignore_errors=True)
         return papka / f"sinxron_{til}.mp3"
 
     def joylash_taqiqlanganmi(self, eid):
@@ -500,21 +505,46 @@ class Boshqaruvchi:
         tarjimalar = self.video_tarjimasi(eid, til).split("\n")
         tarjimalar = (tarjimalar + [""] * len(guruhlar))[:len(guruhlar)]
 
-        kliplar = self.ovoz.kliplar(tarjimalar, til)
+        davom = video_davomi(video)
+        self._joy_yetadimi(papka, davom, video.stat().st_size)
+        kliplar = self.ovoz.kliplar(tarjimalar, til, papka / f".kliplar_{til}")
         self.xabar(_("🎚 Ovoz videodagi nutq vaqtiga moslanmoqda..."))
-        trek, xarita, _joylar = joylashtir(guruhlar, kliplar, video_davomi(video))
+        trek, xarita, _joylar = joylashtir(guruhlar, kliplar, davom)
 
         self.xabar(_("🎬 Dublyaj video yig'ilmoqda..."))
         natija = papka / f"dublyaj_{til}.mp4"
         vaqtinchalik = papka / f"dublyaj_{til}.yigilmoqda.mp4"
         try:
-            birlashtir(video, trek, vaqtinchalik, xarita)
+            birlashtir(video, trek, vaqtinchalik, xarita,
+                       lambda n: self.xabar(_("🎬 Dublyaj video yig'ilmoqda: {foiz}%", foiz=n)))
         except bekor.Bekor:
             vaqtinchalik.unlink(missing_ok=True)
             raise
         os.replace(vaqtinchalik, natija)
         self.dublyajni_belgila(eid, til)
+        shutil.rmtree(papka / f".kliplar_{til}", ignore_errors=True)
+        self._olchov(natija)                     # uzun videoda bir necha soniya oladi — oynani qotirmaslik uchun hozir
+        self._olchov(video)
         return natija
+
+    @staticmethod
+    def _joy_yetadimi(papka, davom, video_hajmi):
+        """Uzun videoda diskda joy yetishini oldindan tekshiradi (soatlab ishlab, oxirida to'xtab qolmasin)."""
+        kerak = video_hajmi * 1.05 + davom * 1.4 * SR * 2
+        bosh = shutil.disk_usage(papka).free
+        if davom > 3600 and bosh < kerak:
+            raise RuntimeError(_("Diskda joy yetmaydi: {kerak} GB kerak, {bosh} GB bo'sh. Keraksiz fayllarni o'chirib, "
+                                 "qayta urinib ko'ring.", kerak=f"{kerak / 1e9:.1f}", bosh=f"{bosh / 1e9:.1f}"))
+
+    def _olchov(self, fayl):
+        """Videoning o'lchovlari {"qotgan", "oraliq"}. Bir marta hisoblanib, yonidagi faylda saqlanadi."""
+        fayl = Path(fayl)
+        belgi, izi = fayl.with_name(fayl.name + ".olchov"), [fayl.stat().st_size, int(fayl.stat().st_mtime)]
+        d = json_oqi(belgi, {})
+        if d.get("izi") != izi:
+            d = {"izi": izi, "qotgan": round(qotgan_vaqt(fayl), 2), "oraliq": round(tayanch_oraligi(fayl), 2)}
+            json_yoz(belgi, d)
+        return d
 
     def rasmi_qotadimi(self, eid, til):
         """Dublyaj eski usulda (videoni haddan tashqari sekinlashtirib) yig'ilgan va rasmi joyida turib qoladimi."""
@@ -522,7 +552,7 @@ class Boshqaruvchi:
         if not fayl or not asl:
             return False
         try:                    # ekran yozuvlarida asl videoning o'zi ham "turib qolishi" mumkin — farqiga qaraymiz
-            return qotgan_vaqt(fayl) - 2 * qotgan_vaqt(asl) > 3.0
+            return self._olchov(fayl)["qotgan"] - 2 * self._olchov(asl)["qotgan"] > 3.0
         except Exception as xato:                       # noqa: BLE001
             jurnal.warning("Video tekshirilmadi: %s", xato)
             return False
@@ -533,7 +563,7 @@ class Boshqaruvchi:
         if fayl.with_suffix(".silliqsiz").exists():     # foydalanuvchi rad etgan
             return False
         try:
-            return tayanch_oraligi(fayl) > SIYRAK_KADR
+            return self._olchov(fayl)["oraliq"] > SIYRAK_KADR
         except Exception as xato:                       # noqa: BLE001 — tekshiruv videoni ochishga xalaqit bermasin
             jurnal.warning("Tayanch kadrlar tekshirilmadi: %s", xato)
             return False

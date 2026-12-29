@@ -13,6 +13,7 @@ import bekor
 from atamalar import talaffuz
 from dublyaj_xizmati import (SR, chastotani_ozgartir, chegaralarni_guruhlarga, oraliqlarni_aniqla,
                               ovozni_ochish, yumshat)
+from klip_ombori import KlipOmbori
 from til import _
 from umumiy import MODELLAR_PAPKASI
 
@@ -147,6 +148,9 @@ class PiperOvoz:
         return natija
 
 
+BITTADA = 150        # bir so'rovda nechta gap: uzun darsning ovozi shunday bo'laklab yoziladi
+
+
 class OvozXizmati:
     OVOZLAR = {
         "uz": [EdgeOvoz("uz-UZ-SardorNeural")],
@@ -180,6 +184,36 @@ class OvozXizmati:
         """Bitta ovozli fayl (.mp3 yoki .wav) yaratadi."""
         return self._dvigatellar_bilan(til, lambda d, _j: d.yoz(matn, fayl_asosi))
 
-    def kliplar(self, matnlar, til="uz"):
-        """Har bir gap uchun alohida ovoz bo'lagi (dublyaj uchun)."""
-        return self._dvigatellar_bilan(til, lambda d, j: d.kliplar(matnlar, j))
+    def kliplar(self, matnlar, til="uz", ombor=None):
+        """Har bir gap uchun alohida ovoz bo'lagi (dublyaj uchun).
+
+        Uzun darsda kliplar ombor papkasiga (diskka) yoziladi, to'xtab qolsa keyin davom etadi."""
+        if len(matnlar) <= BITTADA:
+            return self._dvigatellar_bilan(til, lambda d, j: d.kliplar(matnlar, j))
+        return self._dvigatellar_bilan(til, lambda d, j: self._bolaklab(d, matnlar, j, ombor))
+
+    def _bolaklab(self, dvigatel, matnlar, jarayon, ombor):
+        joy = KlipOmbori(ombor, dvigatel.nom, dvigatel.surat, matnlar) if ombor is not None else None
+        natija = []
+        boshi = len(joy) if joy is not None else 0
+        for i in range(boshi, len(matnlar), BITTADA):
+            bekor.tekshir()
+            qism = matnlar[i:i + BITTADA]
+
+            def ichki(ulush, i=i, soni=len(qism)):
+                jarayon((i + ulush * soni) / len(matnlar))
+            yangi = [np.zeros(0, np.float32) for _m in qism]
+            if any(m.strip() for m in qism):
+                for kutish in (5, 20, 60, None):
+                    try:
+                        yangi = dvigatel.kliplar(qism, ichki)
+                        break
+                    except OvozXatosi:
+                        if kutish is None or i == 0:     # boshidayoq ishlamasa — darhol keyingi dvigatelga
+                            raise
+                        bekor.kut(kutish)                # yarmida uzilsa — internet qaytishini kutamiz
+            if joy is not None:
+                joy.qosh(yangi)
+            else:
+                natija += yangi
+        return joy.kliplar() if joy is not None else natija

@@ -4,12 +4,13 @@ import time
 from pathlib import Path
 
 import av
+import numpy as np
 import yt_dlp
 from faster_whisper import WhisperModel
 
 import bekor
 from til import _
-from umumiy import WHISPER_MODELI, WHISPER_KOPTILLI
+from umumiy import WHISPER_KOPTILLI, WHISPER_MODELI, json_oqi, json_yoz
 
 
 def _av_moslash():
@@ -65,6 +66,64 @@ def oqimlarni_aniqla(fayl):
             return bool(k.streams.video), bool(k.streams.audio)
     except av.error.FFmpegError:
         return False, False
+
+
+TINGLASH_SR = 16000
+PARCHA = 600          # nutq shuncha soniyalik parchalarda tinglanadi: 1 soat ovoz birdaniga ~3,3 GB xotira oladi
+
+
+def ovoz_parchalari(fayl, boshidan=0, parcha=PARCHA):
+    """Faylning ovozini parchalab beradi: (boshlanish namunasi, 16 kHz mono float32, umumiy davom soniyada).
+
+    Parcha so'z o'rtasidan emas, oxirgi 20 soniyadagi eng jim joydan kesiladi. boshidan — shu namunadan davom etish."""
+    kerak = parcha * TINGLASH_SR
+    qismlar, yigilgan, joy = [], 0, 0           # joy — qismlar boshining fayldagi o'rni
+    with av.open(str(fayl)) as k:
+        oqim = k.streams.audio[0]
+        davom = float(k.duration / av.time_base) if k.duration else 0.0
+        qayta = av.AudioResampler(format="s16", layout="mono", rate=TINGLASH_SR)
+
+        def kadrlar():
+            for paket in k.demux(oqim):
+                bekor.tekshir()
+                try:
+                    ochilgan = paket.decode()
+                except av.error.InvalidDataError:           # buzuq joyni o'tkazib yuboramiz
+                    continue
+                for kadr in ochilgan:
+                    kadr.pts = None
+                    yield from qayta.resample(kadr)
+            yield from qayta.resample(None)
+
+        def ber(massiv, boshi):
+            return boshi, massiv.astype(np.float32) / 32768, davom
+
+        for kadr in kadrlar():
+            m = kadr.to_ndarray().reshape(-1)
+            if joy < boshidan:                              # oldin tinglangan joyni o'tkazib yuboramiz
+                tashla = min(len(m), boshidan - joy)
+                joy, m = joy + tashla, m[tashla:]
+                if not len(m):
+                    continue
+            qismlar.append(m)
+            yigilgan += len(m)
+            if yigilgan >= kerak + TINGLASH_SR:             # bir oz ortiq: qisqa video ikkiga bo'linmasin
+                butun = np.concatenate(qismlar)
+                kadrcha = TINGLASH_SR // 50                 # 20 ms
+                a = max(0, kerak - 20 * TINGLASH_SR)
+                n = (kerak - a) // kadrcha
+                kuch = np.abs(butun[a:a + n * kadrcha].astype(np.float32)).reshape(n, kadrcha).mean(axis=1)
+                kuch = np.convolve(kuch, np.ones(15) / 15, mode="valid")
+                kesim = a + (int(np.argmin(kuch)) + 7) * kadrcha
+                yield ber(butun[:kesim], joy)
+                qismlar, yigilgan, joy = [butun[kesim:].copy()], len(butun) - kesim, joy + kesim
+        if yigilgan >= TINGLASH_SR // 10 or joy == 0 and yigilgan:
+            yield ber(np.concatenate(qismlar), joy)
+
+
+def _soat(t):
+    t = int(t)
+    return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60}:{t % 60:02d}"
 
 
 class VideoXizmati:
@@ -160,24 +219,46 @@ class VideoXizmati:
             raise RuntimeError(_("Videoning tasvirini yuklab bo'lmadi."))
         return fayl
 
-    def matnga(self, ovoz_fayl):
-        """Nutqni matnga aylantiradi. ([{"bosh", "oxir", "matn"}], aniqlangan_til) qaytaradi."""
+    def matnga(self, ovoz_fayl, chala_fayl=None):
+        """Nutqni matnga aylantiradi. ([{"bosh", "oxir", "matn"}], aniqlangan_til) qaytaradi.
+
+        Parchalab tinglaydi, shuning uchun video necha soat bo'lsa ham xotira yetadi. chala_fayl berilsa, har bir
+        parchadan keyin natija unga yoziladi: ish to'xtab qolsa, keyingi safar o'sha joydan davom etadi."""
+        chala = json_oqi(chala_fayl, {}) if chala_fayl else {}
+        natija, til, boshidan = chala.get("bolaklar", []), chala.get("til"), chala.get("joy", 0)
         if self._model is None:
             self.xabar(_("⏳ Nutqni tanish modeli yuklanmoqda (birinchi marta ~140 MB)..."))
             self._model = WhisperModel(self.model_olchami, device="cpu", compute_type="int8")
 
-        self.xabar(_("🎧 Nutq tinglanmoqda, bu bir necha daqiqa olishi mumkin..."))
-        bolaklar, malumot = self._model.transcribe(str(ovoz_fayl))
-        if malumot.language != "en" and WHISPER_KOPTILLI and WHISPER_KOPTILLI != self.model_olchami:
-            # Kichik model inglizchani yaxshi taniydi, arabcha va boshqa tillarni esa yomonroq
-            if self._koptilli is None:
-                self.xabar(_("🌍 Til: {til}. Aniqroq tanish uchun kattaroq model yuklanmoqda (bir marta ~480 MB)...",
-                             til=malumot.language))
-                self._koptilli = WhisperModel(WHISPER_KOPTILLI, device="cpu", compute_type="int8")
-            self.xabar(_("🎧 Nutq tinglanmoqda ({til}), bu biroz uzoqroq davom etadi...", til=malumot.language))
-            bolaklar, malumot = self._koptilli.transcribe(str(ovoz_fayl), language=malumot.language)
-        natija = []
-        for b in bolaklar:
-            natija.append({"bosh": round(b.start, 2), "oxir": round(b.end, 2), "matn": b.text.strip()})
-            self.xabar(_("🎧 Tinglanmoqda: {vaqt}", vaqt=f"{int(b.end // 60)}:{int(b.end % 60):02d}"))
-        return natija, malumot.language
+        if boshidan:
+            self.xabar(_("♻️ Oldin {vaqt} gacha tinglangan, o'sha joydan davom etamiz...",
+                         vaqt=_soat(boshidan / TINGLASH_SR)))
+        else:
+            self.xabar(_("🎧 Nutq tinglanmoqda, bu bir necha daqiqa olishi mumkin..."))
+        for joy, ovoz, davom in ovoz_parchalari(ovoz_fayl, boshidan):
+            kattasi = WHISPER_KOPTILLI and WHISPER_KOPTILLI != self.model_olchami
+            bolaklar = None
+            if til is None or til == "en" or not kattasi:
+                bolaklar, malumot = self._model.transcribe(ovoz, language=til)
+                til = til or malumot.language
+            if til != "en" and kattasi:
+                # Kichik model inglizchani yaxshi taniydi, arabcha va boshqa tillarni esa yomonroq
+                if self._koptilli is None:
+                    self.xabar(_("🌍 Til: {til}. Aniqroq tanish uchun kattaroq model yuklanmoqda (bir marta ~480 MB)...",
+                                 til=til))
+                    self._koptilli = WhisperModel(WHISPER_KOPTILLI, device="cpu", compute_type="int8")
+                    self.xabar(_("🎧 Nutq tinglanmoqda ({til}), bu biroz uzoqroq davom etadi...", til=til))
+                bolaklar, malumot = self._koptilli.transcribe(ovoz, language=til)
+            boshi, oxiri = joy / TINGLASH_SR, (joy + len(ovoz)) / TINGLASH_SR
+            for b in bolaklar:
+                bekor.tekshir()
+                bosh, oxir = min(boshi + b.start, oxiri), min(boshi + b.end, oxiri)
+                natija.append({"bosh": round(bosh, 2), "oxir": round(oxir, 2), "matn": b.text.strip()})
+                if davom:
+                    self.xabar(_("🎧 Tinglanmoqda: {vaqt} / {jami} ({foiz}%)", vaqt=_soat(oxir), jami=_soat(davom),
+                                 foiz=min(99, int(oxir * 100 / davom))))
+                else:
+                    self.xabar(_("🎧 Tinglanmoqda: {vaqt}", vaqt=_soat(oxir)))
+            if chala_fayl:
+                json_yoz(chala_fayl, {"til": til, "joy": joy + len(ovoz), "bolaklar": natija})
+        return natija, til or "en"

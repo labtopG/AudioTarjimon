@@ -1,4 +1,5 @@
 """Dublyaj: tarjima ovozini videodagi nutq vaqtiga moslab, video bilan birlashtirish."""
+import bisect
 import io
 from fractions import Fraction
 
@@ -7,10 +8,12 @@ import av.filter
 import numpy as np
 
 import bekor
+from klip_ombori import Trek
 
 SR = 24000            # dublyaj ovozining chastotasi (Hz)
 MAX_TEZLIK = 1.0      # gap sig'masa ham ovoz tezlashtirilmaydi (1.0) — video uni kutadi
 MAX_SEKIN = 2.0       # video ko'pi bilan shuncha baravar sekinlashadi, aks holda rasm qotib turgandek ko'rinadi
+UZUN_TREK = 3600      # natija bundan uzun bo'lsa (soniya), ovoz treki xotirada yig'ilmaydi
 KECHIKISH = 0.8       # ovoz tasvirdan odatda shuncha soniyagacha kechikadi; juda zich joyda ko'proq, keyin yetib oladi
 
 
@@ -120,10 +123,11 @@ def joylashtir(guruhlar, kliplar, jami_davom):
             joylar.append(None)
             continue
         bosh = max(tugun(float(guruh["bosh"]), ovoz_oxiri - KECHIKISH), ovoz_oxiri, BOSHLANISH)
-        keyingi = next((g["bosh"] for g, k in zip(guruhlar[i + 1:], kliplar[i + 1:]) if len(k)), jami_davom)
-        joy = max(keyingi - guruh["bosh"], 0.3)
-        if MAX_TEZLIK > 1 and len(klip) / SR > joy:
-            klip = tezlashtir(klip, min(len(klip) / SR / joy, MAX_TEZLIK))
+        if MAX_TEZLIK > 1:
+            keyingi = next((g["bosh"] for g, k in zip(guruhlar[i + 1:], kliplar[i + 1:]) if len(k)), jami_davom)
+            joy = max(keyingi - guruh["bosh"], 0.3)
+            if len(klip) / SR > joy:
+                klip = tezlashtir(np.asarray(klip), min(len(klip) / SR / joy, MAX_TEZLIK))
         ovoz_oxiri = bosh + len(klip) / SR
         qoyilgan.append((bosh, klip))
         joylar.append([round(bosh, 3), round(ovoz_oxiri, 3)])
@@ -133,12 +137,15 @@ def joylashtir(guruhlar, kliplar, jami_davom):
     if jami_davom - xarita[-1][0] >= 0.2:
         v0, o0 = xarita[-1]
         xarita.append([float(jami_davom), max(tabiiy, min(oxir, o0 + (jami_davom - v0) * MAX_SEKIN))])
+    xarita = [[round(v, 3), round(o, 3)] for v, o in xarita]
+    if oxir > UZUN_TREK:
+        return Trek([(int(bosh * SR), klip) for bosh, klip in qoyilgan], int(oxir * SR) + SR), xarita, joylar
     trek = np.zeros(int(oxir * SR) + SR, np.float32)
     for bosh, klip in qoyilgan:
         boshi = int(bosh * SR)
         qism = klip[:len(trek) - boshi]
         trek[boshi:boshi + len(qism)] += qism
-    return np.clip(trek, -1.0, 1.0), [[round(v, 3), round(o, 3)] for v, o in xarita], joylar
+    return np.clip(trek, -1.0, 1.0), xarita, joylar
 
 
 # ---------- Video ----------
@@ -167,7 +174,7 @@ def _vaqt_ozgartir(xarita):
     """(belgi, time_base) -> yangi belgi: kadr vaqtini xarita bo'yicha suradi (video shunday sekinlashadi)."""
     if not xarita or all(abs(v - o) < 0.001 for v, o in xarita):
         return lambda belgi, asos: belgi
-    v, o = np.array(xarita, dtype=np.float64).T
+    v, o = ([float(x) for x in ustun] for ustun in zip(*xarita))
 
     def ozgartir(belgi, asos):
         if belgi is None:
@@ -178,7 +185,8 @@ def _vaqt_ozgartir(xarita):
         elif t >= v[-1]:
             yangi = t + o[-1] - v[-1]
         else:
-            yangi = float(np.interp(t, v, o))
+            i = bisect.bisect_right(v, t)               # millionlab kadr uchun np.interp juda sekin
+            yangi = o[i - 1] + (t - v[i - 1]) * (o[i] - o[i - 1]) / (v[i] - v[i - 1])
         return int(round(yangi / float(asos)))
     return ozgartir
 
@@ -209,7 +217,7 @@ def _kodlangan_paketlar(kirish, v_kirish, v_chiqish, vaqt):
     yield from v_chiqish.encode(None)
 
 
-def _yigish(video_fayl, trek, natija_fayl, qayta_kodlash, xarita=None):
+def _yigish(video_fayl, trek, natija_fayl, qayta_kodlash, xarita=None, foiz=lambda n: None):
     vaqt_ozgartir = _vaqt_ozgartir(xarita)
     with av.open(str(video_fayl)) as kirish, av.open(str(natija_fayl), "w") as chiqish:
         v_kirish = asosiy_video_oqimi(kirish)
@@ -240,9 +248,13 @@ def _yigish(video_fayl, trek, natija_fayl, qayta_kodlash, xarita=None):
 
         ovozlar = ovoz_paketlari()
         navbatdagi = next(ovozlar, None)
+        jami, oxirgi = max(1.0, len(trek) / SR), 0
         for paket in paketlar:
             bekor.tekshir()
             vaqt = _paket_vaqti(paket)
+            if int(vaqt * 100 / jami) > oxirgi:
+                oxirgi = int(vaqt * 100 / jami)
+                foiz(min(99, oxirgi))
             # video paketidan oldin keladigan ovoz paketlarini yozamiz (aralash tartibda)
             while navbatdagi is not None and _paket_vaqti(navbatdagi) <= vaqt:
                 chiqish.mux(navbatdagi)
@@ -253,16 +265,16 @@ def _yigish(video_fayl, trek, natija_fayl, qayta_kodlash, xarita=None):
             navbatdagi = next(ovozlar, None)
 
 
-def birlashtir(video_fayl, trek, natija_fayl, xarita=None):
+def birlashtir(video_fayl, trek, natija_fayl, xarita=None, foiz=lambda n: None):
     """Video tasviriga yangi ovozni (trek) qo'shib MP4 yaratadi.
 
     Avval tasvirni o'zgartirmasdan nusxalashga urinadi. Kodek MP4'ga to'g'ri kelmasa
     (masalan eski WMV/FLV), tasvirni H.264 ga qayta kodlaydi (sekinroq).
     """
     try:
-        _yigish(video_fayl, trek, natija_fayl, qayta_kodlash=False, xarita=xarita)
+        _yigish(video_fayl, trek, natija_fayl, qayta_kodlash=False, xarita=xarita, foiz=foiz)
     except ValueError:
-        _yigish(video_fayl, trek, natija_fayl, qayta_kodlash=True, xarita=xarita)
+        _yigish(video_fayl, trek, natija_fayl, qayta_kodlash=True, xarita=xarita, foiz=foiz)
     return natija_fayl
 
 

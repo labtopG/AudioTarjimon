@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v2.9.0 — 2026-12-29
+
+- **Juda uzun videolar (o'nlab soat) ilovani yopib qo'ymaydi.** Nutq 10 daqiqalik parchalarda tinglanadi, tarjima
+  ovozi xotirada emas, diskda turadi. Oldin 1 soat ovoz ~3,3 GB xotira olardi
+- **To'xtagan joyidan davom etadi**: tinglash va ovoz yozish bekor qilinsa yoki kompyuter o'chsa, video qayta
+  qo'shilganda oldingi natija saqlanib qoladi
+- Tinglash foizi ko'rinadi; diskda joy yetmasa, oldindan aytadi
+
 ## v2.8.2 — 2026-12-27
 
 - **Rasm joyida qotib turishi tuzatildi.** Gaplar zich kelgan joyda video 15 baravargacha sekinlashar edi, endi

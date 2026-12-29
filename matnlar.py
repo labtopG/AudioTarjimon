@@ -66,6 +66,18 @@ TARJIMALAR = {
     "Bu videoning ba'zi joylarida rasm qotib turadi: u ilovaning eski versiyasida yig'ilgan.\n\nYangidan yig'ilsa, tuzaladi. Tarjima matni o'zgarmaydi, faqat ovoz qayta yoziladi. Uzun videoda bu ancha vaqt oladi.\n\nHozir yangidan yig'ilsinmi?": (
         "В некоторых местах этого видео картинка застывает: оно собрано старой версией приложения.\n\nЕсли собрать его заново, это исправится. Текст перевода не изменится, заново запишется только озвучка. Для длинного видео это займёт немало времени.\n\nСобрать заново сейчас?",
         "Bu videonun bazı yerlerinde görüntü donuyor: uygulamanın eski sürümüyle hazırlanmış.\n\nYeniden hazırlanırsa düzelir. Çeviri metni değişmez, yalnızca ses yeniden kaydedilir. Uzun videoda bu epey zaman alır.\n\nŞimdi yeniden hazırlansın mı?"),
+    "♻️ Oldin {vaqt} gacha tinglangan, o'sha joydan davom etamiz...": (
+        "♻️ Ранее прослушано до {vaqt}, продолжаем с этого места...",
+        "♻️ Daha önce {vaqt} noktasına kadar dinlendi, oradan devam ediyoruz..."),
+    "🎧 Tinglanmoqda: {vaqt} / {jami} ({foiz}%)": (
+        "🎧 Прослушивание: {vaqt} / {jami} ({foiz}%)",
+        "🎧 Dinleniyor: {vaqt} / {jami} (%{foiz})"),
+    "Diskda joy yetmaydi: {kerak} GB kerak, {bosh} GB bo'sh. Keraksiz fayllarni o'chirib, qayta urinib ko'ring.": (
+        "Не хватает места на диске: нужно {kerak} ГБ, свободно {bosh} ГБ. Удалите ненужные файлы и попробуйте снова.",
+        "Diskte yer yetmiyor: {kerak} GB gerekli, {bosh} GB boş. Gereksiz dosyaları silip yeniden deneyin."),
+    "🎬 Dublyaj video yig'ilmoqda: {foiz}%": (
+        "🎬 Собирается видео с озвучкой: {foiz}%",
+        "🎬 Dublajlı video hazırlanıyor: {foiz}%"),
     "Ilova ochilmadi: {xato}": ("Не удалось открыть приложение: {xato}", "Uygulama açılamadı: {xato}"),
     "Kutubxonalarni o'rnatib bo'lmadi:": ("Не удалось установить библиотеки:", "Kütüphaneler kurulamadı:"),
 
