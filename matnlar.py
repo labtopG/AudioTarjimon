@@ -281,9 +281,9 @@ TARJIMALAR = {
         "Google не используется, текст не покидает компьютер. Качество немного проще.",
         "Google kullanılmaz, metin bilgisayardan çıkmaz. Kalitesi biraz daha basittir."),
     "Sozlamalar": ("Настройки", "Ayarlar"),
-    "Bu dublyajning ovozi eski sozlamada yasalgan, tezroq gapirishi mumkin.\nOvoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": (
-        "Эта озвучка сделана со старыми настройками, голос может говорить быстрее.\nСкорость голоса выбирается в настройках, раздел «Озвучка».\n\nСделать заново? (текст перевода не изменится)",
-        "Bu dublajın sesi eski ayarla yapılmış, daha hızlı konuşabilir.\nSes hızı Ayarlar'daki “Çeviri sesi” bölümünden seçilir.\n\nYeniden yapılsın mı? (çeviri metni değişmez)"),
+    "Bu dublyajning ovozi eski usulda yasalgan: ba'zi atamalar noto'g'ri o'qilishi yoki ovoz tezroq gapirishi mumkin.\nOvoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": (
+        "Эта озвучка сделана старым способом: некоторые термины могут читаться неверно, а голос — говорить быстрее.\nСкорость голоса выбирается в настройках, раздел «Озвучка».\n\nСделать заново? (текст перевода не изменится)",
+        "Bu dublajın sesi eski yöntemle yapılmış: bazı terimler yanlış okunabilir veya ses daha hızlı konuşabilir.\nSes hızı Ayarlar'daki “Çeviri sesi” bölümünden seçilir.\n\nYeniden yapılsın mı? (çeviri metni değişmez)"),
     "🌐 Sahifa yuklanmoqda...": ("🌐 Загрузка страницы...", "🌐 Sayfa indiriliyor..."),
     "Sahifa tarjima qilinmoqda...": ("Страница переводится...", "Sayfa çevriliyor..."),
     "Brauzerda o'qish": ("Читать в браузере", "Tarayıcıda oku"),

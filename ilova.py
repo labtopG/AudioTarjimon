@@ -1739,7 +1739,7 @@ class Ilova:
         tayyor = self.b.tayyor_dublyaj(eid, til)
         if tayyor and not self.band and self.b.dublyaj_eskimi(eid, til):
             if messagebox.askyesno(_("Dublyajni ko'rish"),
-                                   _("Bu dublyajning ovozi eski sozlamada yasalgan, tezroq gapirishi mumkin.\n"
+                                   _("Bu dublyajning ovozi eski usulda yasalgan: ba'zi atamalar noto'g'ri o'qilishi yoki ovoz tezroq gapirishi mumkin.\n"
                                      "Ovoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\n"
                                      "Yangidan yasalsinmi? (tarjima matni o'zgarmaydi)")):
                 self._fonda(lambda: self.b.dublyajni_yangila(eid, til), self._video_och)

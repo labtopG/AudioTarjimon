@@ -1,5 +1,10 @@
 # O'zgarishlar tarixi
 
+## v2.9.1 — 2026-12-29
+
+- **Ovoz `x`, `y`, `z`, `i`, `n` kabi harflarni to'g'ri aytadi**: "xi", "yi" emas, "iks", "igrek", "zet", "ay", "en"
+- Inglizcha qolgan kod so'zlari (`while`, `true`, `JSON`, `URL`, `Wi-Fi`...) aytilishi bo'yicha o'qiladi
+
 ## v2.9.0 — 2026-12-29
 
 - **Juda uzun videolar (o'nlab soat) ilovani yopib qo'ymaydi.** Nutq 10 daqiqalik parchalarda tinglanadi, tarjima

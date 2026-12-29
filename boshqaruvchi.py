@@ -28,7 +28,8 @@ jurnal = logging.getLogger("boshqaruvchi")
 # yasalgan ovozlar (masalan, gap boshi kesilganlari) keyingi safar avtomatik qayta yasaladi.
 #   1 — Microsoft vaqtlari bo'yicha kesish;  2 — gaplar orasidagi jimlikdan kesish (v1.6.1)
 #   3 — o'lchov birliklari va pul so'z bilan aytiladi: "16km" -> "o'n olti kilometr" (v1.6.2)
-OVOZ_USULI = "6"
+#   7 — yolg'iz harflar va kod so'zlari to'g'ri o'qiladi: "x" -> "iks", "while" -> "vayl" (v2.9.1)
+OVOZ_USULI = "7"
 SIYRAK_KADR = 10.0    # tayanch kadrlar orasi bundan uzun bo'lsa (soniya), video o'tkazilganda sezilarli qotadi
 
 

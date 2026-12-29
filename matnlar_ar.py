@@ -136,7 +136,7 @@ ARABCHA = {
     "Doim oflayn": "بلا إنترنت دائمًا",
     "Google ishlatilmaydi, matn kompyuterdan chiqmaydi. Sifati biroz soddaroq.": "لا يُستخدم Google ولا يغادر النص حاسوبك. الجودة أبسط قليلًا.",
     "Sozlamalar": "الإعدادات",
-    "Bu dublyajning ovozi eski sozlamada yasalgan, tezroq gapirishi mumkin.\nOvoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": "أُعدّ صوت هذه الدبلجة بإعداد قديم وقد يتكلم أسرع.\nتُختار سرعة الصوت من الإعدادات، قسم «صوت الترجمة».\n\nهل تريد إعدادها من جديد؟ (لن يتغير نص الترجمة)",
+    "Bu dublyajning ovozi eski usulda yasalgan: ba'zi atamalar noto'g'ri o'qilishi yoki ovoz tezroq gapirishi mumkin.\nOvoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\nYangidan yasalsinmi? (tarjima matni o'zgarmaydi)": "أُعدّ صوت هذه الدبلجة بطريقة قديمة: قد تُقرأ بعض المصطلحات خطأً أو يتكلم الصوت أسرع.\nتُختار سرعة الصوت من الإعدادات، قسم «صوت الترجمة».\n\nهل تريد إعدادها من جديد؟ (لن يتغير نص الترجمة)",
     "🌐 Sahifa yuklanmoqda...": "🌐 جارٍ تنزيل الصفحة...",
     "Sahifa tarjima qilinmoqda...": "جارٍ ترجمة الصفحة...",
     "Brauzerda o'qish": "القراءة في المتصفح",

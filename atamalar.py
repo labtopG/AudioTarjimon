@@ -406,6 +406,69 @@ def raqamlarni_soz(matn, til, birliklarsiz=False):
     return _SON.sub(almashtir, matn)
 
 
+# ---------- Yolg'iz harflar va kod so'zlari ----------
+# O'zbekcha ovoz "x" ni "xi", "y" ni "yi" deb o'qiydi. Matematikadagi nomi bilan yozamiz.
+# "a", "e", "o" o'zi ham to'g'ri o'qiladi; "u" esa o'zbekcha so'z (u keldi) — ularga tegmaymiz.
+_HARFLAR = {
+    "uz": {"x": "iks", "y": "igrek", "z": "zet", "b": "bi", "c": "si", "d": "di", "f": "ef", "g": "ji", "h": "eych",
+           "i": "ay", "j": "jey", "k": "key", "l": "el", "m": "em", "n": "en", "p": "pi", "q": "kyu", "r": "ar",
+           "s": "es", "t": "ti", "v": "vi", "w": "dabl yu"},
+    "ru": {"x": "икс", "y": "игрек", "z": "зет", "i": "ай", "j": "джей", "k": "кей", "n": "эн"},
+    "tr": {"x": "iks", "q": "kyu", "w": "dabılyu"},
+}
+# Tarjimada inglizcha qolib ketgan kod so'zlari. Lug'atdan farqi: bular tarjimadan HIMOYALANMAYDI
+# ("list" oddiy gapda "ro'yxat" bo'laversin), faqat matnda inglizcha tursa, to'g'ri o'qiladi.
+_KOD_SOZLARI = {
+    "print": "print", "input": "input", "while": "vayl", "for": "for", "if": "if", "else": "els", "elif": "elif",
+    "true": "tru", "false": "fols", "none": "nan", "null": "nal", "return": "ritorn", "break": "breyk",
+    "continue": "kontinyu", "def": "def", "class": "klas", "import": "import", "list": "list", "tuple": "tapl",
+    "dict": "dikt", "string": "string", "int": "int", "integer": "intejer", "float": "flout", "double": "dabl",
+    "bool": "bul", "boolean": "bulean", "char": "char", "void": "void", "array": "arrey", "loop": "lup",
+    "range": "reynj", "file": "fayl", "code": "kod", "size": "sayz", "type": "tayp", "value": "velyu",
+    "name": "neym", "key": "ki", "index": "indeks", "append": "append", "try": "tray", "except": "eksept",
+    "update": "apdeyt", "download": "daunlod", "software": "softver", "hardware": "hardver", "framework": "freymvork",
+    "compiler": "kompayler", "debug": "dibag", "frontend": "frontend", "backend": "bekend", "github": "githab",
+    "json": "jeyson", "url": "yu ar el", "http": "eych ti ti pi", "https": "eych ti ti pi es", "ssh": "es es eych",
+    "dns": "di en es", "xml": "eks em el", "pdf": "pi di ef", "csv": "si es vi", "ide": "ay di i", "id": "ay di",
+    "ui": "yu ay", "gui": "gui", "oop": "o o pi", "ssd": "es es di", "gps": "ji pi es", "led": "led",
+    "pwm": "pi dabl yu em", "wi-fi": "vay fay", "wifi": "vay fay",
+}
+_KOD_NAQSHI = re.compile(
+    r"(?<![\w'’ʻʼ‘`])(" + "|".join(re.escape(k) for k in sorted(_KOD_SOZLARI, key=len, reverse=True)) + r")"
+    r"(?=" + _QOSHIMCHA + r"(?![\w'’ʻʼ‘`]))", re.IGNORECASE)
+_KELISHIK = r"(?:ning|lar|dagi|dan|da|ga|ka|ni|chi|inchi|dir)"
+_APOSTROF = "'’ʻʼ‘`"
+# x, y, z — o'zgaruvchi va o'qlar: "2x", "x1", "x-ni", "self.x" ham tanilsin. "X asr" (rim raqami) esa yo'q
+_XYZ = re.compile(rf"(?<![^\W\d])(?<![{_APOSTROF}])([xyzXYZ])(?=\d|[-{_APOSTROF}]?{_KELISHIK}?(?![^\W\d{_APOSTROF}]))"
+                  r"(?!\s+(?:asr|bob\b))")
+# Qolgan harflar faqat butunlay yolg'iz tursa. Sondan keyin birlik bo'ladi ("5 m"), "A. Navoiy" — ism
+_HARF = re.compile(rf"(?<![\w.°/\\:{_APOSTROF}-])(?<!\d )([b-df-hj-np-tvwB-DF-HJ-NP-TVWi])"
+                   rf"(?=[-{_APOSTROF}]{_KELISHIK}(?!\w)|(?![\w{_APOSTROF}:/\\-]))"
+                   r"(?!\.\s?[A-ZА-Я]|\s+(?:asr|bob\b))")
+_OLCHAM = re.compile(r"(?<=\d)\s?[xX×]\s?(?=\d)")            # 1920x1080
+
+
+def harflarni_soz(matn, til):
+    """Yolg'iz lotin harflari va kod so'zlarini aytilishi bo'yicha yozadi (faqat ovoz uchun)."""
+    nomlar = _HARFLAR.get(til)
+    if not nomlar:
+        return matn
+    if til == "uz":
+        matn = _KOD_NAQSHI.sub(lambda m: _KOD_SOZLARI[m.group(1).lower()], matn)
+    matn = _OLCHAM.sub({"uz": " ga ", "ru": " на ", "tr": " çarpı "}[til], matn)
+
+    def almashtir(m):
+        nom = nomlar.get(m.group(1).lower())
+        if not nom:
+            return m.group(0)
+        oldi = " " if m.start() and matn[m.start() - 1].isdigit() else ""       # 2x -> 2 iks
+        keyin = " " if matn[m.end():m.end() + 1].isdigit() else ""               # x1 -> iks 1
+        return oldi + nom + keyin
+    matn = _HARF.sub(almashtir, _XYZ.sub(almashtir, matn))
+    # "iks-ni" -> "iksni": chiziqchada ovoz to'xtab qolmasin
+    return re.sub(rf"\b({'|'.join(nomlar.values())})[-{_APOSTROF}](?={_KELISHIK}\b)", r"\1", matn)
+
+
 def talaffuz(matn, til):
     """Ovozga beriladigan matn: atamalar aytilishi bo'yicha, raqamlar so'z bilan yoziladi."""
     lug = lugat()
@@ -413,5 +476,6 @@ def talaffuz(matn, til):
         aytilishi = lug[atama].get(til)
         if aytilishi:
             matn = _naqsh(atama, True).sub(lambda _m, a=aytilishi: a, matn)
+    matn = harflarni_soz(matn, til)
     matn = raqamlarni_soz(matn, til)
     return uz_imlo(matn) if til == "uz" else matn
