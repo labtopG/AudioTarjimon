@@ -9,12 +9,12 @@ import re
 _BELGILAR = set("""python javascript java linux ubuntu terminal github git variable variables function functions compiler
 code coding programming programmer programmers syntax boolean algorithm html css sql api arduino firmware ardupilot
 integer integers array arrays database server software debug debugging class import keyword loop loops string strings
-backend frontend framework""".split())
+backend frontend framework bool int elif cout endl void nullptr pointer pointers compile else""".split())
 _CHEGARA = 4
 
 ATAMALAR = {
     "for loop": "for sikli", "while loop": "while sikli", "infinite loop": "cheksiz sikl", "nested loop": "ichma-ich sikl",
-    "loop": "sikl", "string": "satr", "f-string": "f-satr", "float": "float", "tuple": "tuple", "boolean": "boolean",
+    "loop": "sikl",
     "if statement": "if operatori", "else statement": "else operatori", "print statement": "print buyrugʻi",
     "return statement": "return operatori", "import statement": "import buyrugʻi",
     "print function": "print funksiyasi", "input function": "input funksiyasi",
@@ -28,14 +28,14 @@ ATAMALAR = {
     "autopilot": "avtopilot", "waypoint": "marshrut nuqtasi", "throttle": "gaz",
 }
 _KOPLIK = {"repository": "repositories"}
-# Atama bo'lmagan holatlar: "commit to", "branch out", "thread the needle", "string together"
+# Atama bo'lmagan holatlar: "commit to", "branch out", "thread the needle"
 _FEL = r"(?!\s+(?:to|out|off|together|up|the|yourself)\b)"
-_FELLI = {"commit", "branch", "thread", "string", "loop", "float", "script"}
+_FELLI = {"commit", "branch", "thread", "loop", "script"}
 
 
-def texnikmi(matn):
+def texnikmi(matn, chegara=_CHEGARA):
     sozlar = set(re.findall(r"[a-z]+", matn.lower()))
-    return len(sozlar & _BELGILAR) >= _CHEGARA
+    return len(sozlar & _BELGILAR) >= chegara
 
 
 def _naqsh():

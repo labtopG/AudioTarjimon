@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v2.11.1 — 2026-12-30
+
+- **Kod so'zlari o'z holida qoladi va to'g'ri aytiladi**: if, else, bool, true, false, int, string, cout...
+  Oddiy gapdagi "if" esa "agar" deb tarjima bo'laveradi. Video, PDF va saytlarda, hamma tilda
+- Butunlay koddan iborat qatorlar tarjima qilinmaydi; "x == 5" — "iks teng besh" deb o'qiladi
+
 ## v2.11.0 — 2026-12-30
 
 - **Inglizcha qolgan so'zlar avtomatik to'g'ri o'qiladi** (117 ming so'zlik CMUdict lug'ati). So'zlarni qo'lda

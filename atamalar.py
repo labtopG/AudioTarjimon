@@ -19,6 +19,7 @@ Lug'at: malumotlar/lugat.json. Unga o'zingiz yangi so'z qo'shishingiz mumkin:
 import json
 import re
 
+import kod_sozlari
 import texnik_lugat
 from umumiy import MALUMOTLAR
 
@@ -161,22 +162,24 @@ def _atamalar_tartibda(lugat_):
     return sorted(lugat_, key=len, reverse=True)
 
 
-def himoya(matn, texnik=False):
+def himoya(matn, texnik=None):
     """Atamalarni XQ<n>X belgilariga almashtiradi. (yangi_matn, {n: asl_atama}) qaytaradi.
-    texnik=True: dasturlash atamalari ham ("loop") himoyalanadi va o'rniga o'zbekchasi ("sikl") qaytadi."""
+    texnik — maqsad til (faqat dasturlash darsida beriladi): kod so'zlari ("if", "bool", "true") ham o'z holida
+    qoladi, "uz" bo'lsa atamalarning o'zbekchasi ("loop" -> "sikl") qo'yiladi."""
     xarita = {}
-    for atama in _atamalar_tartibda(lugat()):
-        def almashtir(m):
-            n = len(xarita)
-            xarita[n] = m.group(0)
-            return f"XQ{n}X"
-        matn = _naqsh(atama, False).sub(almashtir, matn)
+
+    def belgi(asl):
+        n = len(xarita)
+        xarita[n] = asl
+        return f"XQ{n}X"
     if texnik:
-        def ozbekcha(m):
-            n = len(xarita)
-            xarita[n] = texnik_lugat.ozbekchasi(m.group(0))
-            return f"XQ{n}X"
-        matn = texnik_lugat.NAQSH.sub(ozbekcha, matn)
+        matn = kod_sozlari.kodni_himoyala(matn, belgi)
+    for atama in _atamalar_tartibda(lugat()):
+        matn = _naqsh(atama, False).sub(lambda m: belgi(m.group(0)), matn)
+    if texnik == "uz":
+        matn = texnik_lugat.NAQSH.sub(lambda m: belgi(texnik_lugat.ozbekchasi(m.group(0))), matn)
+    if texnik:
+        matn = kod_sozlari.himoyala(matn, belgi)
     return matn, xarita
 
 
@@ -440,7 +443,15 @@ KOD_SOZLARI = {
     "json": "jeyson", "url": "yu ar el", "http": "eych ti ti pi", "https": "eych ti ti pi es", "ssh": "es es eych",
     "dns": "di en es", "xml": "eks em el", "pdf": "pi di ef", "csv": "si es vi", "ide": "ay di i", "id": "ay di",
     "ui": "yu ay", "gui": "gui", "oop": "o o pi", "ssd": "es es di", "gps": "ji pi es", "led": "led",
-    "pwm": "pi dabl yu em", "wi-fi": "vay fay", "wifi": "vay fay",
+    "pwm": "pi dabl yu em", "cout": "si aut", "cin": "si in", "cerr": "si er", "endl": "end el", "std": "es ti di",
+    "nullptr": "nal pointer", "printf": "print ef", "scanf": "skan ef", "str": "string", "const": "konst",
+    "struct": "strakt", "enum": "inam", "namespace": "neymspeys", "iostream": "ay ou strim", "sizeof": "sayz of",
+    "len": "len", "main": "meyn", "init": "init", "self": "self", "switch": "svich", "case": "keys",
+    "default": "difolt", "catch": "kech", "throw": "trou", "public": "pablik", "private": "prayvit",
+    "protected": "protektid", "static": "statik", "lambda": "lambda", "yield": "yild", "raise": "reyz",
+    "assert": "asert", "pass": "pas", "finally": "faynali", "args": "args", "kwargs": "kvargs", "async": "eysink",
+    "await": "eveyt", "typedef": "tayp def", "constexpr": "konst ekspr", "bools": "bullar", "strings": "stringlar",
+    "ints": "intlar", "chars": "charlar", "floats": "floutlar", "tuples": "tapllar", "booleans": "bulean qiymatlar", "wi-fi": "vay fay", "wifi": "vay fay",
 }
 _KOD_NAQSHI = re.compile(
     r"(?<![\w'’ʻʼ‘`])(" + "|".join(re.escape(k) for k in sorted(KOD_SOZLARI, key=len, reverse=True)) + r")"
@@ -457,13 +468,48 @@ _HARF = re.compile(rf"(?<![\w.°/\\:{_APOSTROF}-])(?<!\d )([b-df-hj-np-tvwB-DF-H
 _OLCHAM = re.compile(r"(?<=\d)\s?[xX×]\s?(?=\d)")            # 1920x1080
 
 
+# O'zbekcha yozuvdagi aytilishni kirill va turk yozuviga o'tkazish ("vayl" -> "вайл")
+_KIRILL = {"sh": "ш", "ch": "ч", "ya": "я", "yu": "ю", "yo": "ё", "ye": "е", "a": "а", "b": "б", "d": "д", "e": "э", "f": "ф", "g": "г",
+           "h": "х", "i": "и", "j": "дж", "k": "к", "l": "л", "m": "м", "n": "н", "o": "о", "p": "п", "q": "к", "r": "р",
+           "s": "с", "t": "т", "u": "у", "v": "в", "y": "й", "z": "з"}
+_TURK = {"sh": "ş", "ch": "ç", "j": "c"}
+_TURKCHA_SOZLAR = {"file", "def", "for", "main", "led", "class", "pass"}      # turkchada boshqa so'z yoki o'zi to'g'ri
+
+
+def _kod_aytilishi(soz, til):
+    uz = KOD_SOZLARI[soz.lower()]
+    if til == "uz":
+        return uz
+    if til == "tr":
+        return soz if soz.lower() in _TURKCHA_SOZLAR else re.sub("sh|ch|j", lambda m: _TURK[m.group(0)], uz)
+    if uz.endswith("lar") and soz.lower().endswith("s"):
+        return soz                                       # ruscha ko'plik boshqacha
+    kirill = re.sub("|".join(sorted(_KIRILL, key=len, reverse=True)), lambda m: _KIRILL[m.group(0)], uz)
+    return re.sub(r"(?<=[бвгдзклмнпрстфхчш])э", "е", kirill)
+
+
+_AMALLAR = [("==", "teng"), ("!=", "teng emas"), (">=", "katta yoki teng"), ("<=", "kichik yoki teng"),
+            ("&&", "va"), ("||", "yoki")]
+
+
+def _belgilarni_soz(matn):
+    """x == 5 -> x teng 5. Yolg'iz > va < faqat son yoki bitta harf oldida ("Sozlamalar > Ekran" emas)."""
+    for belgi, soz in _AMALLAR:
+        matn = re.sub(rf"(?<=[\w)\]\"'])\s*{re.escape(belgi)}\s*(?=[\w(\"'!-])", f" {soz} ", matn)
+    matn = re.sub(r"(?<=[\w)\]])\s+=\s+(?=[\w(\"'\[-])", " teng ", matn)
+    for belgi, soz in ((">", "katta"), ("<", "kichik")):
+        matn = re.sub(rf"(?<=[\w)])\s+{belgi}\s+(?=\d|[a-zA-Z]\b)", f" {soz} ", matn)
+    return re.sub(r"(?<=\w)::(?=\w)", " ", matn)
+
+
 def harflarni_soz(matn, til):
     """Yolg'iz lotin harflari va kod so'zlarini aytilishi bo'yicha yozadi (faqat ovoz uchun)."""
     nomlar = _HARFLAR.get(til)
     if not nomlar:
         return matn
     if til == "uz":
-        matn = _KOD_NAQSHI.sub(lambda m: KOD_SOZLARI[m.group(1).lower()], matn)
+        matn = _belgilarni_soz(matn)
+    matn = _KOD_NAQSHI.sub(lambda m: _kod_aytilishi(m.group(1), til), matn)
     matn = _OLCHAM.sub({"uz": " ga ", "ru": " на ", "tr": " çarpı "}[til], matn)
 
     def almashtir(m):

@@ -31,7 +31,8 @@ jurnal = logging.getLogger("boshqaruvchi")
 #   3 — o'lchov birliklari va pul so'z bilan aytiladi: "16km" -> "o'n olti kilometr" (v1.6.2)
 #   7 — yolg'iz harflar va kod so'zlari to'g'ri o'qiladi: "x" -> "iks", "while" -> "vayl" (v2.9.1)
 #   8 — tarjimada inglizcha qolgan so'zlar avtomatik to'g'ri o'qiladi: "thread" -> "tred" (v2.11.0)
-OVOZ_USULI = "8"
+#   9 — if, else, bool, true, cout va "==" kabi kod so'zlari hamma tilda to'g'ri aytiladi (v2.11.1)
+OVOZ_USULI = "9"
 SIYRAK_KADR = 10.0    # tayanch kadrlar orasi bundan uzun bo'lsa (soniya), video o'tkazilganda sezilarli qotadi
 
 

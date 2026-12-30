@@ -21,6 +21,7 @@ import ai_tarjima
 import bekor
 import oflayn_tarjima
 import atamalar
+import kod_sozlari
 import texnik_lugat
 import uz_tahrir
 from sodda_til import soddalashtir
@@ -48,6 +49,7 @@ class TarjimaXizmati:
         self._google_toxtagan = 0.0
         self._ai_toxtagan = 0.0
         self._texnik = False             # hozirgi dars dasturlash haqidami (texnik_lugat)
+        self._dars_ichida = False
         self._uzun = False               # ko'p bo'lakli ish: sifat tezlikdan muhimroq
 
     def _ai_ishlaydimi(self):
@@ -115,12 +117,27 @@ class TarjimaXizmati:
                 bekor.kut(5)
 
     def _himoyali_sorov(self, matn, manba, maqsad):
+        """Butunlay dastur kodidan iborat qatorlar tarjima qilinmaydi, qolgani himoya bilan tarjima qilinadi."""
+        qatorlar = matn.split("\n")
+        gaplar = [i for i, q in enumerate(qatorlar) if not kod_sozlari.kod_qatorimi(q)]
+        if len(gaplar) == len(qatorlar):
+            return self._gaplarni_tarjima(matn, manba, maqsad)
+        if any(qatorlar[i].strip() for i in gaplar):
+            tarjima = self._gaplarni_tarjima("\n".join(qatorlar[i] for i in gaplar), manba, maqsad).split("\n")
+            if len(tarjima) != len(gaplar):          # qatorlar qo'shilib ketgan: har birini alohida
+                tarjima = [self._gaplarni_tarjima(qatorlar[i], manba, maqsad).replace("\n", " ")
+                           if qatorlar[i].strip() else "" for i in gaplar]
+            for i, q in zip(gaplar, tarjima):
+                qatorlar[i] = q
+        return "\n".join(qatorlar)
+
+    def _gaplarni_tarjima(self, matn, manba, maqsad):
         """Atamalarni (Rust, Linux, C++ ...) tarjimadan himoyalab tarjima qiladi.
         Google belgilarni buzib yuborsa, xavfsizlik uchun himoyasiz tarjimaga qaytamiz."""
         natija = None
         oldingi = None
         # Avval texnik atamalar bilan; belgilar buzilsa — faqat nomlar himoyasi bilan
-        for texnik in (True, False) if self._texnik and maqsad == "uz" else (False,):
+        for texnik in (maqsad, None) if self._texnik else (None,):
             himoyalangan, xarita = atamalar.himoya(matn, texnik)
             if not xarita or himoyalangan == oldingi:
                 continue
@@ -133,6 +150,9 @@ class TarjimaXizmati:
             natija = self._xavfsiz_sorov(matn, manba, maqsad)
         if maqsad == "uz":
             natija = atamalar.uz_imlo(natija)
+            if self._texnik:                         # "print" — qog'ozga emas, ekranga
+                natija = re.sub(r"(?i:\bekran(?:da|ga)\s+)?\b([Cc])hop\s+et",
+                                lambda m: ("E" if m.group(0)[0].isupper() else "e") + "kranga chiqar", natija)
         natija = soddalashtir(natija, maqsad)     # kitobiy so'zlar -> oddiy so'zlar
         return uz_tahrir.tahrir(natija) if maqsad == "uz" else natija
 
@@ -194,7 +214,11 @@ class TarjimaXizmati:
             if tarjima is not None:
                 pass
             elif len(guruh) == 1 and len(guruh[0]) >= self.chegara:
-                tarjima = [self.tarjima(guruh[0], manba, maqsad).replace("\n", " ")]
+                self._dars_ichida = True
+                try:
+                    tarjima = [self.tarjima(guruh[0], manba, maqsad).replace("\n", " ")]
+                finally:
+                    self._dars_ichida = False
             else:
                 tarjima = [q.strip() for q in self._himoyali_sorov("\n".join(guruh), manba, maqsad).split("\n")]
             if len(tarjima) != len(guruh):
@@ -259,8 +283,8 @@ class TarjimaXizmati:
             if ai is not None:
                 return "\n".join(ai)
         bolaklar = self._bolaklarga_bol(matn)
-        if len(matn) > 300:              # kitob sahifasi; qisqa bo'lak dars bilan birga baholangan
-            self._texnik = texnik_lugat.texnikmi(matn)
+        if not self._dars_ichida:        # kitob sahifasi yoki "Tez tarjima"
+            self._texnik = texnik_lugat.texnikmi(matn, 4 if len(matn) > 300 else 2)
         natijalar = []
         for raqam, bolak in enumerate(bolaklar, start=1):
             if len(bolaklar) > 1:

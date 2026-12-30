@@ -35,9 +35,11 @@ word-for-word calque of the source.
 - Use clear modern literary Uzbek that both an ordinary reader and an educated reader understand. Prefer
   native Uzbek words over needless Russian or Arabic-Persian borrowings, but keep established terms.
 - Keep product names, people's names, code, keywords and function names as they are (C++, Python, Linux,
-  print, while, x). Translate the explanation around them. In programming lessons use the terms Uzbek
-  programmers really say: loop = sikl, string = satr, variable = oʻzgaruvchi, function = funksiya,
-  thread = oqim, array = massiv; never calques such as halqa, ip, haydovchi (driver = drayver) or
+  print, while, x). Keep code words in their original form whenever they mean the language construct or value:
+  if, else, for, while, bool, true, false, int, string, return... ("if operatori", "true qaytaradi"), but
+  translate an ordinary English "if" as agar. Translate the explanation around them. In programming lessons use the terms Uzbek
+  programmers really say: loop = sikl, variable = oʻzgaruvchi, function = funksiya,
+  thread = oqim, array = massiv; never calques such as halqa, haydovchi (driver = drayver) or
   chop etish for printing to the screen (= ekranga chiqarish). Keep numbers exactly.
 - The text is often automatic speech recognition: silently repair obvious mishearings from context.
 - Religious or classical Arabic texts: translate respectfully and accurately in the established Uzbek
