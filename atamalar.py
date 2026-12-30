@@ -179,7 +179,7 @@ def himoya(matn, texnik=None):
     if texnik == "uz":
         matn = texnik_lugat.NAQSH.sub(lambda m: belgi(texnik_lugat.ozbekchasi(m.group(0))), matn)
     if texnik:
-        matn = kod_sozlari.himoyala(matn, belgi)
+        matn = kod_sozlari.himoyala(matn, belgi, texnik)
     return matn, xarita
 
 
@@ -443,7 +443,7 @@ KOD_SOZLARI = {
     "json": "jeyson", "url": "yu ar el", "http": "eych ti ti pi", "https": "eych ti ti pi es", "ssh": "es es eych",
     "dns": "di en es", "xml": "eks em el", "pdf": "pi di ef", "csv": "si es vi", "ide": "ay di i", "id": "ay di",
     "ui": "yu ay", "gui": "gui", "oop": "o o pi", "ssd": "es es di", "gps": "ji pi es", "led": "led",
-    "pwm": "pi dabl yu em", "cout": "si aut", "cin": "si in", "cerr": "si er", "endl": "end el", "std": "es ti di",
+    "pwm": "pi dabl yu em", "cout": "si aut", "xor": "iks or", "and": "end", "bitwise": "bitvayz", "unsigned": "ansaynd", "signed": "saynd", "cin": "si in", "cerr": "si er", "endl": "end el", "std": "es ti di",
     "nullptr": "nal pointer", "printf": "print ef", "scanf": "skan ef", "str": "string", "const": "konst",
     "struct": "strakt", "enum": "inam", "namespace": "neymspeys", "iostream": "ay ou strim", "sizeof": "sayz of",
     "len": "len", "main": "meyn", "init": "init", "self": "self", "switch": "svich", "case": "keys",
@@ -473,7 +473,7 @@ _KIRILL = {"sh": "ш", "ch": "ч", "ya": "я", "yu": "ю", "yo": "ё", "ye": "е
            "h": "х", "i": "и", "j": "дж", "k": "к", "l": "л", "m": "м", "n": "н", "o": "о", "p": "п", "q": "к", "r": "р",
            "s": "с", "t": "т", "u": "у", "v": "в", "y": "й", "z": "з"}
 _TURK = {"sh": "ş", "ch": "ç", "j": "c"}
-_TURKCHA_SOZLAR = {"file", "def", "for", "main", "led", "class", "pass"}      # turkchada boshqa so'z yoki o'zi to'g'ri
+_TURKCHA_SOZLAR = {"file", "def", "for", "main", "led", "class", "pass", "and", "string"}      # turkchada boshqa so'z yoki o'zi to'g'ri
 
 
 def _kod_aytilishi(soz, til):
@@ -489,7 +489,7 @@ def _kod_aytilishi(soz, til):
 
 
 _AMALLAR = [("==", "teng"), ("!=", "teng emas"), (">=", "katta yoki teng"), ("<=", "kichik yoki teng"),
-            ("&&", "va"), ("||", "yoki")]
+            ("&&", "end"), ("||", "or")]
 
 
 def _belgilarni_soz(matn):

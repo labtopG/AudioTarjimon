@@ -11,7 +11,7 @@ import re
 
 _DOIM = """bool boolean int str char void elif nullptr null cout cin cerr endl printf scanf println struct enum typedef
 constexpr const namespace stdin stdout stderr args kwargs lambda float tuple dict len std iostream size_t uint
-async await sizeof malloc instanceof bools ints chars floats tuples booleans string strings argv argc def""".split()
+async await sizeof malloc instanceof bools ints chars floats tuples booleans string strings argv argc def unsigned xor bitwise bitmask bitset unordered_map""".split()
 
 # Kod so'zi bo'lishi mumkin bo'lgan oddiy so'zlar: faqat yonidagi so'zga qarab
 _KALIT = """if else for while return break continue print input list class try except catch finally import switch
@@ -25,7 +25,9 @@ _ORA = r"(?:\s*[,/\-]\s*|\s+)(?:(?:and|or)\s+)?(?:(?:an?|the)\s+)?"
 _JUFTLAR = [("if", "else if"), ("if", "else"), ("if", "elif"), ("elif", "else"), ("else", "if"), ("for", "while"),
             ("while", "for"), ("try", "except"), ("try", "catch"), ("except", "finally"), ("catch", "finally"),
             ("switch", "case"), ("break", "continue"), ("true", "false"), ("false", "true"), ("do", "while"),
-            ("public", "private"), ("private", "public"), ("private", "protected"), ("new", "delete")]
+            ("public", "private"), ("private", "public"), ("private", "protected"), ("new", "delete"),
+            ("float", "double"), ("double", "float"), ("int", "double"), ("double", "int"), ("long", "long"), ("long", "double"),
+            ("unsigned", "int"), ("unsigned", "long"), ("signed", "unsigned"), ("map", "set"), ("struct", "class"), ("class", "struct")]
 
 _CHAQIRUV = re.compile(r"(?<![\w])(?:[A-Za-z_][\w]*(?:\.|::|->))*[A-Za-z_]\w*\((?!e?s\))[^()\n]{0,80}\);?")
 _NOM = re.compile(r"(?<![\w])(?:std::\w+|__\w+__|[a-z]+_\w+|[a-z]+[A-Z][a-z]\w*|#include\s*[<\"][\w./]+[>\"]|&&|\|\|)(?!\w)")
@@ -37,6 +39,20 @@ _OLDIDA = re.compile(rf"(?:(?<=keyword )|(?<=keywords )|(?<=the word )|(?<=opera
 _ARTIKL = re.compile(r"(?:(?<=\ban )|(?<=\bthe ))(?:if|else|elif)(?![\w'’])", re.I)
 _JUFT_N = re.compile("|".join(rf"(?<![\w'’-])(?P<a{i}>{a})(?P<o{i}>{_ORA})(?P<b{i}>{b.replace(' ', chr(92) + 's+')})(?![\w'’])"
                               for i, (a, b) in enumerate(_JUFTLAR)), re.I)
+# Mantiqiy amallar: "logical and", "bitwise or", "AND gate", "and, or and not". Oddiy "va" ga tegilmaydi
+_MANTIQ = re.compile(r"(?<![\w'’-])(?:(?i:(?<=logical )|(?<=bitwise )|(?<=boolean )|(?<=bit wise ))(?i:and|or|not|xor)|"
+                     r"(?i:and|or|not|xor)(?=\s+gates?\b)|(?:AND|OR|NOT|XOR))(?![\w'’])")
+_MANTIQ_JUFT = re.compile(r"(?<![\w'’-])(?P<a>and|or|not|xor)(?P<o>\s*,\s*(?:and\s+)?|\s+and\s+)(?P<b>and|or|not|xor)(?![\w'’])", re.I)
+# "bit": 8-bit, each bit, bit shift — ma'lumot birligi; "a bit", "a little bit" — biroz
+_BIT_ANIQ = "each every sign significant per parity leftmost rightmost eight sixteen two highest lowest nth carry overflow".split()
+_BIT_SHUBHALI = "single last first next one that this which".split()         # "the last bit of the video" — oddiy so'z
+_BIT = re.compile(
+    r"(?<![\w'’])(?:(?<=\d-)|(?<!-))(?:bits|bytes?|"
+    r"bit(?=\s+(?:shift|mask|field|pattern|position|flag|manipulation|operat|integer|vector|number|value|width|array|"
+    r"is\s+(?:set|on|off|one|zero|[01]\b)))|"
+    r"(?:(?<=\d-)|(?<=\d )|" + "|".join(f"(?<={x} )" for x in _BIT_ANIQ) + r")bit|"
+    r"(?:" + "|".join(f"(?<={x} )" for x in _BIT_SHUBHALI) + r")bit(?!\s+of\b))(?![\w'’])", re.I)
+_BITLAR = {"bits": "bitlar", "byte": "bayt", "bytes": "baytlar"}
 _ELSE = re.compile(r"(?P<oldi>[\w'’]+)?(?P<ora>\s+|^|[,.;:]\s*)(?P<soz>else)(?![\w'’])", re.I)
 _ODDIY_ELSE = set("""someone anyone everyone something anything everything nothing nobody anybody somebody everybody what who
 where how or somewhere anywhere nowhere one much little when why whatever""".split())
@@ -45,8 +61,12 @@ _ODDIY_ROST = re.compile(r"(?:that[’']?s|it[’']?s|that is|it is|this is|so|v
 _SHART = re.compile(r"\b(?:if|when|while|until|whether|return|returns|value|condition)\b", re.I)
 
 
-def himoyala(matn, belgi):
+def himoyala(matn, belgi, til=None):
     """Kod so'zlarini belgi(asl) bilan almashtiradi."""
+    matn = _MANTIQ_JUFT.sub(lambda m: belgi(m.group("a")) + m.group("o") + belgi(m.group("b")), matn)
+    matn = _MANTIQ.sub(lambda m: belgi(m.group(0).lower()), matn)
+    if til == "uz":
+        matn = _BIT.sub(lambda m: belgi(_BITLAR.get(m.group(0).lower(), "bit")), matn)
     matn = _TIRNOQ.sub(lambda m: belgi(m.group(0)), matn)
 
     def juft(m):

@@ -41,7 +41,9 @@ word-for-word calque of the source.
   programmers really say: loop = sikl, variable = oʻzgaruvchi, function = funksiya,
   thread = oqim, array = massiv; never calques such as halqa, haydovchi (driver = drayver) or
   chop etish for printing to the screen (= ekranga chiqarish). Keep numbers exactly.
-- The text is often automatic speech recognition: silently repair obvious mishearings from context.
+- The text is often automatic speech recognition: silently repair obvious mishearings from context
+  (in C++ lessons "STV", "C out", "end L" mean std, cout, endl). Logical and bitwise and/or/not stay in
+  English; bit as a unit of data is bit, but "a bit" is biroz.
 - Religious or classical Arabic texts: translate respectfully and accurately in the established Uzbek
   Islamic terminology (Alloh, Paygʻambar ﷺ, namoz, roʻza...). Do not add commentary.""",
     "ru": """You are a master literary translator into Russian. Write natural, literate, fluent Russian with

@@ -19,6 +19,7 @@ from pleyer import Pleyer
 from tarjima_xizmati import TarjimaXizmati
 from til import _
 from umumiy import TILLAR, KUTUBXONA_PAPKASI, json_oqi, json_yoz
+import nutq_tuzatish
 from ingliz_talaffuz import inglizchani_soz
 from video_xizmati import VideoXizmati, oqimlarni_aniqla, video_id_ajrat
 
@@ -32,7 +33,7 @@ jurnal = logging.getLogger("boshqaruvchi")
 #   7 — yolg'iz harflar va kod so'zlari to'g'ri o'qiladi: "x" -> "iks", "while" -> "vayl" (v2.9.1)
 #   8 — tarjimada inglizcha qolgan so'zlar avtomatik to'g'ri o'qiladi: "thread" -> "tred" (v2.11.0)
 #   9 — if, else, bool, true, cout va "==" kabi kod so'zlari hamma tilda to'g'ri aytiladi (v2.11.1)
-OVOZ_USULI = "9"
+OVOZ_USULI = "10"
 SIYRAK_KADR = 10.0    # tayanch kadrlar orasi bundan uzun bo'lsa (soniya), video o'tkazilganda sezilarli qotadi
 
 
@@ -336,7 +337,7 @@ class Boshqaruvchi:
             return self._sayt_tarjimasi(eid, til)
 
         element = self.kutubxona.top(eid)
-        qatorlar = self.asl_matn(eid).split("\n")
+        qatorlar = nutq_tuzatish.tuzat(self.asl_matn(eid).split("\n"))
         if element.get("asl_til") == til:
             tarjima = qatorlar
         else:
@@ -436,7 +437,8 @@ class Boshqaruvchi:
         """Tarjimada inglizcha qolgan so'zlarni aytilishi bo'yicha yozadi (faqat ovoz uchun)."""
         if (self.kutubxona.top(eid) or {}).get("asl_til", "en") != "en":
             return tarjimalar
-        return [inglizchani_soz(t, g["matn"], til) for t, g in zip(tarjimalar, guruhlar)]
+        asl = nutq_tuzatish.tuzat([g["matn"] for g in guruhlar])
+        return [inglizchani_soz(t, a, til) for t, a in zip(tarjimalar, asl)]
 
     def audio_yarat(self, eid, til):
         """Tarjima ovozi: har bir gap videoda aytilgan vaqtga qo'yilgan bitta mp3 (sinxron_<til>.mp3).

@@ -9,7 +9,7 @@ import re
 _BELGILAR = set("""python javascript java linux ubuntu terminal github git variable variables function functions compiler
 code coding programming programmer programmers syntax boolean algorithm html css sql api arduino firmware ardupilot
 integer integers array arrays database server software debug debugging class import keyword loop loops string strings
-backend frontend framework bool int elif cout endl void nullptr pointer pointers compile else""".split())
+backend frontend framework bool int elif cout endl void nullptr pointer pointers compile else std iostream bits bitwise vector struct""".split())
 _CHEGARA = 4
 
 ATAMALAR = {
@@ -25,12 +25,18 @@ ATAMALAR = {
     "debugger": "debugger", "indentation": "qator boshidagi boʻsh joy", "whitespace": "boʻsh joy",
     "firmware": "proshivka", "breakpoint": "toʻxtash nuqtasi", "source code": "dastur kodi", "command line": "buyruq qatori",
     "stack trace": "xato hisoboti", "traceback": "traceback", "bug": "xato", "runtime": "ishlash vaqti",
+    "header file": "header fayl", "header": "header", "stack": "stek", "heap": "heap", "scope": "koʻrinish sohasi",
+    "type casting": "turni oʻzgartirish", "typecast": "turni oʻzgartirish", "function overloading": "funksiyani qayta yuklash",
+    "operator overloading": "operatorni qayta yuklash", "return type": "qaytariladigan tur", "linker": "linker",
+    "constructor": "konstruktor", "destructor": "destruktor", "curly brace": "figurali qavs", "curly bracket": "figurali qavs",
+    "smart pointer": "aqlli koʻrsatkich", "unordered map": "unordered map", "hash map": "hash map", "hash table": "xesh jadval",
+    "preprocessor": "preprotsessor", "compile time": "kompilyatsiya vaqti", "binary number": "ikkilik son",
     "autopilot": "avtopilot", "waypoint": "marshrut nuqtasi", "throttle": "gaz",
 }
 _KOPLIK = {"repository": "repositories"}
 # Atama bo'lmagan holatlar: "commit to", "branch out", "thread the needle"
 _FEL = r"(?!\s+(?:to|out|off|together|up|the|yourself)\b)"
-_FELLI = {"commit", "branch", "thread", "loop", "script"}
+_FELLI = {"commit", "branch", "thread", "loop", "script", "stack", "scope"}
 
 
 def texnikmi(matn, chegara=_CHEGARA):

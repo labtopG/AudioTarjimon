@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v2.11.2 — 2026-12-30
+
+- C++ darslari: noto'g'ri eshitilgan so'zlar tuzatiladi ("STV" — `std`, "C out" — `cout`, "end L" — `endl`)
+- "logical and", "bitwise or", "AND" o'z holida qoladi; "8-bit", "each bit" — "bit", "a bit" — "biroz"
+- Yangi atamalar: byte, header, stack, heap, constructor, return type va boshqalar
+
 ## v2.11.1 — 2026-12-30
 
 - **Kod so'zlari o'z holida qoladi va to'g'ri aytiladi**: if, else, bool, true, false, int, string, cout...
