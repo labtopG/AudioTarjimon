@@ -36,6 +36,8 @@ ARABCHA = {
     "Navbatda: {n}": "في الانتظار: {n}",
     "Navbatdagi ish boshlandi: {nom}": "بدأت المهمة التالية: {nom}",
     "🕒 Navbatga qo'shildi: {nom}. Hozirgi ish tugagach o'zi boshlanadi.": "🕒 أُضيف إلى قائمة الانتظار: {nom}. سيبدأ تلقائيًا بعد انتهاء المهمة الحالية.",
+    "Tarjimani yangilash": "تحديث الترجمة",
+    "Bu dars eski qoidalar bilan tarjima qilingan: unda if, true, std, bit kabi so'zlar xato bo'lishi mumkin.\n\nYangidan tarjima qilinsinmi? Video qayta tinglanmaydi, matn va ovoz yangilanadi. Yangisi tayyor bo'lguncha eskisi saqlanadi.": "تُرجم هذا الدرس بقواعد قديمة، وقد تكون كلمات مثل if وtrue وstd وbit خاطئة.\n\nهل نترجمه من جديد؟ لن يُستمع إلى الفيديو مرة أخرى، وسيُحدَّث النص والصوت. تبقى النسخة القديمة حتى تجهز الجديدة.",
     "Ilova ochilmadi: {xato}": "تعذّر فتح التطبيق: {xato}",
     "Kutubxonalarni o'rnatib bo'lmadi:": "تعذّر تثبيت المكتبات:",
     "Tarjima tili": "لغة الترجمة",

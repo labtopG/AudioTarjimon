@@ -41,7 +41,9 @@ _FELLI = {"commit", "branch", "thread", "loop", "script", "stack", "scope"}
 
 def texnikmi(matn, chegara=_CHEGARA):
     sozlar = set(re.findall(r"[a-z]+", matn.lower()))
-    return len(sozlar & _BELGILAR) >= chegara
+    # Til nomi yoki aniq kod so'zi — kuchli belgi: qisqa darsda boshqa atamalar kam bo'ladi
+    kuchli = len(re.findall(r"(?i)c\+\+|\bpython\b|\bjavascript\b|std::|\bcout\b|\bnullptr\b|\belif\b|#include", matn))
+    return len(sozlar & _BELGILAR) + min(kuchli, 3) >= chegara
 
 
 def _naqsh():

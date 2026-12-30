@@ -82,6 +82,12 @@ TARJIMALAR = {
     "Navbatda: {n}": ("В очереди: {n}", "Sırada: {n}"),
     "Navbatdagi ish boshlandi: {nom}": ("Начато следующее задание: {nom}", "Sıradaki iş başladı: {nom}"),
     "🕒 Navbatga qo'shildi: {nom}. Hozirgi ish tugagach o'zi boshlanadi.": ("🕒 Добавлено в очередь: {nom}. Начнётся само после текущего задания.", "🕒 Sıraya eklendi: {nom}. Şimdiki iş bitince kendiliğinden başlar."),
+    "Tarjimani yangilash": (
+        "Обновить перевод",
+        "Çeviriyi yenile"),
+    "Bu dars eski qoidalar bilan tarjima qilingan: unda if, true, std, bit kabi so'zlar xato bo'lishi mumkin.\n\nYangidan tarjima qilinsinmi? Video qayta tinglanmaydi, matn va ovoz yangilanadi. Yangisi tayyor bo'lguncha eskisi saqlanadi.": (
+        "Этот урок переведён по старым правилам: слова вроде if, true, std, bit могут быть переведены неверно.\n\nПеревести заново? Видео не будет распознаваться повторно, обновятся текст и озвучка. Старая версия сохранится, пока не готова новая.",
+        "Bu ders eski kurallarla çevrilmiş: if, true, std, bit gibi sözcükler yanlış olabilir.\n\nYeniden çevrilsin mi? Video tekrar dinlenmez, metin ve ses yenilenir. Yenisi hazır olana kadar eskisi korunur."),
     "Ilova ochilmadi: {xato}": ("Не удалось открыть приложение: {xato}", "Uygulama açılamadı: {xato}"),
     "Kutubxonalarni o'rnatib bo'lmadi:": ("Не удалось установить библиотеки:", "Kütüphaneler kurulamadı:"),
 

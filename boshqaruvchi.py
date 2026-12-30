@@ -20,6 +20,7 @@ from tarjima_xizmati import TarjimaXizmati
 from til import _
 from umumiy import TILLAR, KUTUBXONA_PAPKASI, json_oqi, json_yoz
 import nutq_tuzatish
+import texnik_lugat
 from ingliz_talaffuz import inglizchani_soz
 from video_xizmati import VideoXizmati, oqimlarni_aniqla, video_id_ajrat
 
@@ -34,6 +35,9 @@ jurnal = logging.getLogger("boshqaruvchi")
 #   8 — tarjimada inglizcha qolgan so'zlar avtomatik to'g'ri o'qiladi: "thread" -> "tred" (v2.11.0)
 #   9 — if, else, bool, true, cout va "==" kabi kod so'zlari hamma tilda to'g'ri aytiladi (v2.11.1)
 OVOZ_USULI = "10"
+# Dasturlash darslari tarjimasi qoidalarining raqami (kod_sozlari, texnik_lugat, nutq_tuzatish). Sezilarli
+# yaxshilanganda oshiriladi: ilova eski darsni ochishda yangidan tarjima qilishni taklif qiladi.
+TARJIMA_USULI = "1"
 SIYRAK_KADR = 10.0    # tayanch kadrlar orasi bundan uzun bo'lsa (soniya), video o'tkazilganda sezilarli qotadi
 
 
@@ -348,7 +352,27 @@ class Boshqaruvchi:
             kesh.unlink(missing_ok=True)
         matn = "\n".join(tarjima)
         (self.papka(eid) / f"tarjima_{til}.txt").write_text(matn, encoding="utf-8")
+        self.tarjimani_belgila(eid, til)
         return matn
+
+    def tarjimani_belgila(self, eid, til):
+        (self.papka(eid) / f"tarjima_{til}.usul").write_text(TARJIMA_USULI, encoding="utf-8")
+
+    def tarjima_eskimi(self, eid, til):
+        """Dasturlash darsi eski qoidalar bilan tarjima qilinganmi (matnda "if", "std", "bit" xato bo'lishi mumkin)."""
+        element = self.kutubxona.top(eid) or {}
+        if element.get("tur") != "video" or element.get("asl_til", "en") != "en" or self.tayyor_tarjima(eid, til) is None:
+            return False
+        belgi = self.papka(eid) / f"tarjima_{til}.usul"
+        if belgi.exists() and belgi.read_text(encoding="utf-8").strip() == TARJIMA_USULI:
+            return False
+        return texnik_lugat.texnikmi("\n".join(nutq_tuzatish.tuzat(self.asl_matn(eid).split("\n"))))
+
+    def tarjimani_yangila(self, eid, til):
+        """Yangi qoidalar bilan qayta tarjima; tayyor dublyaj video bo'lsa, uni ham yangidan yig'adi.
+        Eski matn va video yangisi tayyor bo'lgandagina almashadi. Dublyaj faylini (yoki None) qaytaradi."""
+        self.qayta_tarjima(eid, til, dublyaj_qolsin=True)
+        return self.dublyajni_yangila(eid, til) if self.tayyor_dublyaj(eid, til) else None
 
     def tarjima_usulini_ornat(self, usul):
         """"google" (avtomatik: Google, to'xtasa — oflayn), "oflayn" (doim oflayn) yoki "ai" (sun'iy intellekt)."""
@@ -364,15 +388,25 @@ class Boshqaruvchi:
             self.tarjimon.ai_model = model
             self.kutubxona.sozlama_yoz("ai_model", model)
 
-    def qayta_tarjima(self, eid, til):
-        """Eski tarjima va undan yasalgan ovoz/dublyajni o'chirib, yangidan tarjima qiladi
-        (masalan, lug'atga yangi so'z qo'shilgandan keyin)."""
+    def qayta_tarjima(self, eid, til, dublyaj_qolsin=False):
+        """Yangidan tarjima qiladi va eski matndan yasalgan ovoz/dublyajni o'chiradi (masalan, lug'atga yangi so'z
+        qo'shilgandan keyin). Yangi tarjima chiqmasa (internet yo'q, bekor qilindi), eskisi joyida qoladi."""
         papka = self.papka(eid)
-        for naqsh in (f"tarjima_{til}.txt", f"sinxron_{til}.mp3", f"sinxron_{til}.usul", f"sinxron_{til}.json", f"pleyer_{til}.html",
-                      f"dublyaj_{til}.usul",
-                      f"dublyaj_{til}.mp4", f"audio_{til}.mp3", f"audio_{til}.wav"):
-            (papka / naqsh).unlink(missing_ok=True)
-        return self.video_tarjimasi(eid, til)
+        matn, zaxira = papka / f"tarjima_{til}.txt", papka / f"tarjima_{til}.eski"
+        if matn.exists():
+            os.replace(matn, zaxira)
+        try:
+            natija = self.video_tarjimasi(eid, til)
+        finally:
+            if matn.exists():
+                zaxira.unlink(missing_ok=True)
+            elif zaxira.exists():
+                os.replace(zaxira, matn)
+        for nom in (f"sinxron_{til}.mp3", f"sinxron_{til}.usul", f"sinxron_{til}.json", f"pleyer_{til}.html",
+                    f"dublyaj_{til}.usul", f"audio_{til}.mp3", f"audio_{til}.wav",
+                    *(() if dublyaj_qolsin else (f"dublyaj_{til}.mp4",))):
+            (papka / nom).unlink(missing_ok=True)
+        return natija
 
     def internetsiz_fayllar(self, eid):
         """Internetsiz ko'rsa bo'ladigan dublyaj videolar: {til: fayl}."""

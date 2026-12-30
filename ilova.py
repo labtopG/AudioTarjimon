@@ -1105,7 +1105,9 @@ class Ilova:
     def _offline_kor(self):
         tanlangan = self._offline_tanlangan()
         if tanlangan:
-            self._video_och(tanlangan[1])
+            til = Path(tanlangan[1]).stem.removeprefix("dublyaj_")
+            if not self._eski_tarjima_yangilansinmi(tanlangan[0], til):
+                self._video_och(tanlangan[1])
 
     def _offline_dars(self):
         tanlangan = self._offline_tanlangan()
@@ -1777,8 +1779,29 @@ class Ilova:
                            lambda: self._tarjima_bekor_boldi(eid, til)):
             self._yoz(self.video_matn, _("Tarjima hali tayyor emas. Joriy ish tugagach, qayta oching."))
 
+    def _eski_tarjima_yangilansinmi(self, eid, til):
+        """Eski qoidalar bilan tarjima qilingan dasturlash darsini yangilashni taklif qiladi.
+        Rozi bo'lsa, yangilab o'zi ochadi va True qaytaradi."""
+        if self.band or not self.b.tarjima_eskimi(eid, til):
+            return False
+        if not messagebox.askyesno(_("Tarjimani yangilash"), _(
+                "Bu dars eski qoidalar bilan tarjima qilingan: unda if, true, std, bit kabi so'zlar xato bo'lishi mumkin.\n\n"
+                "Yangidan tarjima qilinsinmi? Video qayta tinglanmaydi, matn va ovoz yangilanadi. "
+                "Yangisi tayyor bo'lguncha eskisi saqlanadi.")):
+            self.b.tarjimani_belgila(eid, til)          # bu dars uchun qayta so'ramaymiz
+            return False
+        nom = self.b.kutubxona.top(eid)["sarlavha"]
+
+        def tayyor(fayl):
+            kor = (lambda: self._video_och(fayl)) if fayl else self._asosiy_tugma_bosildi
+            self._natijani_och(eid, nom, kor)
+        self._fonda(lambda: self.b.tarjimani_yangila(eid, til), tayyor, nom=nom)
+        return True
+
     def _asosiy_tugma_bosildi(self):
         eid, til = self.joriy, self.til.get()
+        if self._eski_tarjima_yangilansinmi(eid, til):
+            return
         if self.b.saytmi(eid):
             self._fonda(lambda: (self._sayt_tayyorla(eid, til), self.b.sayt_sahifasi(eid, til))[1], self.b.pleyer.och,
                         lambda: self._tarjima_bekor_boldi(eid, til))

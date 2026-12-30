@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v2.11.3 — 2026-12-30
+
+- **Eski dasturlash darslari yangilanadi**: ochganingizda ilova yangi qoidalar bilan qayta tarjima qilishni o'zi
+  taklif qiladi (brauzerda ochiladigan YouTube darslarida va Internetsiz ro'yxatida ham)
+- Qayta tarjima yarmida to'xtasa, eski tarjima yo'qolmaydi
+
 ## v2.11.2 — 2026-12-30
 
 - C++ darslari: noto'g'ri eshitilgan so'zlar tuzatiladi ("STV" — `std`, "C out" — `cout`, "end L" — `endl`)
