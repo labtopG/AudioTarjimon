@@ -21,6 +21,7 @@ import ai_tarjima
 import bekor
 import oflayn_tarjima
 import atamalar
+import texnik_lugat
 import uz_tahrir
 from sodda_til import soddalashtir
 from til import _
@@ -33,6 +34,7 @@ class GoogleBand(Exception):
 class TarjimaXizmati:
     URL = "https://translate.googleapis.com/translate_a/single"
 
+    GOOGLE_KUTISH = (30, 60, 120)      # uzun ishda Google bloklasa, oflaynga o'tishdan oldin shuncha kutamiz
     GOOGLE_TANAFFUS = 15 * 60          # Google bloklasa, shuncha vaqt oflayn ishlaymiz
 
     AI_TANAFFUS = 10 * 60              # sun'iy intellekt ishlamasa, shuncha vaqt Google bilan ishlaymiz
@@ -45,6 +47,8 @@ class TarjimaXizmati:
         self.ai_model = ai_model
         self._google_toxtagan = 0.0
         self._ai_toxtagan = 0.0
+        self._texnik = False             # hozirgi dars dasturlash haqidami (texnik_lugat)
+        self._uzun = False               # ko'p bo'lakli ish: sifat tezlikdan muhimroq
 
     def _ai_ishlaydimi(self):
         return self.usul == "ai" and bool(self.ai_kalit) and time.monotonic() >= self._ai_toxtagan
@@ -86,11 +90,21 @@ class TarjimaXizmati:
     def _xavfsiz_sorov(self, matn, manba, maqsad, urinishlar=2):
         if self.oflayn_ishlayaptimi():
             return self._oflayn(matn, manba, maqsad)
-        for urinish in range(1, urinishlar + 1):
+        kutishlar = list(self.GOOGLE_KUTISH) if self._uzun else []
+        urinish = 0
+        while True:
+            urinish += 1
             try:
                 return self._sorov(matn, manba, maqsad)
             except (GoogleBand, requests.RequestException, ValueError, IndexError) as xato:
-                if urinish == urinishlar:
+                if isinstance(xato, GoogleBand) and kutishlar:
+                    # Oflayn tarjima sifati pastroq: uzun darsda avval Google bo'shashini kutamiz
+                    n = kutishlar.pop(0)
+                    self.xabar(_("⚠️ Google band. {n} soniya kutamiz ({i}/{jami})...", n=n, i=urinish,
+                                 jami=len(self.GOOGLE_KUTISH)))
+                    bekor.kut(n)
+                    continue
+                if urinish >= urinishlar:
                     # Google bloklagan yoki internet yo'q — xato bermasdan oflayn tarjimonga o'tamiz
                     self._google_toxtagan = time.monotonic() + self.GOOGLE_TANAFFUS
                     self.xabar(_("⚠️ Google javob bermayapti — oflayn tarjimon bilan davom etamiz"))
@@ -103,12 +117,18 @@ class TarjimaXizmati:
     def _himoyali_sorov(self, matn, manba, maqsad):
         """Atamalarni (Rust, Linux, C++ ...) tarjimadan himoyalab tarjima qiladi.
         Google belgilarni buzib yuborsa, xavfsizlik uchun himoyasiz tarjimaga qaytamiz."""
-        himoyalangan, xarita = atamalar.himoya(matn)
         natija = None
-        if xarita:
+        oldingi = None
+        # Avval texnik atamalar bilan; belgilar buzilsa — faqat nomlar himoyasi bilan
+        for texnik in (True, False) if self._texnik and maqsad == "uz" else (False,):
+            himoyalangan, xarita = atamalar.himoya(matn, texnik)
+            if not xarita or himoyalangan == oldingi:
+                continue
+            oldingi = himoyalangan
             natija, joyida = atamalar.tikla(self._xavfsiz_sorov(himoyalangan, manba, maqsad), xarita)
-            if not joyida:
-                natija = None
+            if joyida:
+                break
+            natija = None
         if natija is None:
             natija = self._xavfsiz_sorov(matn, manba, maqsad)
         if maqsad == "uz":
@@ -160,6 +180,8 @@ class TarjimaXizmati:
         if joriy:
             guruhlar.append(joriy)
 
+        self._texnik = texnik_lugat.texnikmi("\n".join(qatorlar))
+        self._uzun = len(guruhlar) > 1
         natija = []
         for raqam, guruh in enumerate(guruhlar, start=1):
             kalit = hashlib.sha1((maqsad + "\n" + "\n".join(guruh)).encode("utf-8")).hexdigest()
@@ -237,6 +259,8 @@ class TarjimaXizmati:
             if ai is not None:
                 return "\n".join(ai)
         bolaklar = self._bolaklarga_bol(matn)
+        if len(matn) > 300:              # kitob sahifasi; qisqa bo'lak dars bilan birga baholangan
+            self._texnik = texnik_lugat.texnikmi(matn)
         natijalar = []
         for raqam, bolak in enumerate(bolaklar, start=1):
             if len(bolaklar) > 1:

@@ -1,5 +1,13 @@
 # O'zgarishlar tarixi
 
+## v2.11.0 — 2026-12-30
+
+- **Inglizcha qolgan so'zlar avtomatik to'g'ri o'qiladi** (117 ming so'zlik CMUdict lug'ati). So'zlarni qo'lda
+  kiritish shart emas
+- **Dasturlash atamalari so'zma-so'z tarjima qilinmaydi**: "loop" — "sikl" ("halqa" emas), "string" — "satr"
+- Uzun darsda Google band bo'lsa, sifati pastroq oflayn tarjimonga o'tishdan oldin kutadi
+- Sun'iy intellekt tarjimasiga dasturlash darslari uchun aniqroq ko'rsatma berildi
+
 ## v2.10.0 — 2026-12-30
 
 - **Ko'rilayotgan videoga xalaqit bermaydi.** Yangi video tayyor bo'lganda o'zi ochilmaydi, pastda "✓ Tayyor" va

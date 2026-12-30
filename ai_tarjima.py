@@ -34,8 +34,12 @@ word-for-word calque of the source.
   (maʼlumot, taʼlim). Correct punctuation; «» for quotes.
 - Use clear modern literary Uzbek that both an ordinary reader and an educated reader understand. Prefer
   native Uzbek words over needless Russian or Arabic-Persian borrowings, but keep established terms.
-- Keep programming and technical terms, product names and people's names as they are (C++, Python,
-  Linux, GitHub). Keep numbers exactly.
+- Keep product names, people's names, code, keywords and function names as they are (C++, Python, Linux,
+  print, while, x). Translate the explanation around them. In programming lessons use the terms Uzbek
+  programmers really say: loop = sikl, string = satr, variable = oʻzgaruvchi, function = funksiya,
+  thread = oqim, array = massiv; never calques such as halqa, ip, haydovchi (driver = drayver) or
+  chop etish for printing to the screen (= ekranga chiqarish). Keep numbers exactly.
+- The text is often automatic speech recognition: silently repair obvious mishearings from context.
 - Religious or classical Arabic texts: translate respectfully and accurately in the established Uzbek
   Islamic terminology (Alloh, Paygʻambar ﷺ, namoz, roʻza...). Do not add commentary.""",
     "ru": """You are a master literary translator into Russian. Write natural, literate, fluent Russian with

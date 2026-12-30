@@ -19,6 +19,7 @@ from pleyer import Pleyer
 from tarjima_xizmati import TarjimaXizmati
 from til import _
 from umumiy import TILLAR, KUTUBXONA_PAPKASI, json_oqi, json_yoz
+from ingliz_talaffuz import inglizchani_soz
 from video_xizmati import VideoXizmati, oqimlarni_aniqla, video_id_ajrat
 
 jurnal = logging.getLogger("boshqaruvchi")
@@ -29,7 +30,8 @@ jurnal = logging.getLogger("boshqaruvchi")
 #   1 — Microsoft vaqtlari bo'yicha kesish;  2 — gaplar orasidagi jimlikdan kesish (v1.6.1)
 #   3 — o'lchov birliklari va pul so'z bilan aytiladi: "16km" -> "o'n olti kilometr" (v1.6.2)
 #   7 — yolg'iz harflar va kod so'zlari to'g'ri o'qiladi: "x" -> "iks", "while" -> "vayl" (v2.9.1)
-OVOZ_USULI = "7"
+#   8 — tarjimada inglizcha qolgan so'zlar avtomatik to'g'ri o'qiladi: "thread" -> "tred" (v2.11.0)
+OVOZ_USULI = "8"
 SIYRAK_KADR = 10.0    # tayanch kadrlar orasi bundan uzun bo'lsa (soniya), video o'tkazilganda sezilarli qotadi
 
 
@@ -308,6 +310,10 @@ class Boshqaruvchi:
     def _sayt_audio(self, eid, til):
         """Sahifa matni ketma-ket o'qilgan mp3 (gaplar orasida qisqa pauza)."""
         gaplar = [q for q in self.video_tarjimasi(eid, til).split("\n") if q.strip()]
+        d = self.sayt_malumoti(eid)
+        if d.get("til") == "en":
+            asl = "\n".join(d["qatorlar"])
+            gaplar = [inglizchani_soz(g, asl, til) for g in gaplar]
         kliplar = self.ovoz.kliplar(gaplar, til)
         jim = np.zeros(int(0.35 * SR), np.float32)
         fayl = self.papka(eid) / f"audio_{til}.mp3"
@@ -425,6 +431,12 @@ class Boshqaruvchi:
                 return fayl
         return None
 
+    def _ovozga(self, eid, guruhlar, tarjimalar, til):
+        """Tarjimada inglizcha qolgan so'zlarni aytilishi bo'yicha yozadi (faqat ovoz uchun)."""
+        if (self.kutubxona.top(eid) or {}).get("asl_til", "en") != "en":
+            return tarjimalar
+        return [inglizchani_soz(t, g["matn"], til) for t, g in zip(tarjimalar, guruhlar)]
+
     def audio_yarat(self, eid, til):
         """Tarjima ovozi: har bir gap videoda aytilgan vaqtga qo'yilgan bitta mp3 (sinxron_<til>.mp3).
         Shuning uchun uni video bilan bir vaqtda o'ynatsa, ovoz tasvirga mos keladi."""
@@ -447,7 +459,7 @@ class Boshqaruvchi:
         tarjimalar = (tarjimalar + [""] * len(guruhlar))[:len(guruhlar)]
 
         try:
-            kliplar = self.ovoz.kliplar(tarjimalar, til, papka / f".kliplar_{til}")
+            kliplar = self.ovoz.kliplar(self._ovozga(eid, guruhlar, tarjimalar, til), til, papka / f".kliplar_{til}")
         except RuntimeError:                     # internet yo'q — oldingi usuldagi ovoz ham bo'ladi
             if tayyor:
                 return tayyor
@@ -508,7 +520,7 @@ class Boshqaruvchi:
 
         davom = video_davomi(video)
         self._joy_yetadimi(papka, davom, video.stat().st_size)
-        kliplar = self.ovoz.kliplar(tarjimalar, til, papka / f".kliplar_{til}")
+        kliplar = self.ovoz.kliplar(self._ovozga(eid, guruhlar, tarjimalar, til), til, papka / f".kliplar_{til}")
         self.xabar(_("🎚 Ovoz videodagi nutq vaqtiga moslanmoqda..."))
         trek, xarita, _joylar = joylashtir(guruhlar, kliplar, davom)
 
@@ -667,7 +679,7 @@ class Boshqaruvchi:
         if not tarjima.strip():
             raise RuntimeError(_("Bu sahifada o'qiladigan matn yo'q."))
         try:
-            fayl = self.ovoz.yoz(tarjima, asos, til)
+            fayl = self.ovoz.yoz(inglizchani_soz(tarjima, self.pdf_asl(eid, raqam), til), asos, til)
         except RuntimeError:                     # internet yo'q — oldingi sur'atdagi ovoz ham bo'ladi
             if eski:
                 return eski

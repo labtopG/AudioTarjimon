@@ -19,6 +19,7 @@ Lug'at: malumotlar/lugat.json. Unga o'zingiz yangi so'z qo'shishingiz mumkin:
 import json
 import re
 
+import texnik_lugat
 from umumiy import MALUMOTLAR
 
 LUGAT_FAYLI = MALUMOTLAR / "lugat.json"
@@ -160,8 +161,9 @@ def _atamalar_tartibda(lugat_):
     return sorted(lugat_, key=len, reverse=True)
 
 
-def himoya(matn):
-    """Atamalarni XQ<n>X belgilariga almashtiradi. (yangi_matn, {n: asl_atama}) qaytaradi."""
+def himoya(matn, texnik=False):
+    """Atamalarni XQ<n>X belgilariga almashtiradi. (yangi_matn, {n: asl_atama}) qaytaradi.
+    texnik=True: dasturlash atamalari ham ("loop") himoyalanadi va o'rniga o'zbekchasi ("sikl") qaytadi."""
     xarita = {}
     for atama in _atamalar_tartibda(lugat()):
         def almashtir(m):
@@ -169,6 +171,12 @@ def himoya(matn):
             xarita[n] = m.group(0)
             return f"XQ{n}X"
         matn = _naqsh(atama, False).sub(almashtir, matn)
+    if texnik:
+        def ozbekcha(m):
+            n = len(xarita)
+            xarita[n] = texnik_lugat.ozbekchasi(m.group(0))
+            return f"XQ{n}X"
+        matn = texnik_lugat.NAQSH.sub(ozbekcha, matn)
     return matn, xarita
 
 
@@ -416,9 +424,10 @@ _HARFLAR = {
     "ru": {"x": "икс", "y": "игрек", "z": "зет", "i": "ай", "j": "джей", "k": "кей", "n": "эн"},
     "tr": {"x": "iks", "q": "kyu", "w": "dabılyu"},
 }
+HARF_NOMLARI = _HARFLAR["uz"]
 # Tarjimada inglizcha qolib ketgan kod so'zlari. Lug'atdan farqi: bular tarjimadan HIMOYALANMAYDI
 # ("list" oddiy gapda "ro'yxat" bo'laversin), faqat matnda inglizcha tursa, to'g'ri o'qiladi.
-_KOD_SOZLARI = {
+KOD_SOZLARI = {
     "print": "print", "input": "input", "while": "vayl", "for": "for", "if": "if", "else": "els", "elif": "elif",
     "true": "tru", "false": "fols", "none": "nan", "null": "nal", "return": "ritorn", "break": "breyk",
     "continue": "kontinyu", "def": "def", "class": "klas", "import": "import", "list": "list", "tuple": "tapl",
@@ -434,7 +443,7 @@ _KOD_SOZLARI = {
     "pwm": "pi dabl yu em", "wi-fi": "vay fay", "wifi": "vay fay",
 }
 _KOD_NAQSHI = re.compile(
-    r"(?<![\w'’ʻʼ‘`])(" + "|".join(re.escape(k) for k in sorted(_KOD_SOZLARI, key=len, reverse=True)) + r")"
+    r"(?<![\w'’ʻʼ‘`])(" + "|".join(re.escape(k) for k in sorted(KOD_SOZLARI, key=len, reverse=True)) + r")"
     r"(?=" + _QOSHIMCHA + r"(?![\w'’ʻʼ‘`]))", re.IGNORECASE)
 _KELISHIK = r"(?:ning|lar|dagi|dan|da|ga|ka|ni|chi|inchi|dir)"
 _APOSTROF = "'’ʻʼ‘`"
@@ -454,7 +463,7 @@ def harflarni_soz(matn, til):
     if not nomlar:
         return matn
     if til == "uz":
-        matn = _KOD_NAQSHI.sub(lambda m: _KOD_SOZLARI[m.group(1).lower()], matn)
+        matn = _KOD_NAQSHI.sub(lambda m: KOD_SOZLARI[m.group(1).lower()], matn)
     matn = _OLCHAM.sub({"uz": " ga ", "ru": " на ", "tr": " çarpı "}[til], matn)
 
     def almashtir(m):
