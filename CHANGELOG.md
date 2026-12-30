@@ -1,5 +1,11 @@
 # O'zgarishlar tarixi
 
+## v2.10.0 — 2026-12-30
+
+- **Ko'rilayotgan videoga xalaqit bermaydi.** Yangi video tayyor bo'lganda o'zi ochilmaydi, pastda "✓ Tayyor" va
+  "Ko'rish" tugmasi chiqadi. Har video VLC ning alohida oynasida ochiladi, oldingisi yopilmaydi
+- **Navbat**: bir video tayyorlanayotganda keyingilarini qo'shib qo'yish mumkin, ular ketma-ket bajariladi
+
 ## v2.9.1 — 2026-12-29
 
 - **Ovoz `x`, `y`, `z`, `i`, `n` kabi harflarni to'g'ri aytadi**: "xi", "yi" emas, "iks", "igrek", "zet", "ay", "en"

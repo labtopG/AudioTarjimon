@@ -1,8 +1,10 @@
 """Videoni VLC pleyerida ochish. VLC bo'lmasa, topildi() None qaytaradi va oyna o'rnatishni taklif qiladi."""
 import os
 import platform
+import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 SAYT = "https://www.videolan.org/vlc/"
@@ -61,37 +63,52 @@ def _snap_uchun(fayl):
     return yangi
 
 
-_ochilgan = None        # ilova ochgan oxirgi VLC
+_ochilganlar = []       # ilova ochgan VLC lar: [(jarayon, ochilgan vaqti, dastur)]
 
 
-def _oldingisini_yop():
-    """Ilova ochgan oldingi VLC ni yopadi — aks holda har video uchun yangi VLC qolib ketadi.
+def _oynali_jarayonlar():
+    """Ekranda oynasi bor dasturlarning raqamlari (faqat Linux, xprop bilan). Bilib bo'lmasa — None."""
+    try:
+        def xprop(*a):
+            return subprocess.run(["xprop", *a], capture_output=True, text=True, timeout=2, check=True).stdout
+        raqamlar = set()
+        for oyna in re.findall(r"0x[0-9a-f]+", xprop("-root", "_NET_CLIENT_LIST")):
+            try:
+                raqamlar.update(int(x) for x in re.findall(r"= (\d+)", xprop("-id", oyna, "_NET_WM_PID")))
+            except subprocess.CalledProcessError:       # oyna shu orada yopilgan
+                continue
+        return raqamlar or None
+    except (OSError, subprocess.SubprocessError):
+        return None
 
-    Foydalanuvchi o'zi ochgan VLC larga tegmaydi."""
-    global _ochilgan
-    if _ochilgan is not None and _ochilgan.poll() is None:
-        _ochilgan.terminate()
-        try:
-            _ochilgan.wait(3)
-        except subprocess.TimeoutExpired:
-            _ochilgan.kill()
-    _ochilgan = None
+
+def _qoldiqlarni_yop():
+    """Oynasi yopilgan, lekin o'zi osilib qolgan VLC larni to'xtatadi. Ko'rilayotgan videoga tegmaydi."""
+    _ochilganlar[:] = [o for o in _ochilganlar if o[0].poll() is None]
+    eskilar = [o for o in _ochilganlar if time.monotonic() - o[1] > 20 and o[2].startswith("/usr/")]
+    oynalilar = _oynali_jarayonlar() if eskilar else None
+    for jarayon, _vaqt, _dastur in eskilar if oynalilar else ():
+        if jarayon.pid not in oynalilar:
+            jarayon.kill()
 
 
-def och(fayl, dastur=None, tez=True):
-    """Faylni VLC da ochadi. VLC topilmasa yoki ishga tushmasa — OSError."""
-    global _ochilgan
+def och(fayl, dastur=None, tez=True, nom=None):
+    """Faylni VLC da YANGI oynada ochadi, ochiq turgan videolarga tegmaydi. nom — oyna sarlavhasi.
+
+    VLC topilmasa yoki ishga tushmasa — OSError."""
     dastur = dastur or topildi()
     if not dastur:
         raise FileNotFoundError("VLC")
     if dastur.startswith("/snap/"):
         fayl = _snap_uchun(fayl)
-    _oldingisini_yop()
+    _qoldiqlarni_yop()
     # Tez o'tkazish: eng yaqin tayanch kadrdan darhol davom etadi. Busiz VLC oradagi hamma kadrni ochib
     # chiqadi va kuchsiz kompyuterda video bir necha soniya qotib turadi.
     # Tayanch kadrlari juda siyrak videoda (tez=False) bu rejim yaramaydi: 10 soniya oldinga bosilsa ham joyida qoladi.
     # Panelda belgi qolmasin: oyna yopilsa, VLC ham butunlay yopiladi.
     buyruq = [dastur, "--no-one-instance", "--no-qt-system-tray"]
+    if nom:
+        buyruq.append(f"--meta-title={nom}")
     if tez:
         buyruq.append("--input-fast-seek")
     muhit = dict(os.environ)
@@ -100,6 +117,7 @@ def och(fayl, dastur=None, tez=True):
         # X11 oynasida, videokartani ishlatmay chiqaramiz; bu usul yo'q bo'lsa, VLC o'zi boshqasini tanlaydi.
         muhit["QT_QPA_PLATFORM"] = "xcb"
         buyruq += ["--avcodec-hw=none", "--vout=xcb_x11,any"]
-    _ochilgan = subprocess.Popen([*buyruq, str(Path(fayl).resolve())], env=muhit, stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                 start_new_session=(os.name != "nt"))
+    jarayon = subprocess.Popen([*buyruq, str(Path(fayl).resolve())], env=muhit, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               start_new_session=(os.name != "nt"))
+    _ochilganlar.append((jarayon, time.monotonic(), dastur))

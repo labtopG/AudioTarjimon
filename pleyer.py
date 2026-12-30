@@ -159,7 +159,7 @@ class Pleyer:
         if brauzer is not None:
             brauzer.open_new(manzil)          # Firefox'da alohida oynada (uBlock u yerda ishlaydi)
         else:
-            webbrowser.open(manzil)           # Firefox yo'q bo'lsa — standart brauzer
+            webbrowser.open_new(manzil)       # Firefox yo'q bo'lsa — standart brauzer
 
 
 def firefox():

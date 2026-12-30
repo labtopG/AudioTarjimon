@@ -78,6 +78,10 @@ TARJIMALAR = {
     "🎬 Dublyaj video yig'ilmoqda: {foiz}%": (
         "🎬 Собирается видео с озвучкой: {foiz}%",
         "🎬 Dublajlı video hazırlanıyor: {foiz}%"),
+    "✓ Tayyor: {nom}": ("✓ Готово: {nom}", "✓ Hazır: {nom}"),
+    "Navbatda: {n}": ("В очереди: {n}", "Sırada: {n}"),
+    "Navbatdagi ish boshlandi: {nom}": ("Начато следующее задание: {nom}", "Sıradaki iş başladı: {nom}"),
+    "🕒 Navbatga qo'shildi: {nom}. Hozirgi ish tugagach o'zi boshlanadi.": ("🕒 Добавлено в очередь: {nom}. Начнётся само после текущего задания.", "🕒 Sıraya eklendi: {nom}. Şimdiki iş bitince kendiliğinden başlar."),
     "Ilova ochilmadi: {xato}": ("Не удалось открыть приложение: {xato}", "Uygulama açılamadı: {xato}"),
     "Kutubxonalarni o'rnatib bo'lmadi:": ("Не удалось установить библиотеки:", "Kütüphaneler kurulamadı:"),
 

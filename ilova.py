@@ -3,7 +3,10 @@ import logging
 import platform
 import queue
 import re
+import shutil
+import subprocess
 import threading
+import time
 import tkinter as tk
 import webbrowser
 from pathlib import Path
@@ -31,6 +34,8 @@ from til import _
 from umumiy import JURNAL_FAYLI, MALUMOTLAR, NOMI, RASMLAR, TILLAR, VERSIYA, faylni_och, jurnalni_sozla
 
 jurnal = logging.getLogger("ilova")
+
+TEZ_ISH = 8           # ish shuncha soniyadan uzoq cho'zilsa, natija o'zi ochilmaydi, "Ko'rish" tugmasi chiqadi
 
 # Mavzuga qarab matn maydoni ranglari
 MATN_RANGLARI = {
@@ -155,6 +160,9 @@ class Ilova:
         self.b = Boshqaruvchi(xabar=self._xabar)
         self.b.pleyer.sayt_sorovi = self._sayt_sorovi
         self.band = False
+        self._kutayotganlar = []        # navbatdagi ishlar: [(nom, vazifa, tayyor, bekorda)]
+        self._xabarnomalar = []         # [(matn, tugma bosilganda)] — pastdagi "Tayyor" qatorlari
+        self._ish_boshi, self._ish_nomi = 0.0, None
         self._bekor_mumkin, self._bekor_soralgan = True, False
         self._sayt_ishlari, self._oxirgi_xabar = {}, ""
         self.joriy = None          # ochiq turgan element ID'si
@@ -521,15 +529,22 @@ class Ilova:
         self._korinishlar = (self.bosh_kor, self.video_kor, self.pdf_kor, self.internetsiz_kor)
 
         # --- Pastki holat qatori ---
-        ttk.Separator(self.root).grid(row=3, column=0, columnspan=2, sticky="ew")
-        past = ttk.Frame(self.root, padding=(18, 7))
-        past.grid(row=4, column=0, columnspan=2, sticky="ew")
+        pastki = ttk.Frame(self.root)
+        pastki.grid(row=3, column=0, rowspan=2, columnspan=2, sticky="ew")
+        self._xabarnoma_joyi = ttk.Frame(pastki)
+        self._xabarnoma_joyi.pack(fill="x")
+        self._xabarnomani_chiz()
+        ttk.Separator(pastki).pack(fill="x")
+        past = ttk.Frame(pastki, padding=(18, 7))
+        past.pack(fill="x")
         self.progress = ttk.Progressbar(past, mode="determinate", length=200)
         self.progress.pack(side="right")
         self.bekor_tugma = ttk.Button(past, text="✕ " + _("Bekor qilish"), command=self._bekor_qil)
         self._bekor_tugmasini_yangila()
         self._holat_yozuvi = ttk.Label(past, textvariable=self.holat)
         self._holat_yozuvi.pack(side="left", fill="x", expand=True)
+        self.navbat_belgi = ttk.Label(past, style="Xira.TLabel")
+        self._navbat_belgisini_yangila()
         # Necha kishi yuklab oldi — faqat ilova egasida ko'rinadi (statistika.py)
         self.statistika_belgi = ttk.Label(past, style="Xira.TLabel", cursor="hand2")
         self.statistika_belgi.bind("<Button-1>", lambda _h: self._statistika_haqida())
@@ -814,14 +829,94 @@ class Ilova:
             self.progress.configure(mode="determinate")
         self.progress.configure(value=max(0, min(100, foiz)))
 
-    def _fonda(self, vazifa, tayyor=None, bekorda=None, bekor_mumkin=True):
+    # ---------- Tayyor bo'lgan natija: foydalanuvchini chalg'itmasdan ----------
+    def _natijani_och(self, eid, nom, kor=None):
+        """Yangi dars yoki video tayyor bo'ldi.
+
+        Ish tez tugagan bo'lsa, darhol ochiladi. Uzoq cho'zilgan bo'lsa, foydalanuvchi boshqa videoni ko'rayotgan
+        bo'lishi mumkin: hech narsa o'zi ochilmaydi, pastda "Ko'rish" tugmasi chiqadi."""
+        tez = time.monotonic() - self._ish_boshi < TEZ_ISH and not self._kutayotganlar
+        self._royxatni_yangila()
+        if tez:
+            self.och(eid)
+            if kor:
+                kor()
+            return
+        if self.joriy == eid:                       # shu dars ochiq turibdi — tugmalari yangilansin
+            self.och(eid)
+
+        def ochish():
+            self.och(eid)
+            if kor:
+                kor()
+        self._xabarnoma_ber(_("✓ Tayyor: {nom}", nom=nom), ochish)
+
+    def _xabarnoma_ber(self, matn, ochish=None, bildir=True):
+        """Pastda xabar qatori. Oxirgi uchtasi turadi. bildir — tizim bildirishnomasi ham chiqsin."""
+        self._xabarnomalar = [x for x in self._xabarnomalar if not x[0].startswith("🕒")][-2:] + [(matn, ochish)]
+        self._xabarnomani_chiz()
+        if bildir and platform.system() == "Linux" and shutil.which("notify-send"):  # boshqa oynada bo'lsa ham ko'rinadi
+            try:
+                subprocess.Popen(["notify-send", "-a", NOMI, NOMI, til_tizimi.asl(matn)],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                pass
+
+    def _xabarnomani_chiz(self):
+        for vidjet in self._xabarnoma_joyi.winfo_children():
+            vidjet.destroy()
+        if not self._xabarnomalar:
+            self._xabarnoma_joyi.configure(height=1)
+            return
+
+        def yop(xabar, keyin=None):
+            if xabar in self._xabarnomalar:
+                self._xabarnomalar.remove(xabar)
+            self._xabarnomani_chiz()
+            if keyin:
+                keyin()
+        ttk.Separator(self._xabarnoma_joyi).pack(fill="x")
+        for xabar in self._xabarnomalar:
+            matn, ochish = xabar
+            qator = ttk.Frame(self._xabarnoma_joyi, padding=(18, 5))
+            qator.pack(fill="x")
+            ttk.Button(qator, text="✕", width=3, command=lambda x=xabar: yop(x)).pack(side="right", padx=(8, 0))
+            if ochish:
+                ttk.Button(qator, text=_("Ko'rish"), style="Accent.TButton",
+                           command=lambda x=xabar: yop(x, x[1])).pack(side="right")
+            ttk.Label(qator, text=matn if len(matn) <= 95 else matn[:94] + "…", style="Qalin.TLabel").pack(side="left")
+
+    # ---------- Navbat: bir ish ketayotganda keyingisini qo'shib qo'yish ----------
+    def _navbat_belgisini_yangila(self):
+        if self._kutayotganlar:
+            self.navbat_belgi.configure(text=_("Navbatda: {n}", n=len(self._kutayotganlar)))
+            self.navbat_belgi.pack(side="right", padx=(12, 12))
+        else:
+            self.navbat_belgi.pack_forget()
+
+    def _navbatdagini_boshla(self):
+        if self.band or not self._kutayotganlar:
+            return
+        nom, vazifa, tayyor, bekorda = self._kutayotganlar.pop(0)
+        self._navbat_belgisini_yangila()
+        self.holat.set(_("Navbatdagi ish boshlandi: {nom}", nom=nom))
+        self._fonda(vazifa, tayyor, bekorda, nom=nom)
+
+    def _fonda(self, vazifa, tayyor=None, bekorda=None, bekor_mumkin=True, nom=None):
         """Uzoq ishni alohida oqimda bajaradi; tugagach tayyor(natija) oynada chaqiriladi.
         Foydalanuvchi bekor qilsa — bekorda(). bekor_mumkin=False: yarmida to'xtatib bo'lmaydigan ish."""
+        if self.band and nom:                       # nomi bor ish navbatda kutishi mumkin
+            if nom not in [k[0] for k in self._kutayotganlar]:
+                self._kutayotganlar.append((nom, vazifa, tayyor, bekorda))
+                self._navbat_belgisini_yangila()
+            self._xabarnoma_ber(_("🕒 Navbatga qo'shildi: {nom}. Hozirgi ish tugagach o'zi boshlanadi.", nom=nom), bildir=False)
+            return True
         if self.band:
             messagebox.showinfo(_("Kuting"), _("Hozir boshqa ish bajarilmoqda. U tugashini kuting."))
             return False
         bekor.tozala()
         self._bekor_soralgan = False
+        self._ish_boshi, self._ish_nomi = time.monotonic(), nom
         self._band_qil(True, bekor_mumkin)
 
         def ish():
@@ -867,7 +962,12 @@ class Ilova:
             elif tur == "xato":
                 self._band_qil(False)
                 self.holat.set("✗ " + qiymat.split("\n")[0])
+                if self._kutayotganlar:             # xato oynasi navbatni to'xtatib qo'ymasin
+                    self._xabarnoma_ber("✗ " + (f"{self._ish_nomi}: " if self._ish_nomi else "") + qiymat.split("\n")[0])
+                    continue
                 messagebox.showerror(_("Xatolik"), qiymat + "\n\n" + _("Batafsil: {fayl}", fayl=JURNAL_FAYLI))
+            elif tur == "yon":                      # asosiy ishga aloqasi yo'q kichik ish natijasi
+                tayyor(qiymat)
             elif tur == "kochirildi":
                 soni = kochirish.kutubxonaga_qosh(self.b.kutubxona, *qiymat)
                 if soni:
@@ -884,6 +984,7 @@ class Ilova:
                 rasm = self._rasm(self._ikonka_nomi("yangilash", True))
                 if rasm:
                     self.yangilash_tugma.configure(image=rasm)
+        self._navbatdagini_boshla()
         self.root.after(100, self._navbatni_tekshir)
 
     # ================= KUTUBXONA =================
@@ -1647,14 +1748,13 @@ class Ilova:
         audio_kerak = self.natija_turi.get() == "audio"
 
         def tayyor(eid):
-            self.havola.set("")
-            self.natijalar.selection_remove(*self.natijalar.selection())
-            self._royxatni_yangila()
-            self.och(eid)
-            if audio_kerak:
-                self._videoni_kor()
+            if self.havola.get().strip() == havola:     # bu orada boshqa havola qo'yilgan bo'lsa, tegmaymiz
+                self.havola.set("")
+            nomi = self.b.kutubxona.top(eid)["sarlavha"]
+            self._natijani_och(eid, nomi, (lambda: self._videoni_kor(til)) if audio_kerak else None)
 
-        self._fonda(lambda: self.b.video_qosh(havola, til, audio_kerak), tayyor)
+        nom = self._qidiruv_natijalari[tanlangan[0]].get("sarlavha", havola) if tanlangan else havola
+        self._fonda(lambda: self.b.video_qosh(havola, til, audio_kerak), tayyor, nom=nom)
 
     def _video_matnini_korsat(self):
         eid, til = self.joriy, self.til.get()
@@ -1689,10 +1789,21 @@ class Ilova:
         else:
             self._audio_eshit()
 
-    def _videoni_kor(self):
+    def _videoni_kor(self, til=None):
         """YouTube videosi brauzerda, ovozi o'chirilgan, yonida tarjima ovozi.
         Video egasi buni taqiqlagan bo'lsa, video yuklab olinib dublyaj qilinadi."""
-        eid, til = self.joriy, self.til.get()
+        eid, til = self.joriy, til or self.til.get()
+        if self.band and self.b.youtube_mi(eid) and self.b.tayyor_audio(eid, til):
+            # Boshqa video tayyorlanyapti, bunisi esa tayyor: kutmasdan yon oqimda ochamiz
+            def yonda():
+                try:
+                    self.navbat.put(("yon", self.b.pleyer.och, self.b.pleyer_tayyorla(eid, til)))
+                except Exception as xato:           # noqa: BLE001
+                    jurnal.exception("Pleyer ochilmadi")
+                    self.navbat.put(("yon", lambda x: self._xabarnoma_ber("✗ " + x), str(xato)))
+            if not self.b.joylash_taqiqlanganmi(eid):
+                threading.Thread(target=yonda, daemon=True).start()
+                return
         if self.b.joylash_taqiqlanganmi(eid):
             self.holat.set(_("Video egasi boshqa joyda ko'rsatishni taqiqlagan, video yuklanib dublyaj qilinadi"))
             self._dublyaj_kor()
@@ -1719,12 +1830,9 @@ class Ilova:
     def _yuklab_dublyaj(self):
         eid, til = self.joriy, self.til.get()
 
-        def tayyor(fayl):
-            self._royxatni_yangila()
-            self.och(eid)
-            self._video_och(fayl)
-
-        self._fonda(lambda: self.b.dublyaj_yarat(eid, til), tayyor)
+        nom = self.b.kutubxona.top(eid)["sarlavha"]
+        self._fonda(lambda: self.b.dublyaj_yarat(eid, til),
+                    lambda fayl: self._natijani_och(eid, nom, lambda: self._video_och(fayl)), nom=nom)
 
     def _audio_eshit(self):
         eid, til = self.joriy, self.til.get()
@@ -1742,7 +1850,7 @@ class Ilova:
                                    _("Bu dublyajning ovozi eski usulda yasalgan: ba'zi atamalar noto'g'ri o'qilishi yoki ovoz tezroq gapirishi mumkin.\n"
                                      "Ovoz sur'ati ⚙ Sozlamalardagi \"Tarjima ovozi\" bo'limida tanlanadi.\n\n"
                                      "Yangidan yasalsinmi? (tarjima matni o'zgarmaydi)")):
-                self._fonda(lambda: self.b.dublyajni_yangila(eid, til), self._video_och)
+                self._fonda(lambda: self.b.dublyajni_yangila(eid, til), lambda f: self._fayl_tayyor(eid, f))
                 return
             self.b.dublyajni_belgila(eid, til)      # qayta so'ramaymiz
         if tayyor:
@@ -1751,6 +1859,10 @@ class Ilova:
             self._yuklab_dublyaj()
 
     # ================= VIDEO PLEYER (VLC yoki kompyuterdagi) =================
+    def _fayl_tayyor(self, eid, fayl):
+        element = self.b.kutubxona.top(eid)
+        self._natijani_och(eid, element["sarlavha"] if element else Path(fayl).name, lambda: self._video_och(fayl))
+
     def _video_och(self, fayl):
         """Tayyor videoni ochadi: sozlamaga qarab VLC da, oddiy pleyerda yoki so'rab."""
         if Path(fayl).suffix.lower() not in (".mp4", ".mkv", ".webm", ".avi", ".mov"):
@@ -1764,14 +1876,14 @@ class Ilova:
                     "Bu videoning ba'zi joylarida rasm qotib turadi: u ilovaning eski versiyasida yig'ilgan.\n\n"
                     "Yangidan yig'ilsa, tuzaladi. Tarjima matni o'zgarmaydi, faqat ovoz qayta yoziladi. "
                     "Uzun videoda bu ancha vaqt oladi.\n\nHozir yangidan yig'ilsinmi?")):
-                self._fonda(lambda: self.b.dublyajni_yangila(eid, til), self._video_och)
+                self._fonda(lambda: self.b.dublyajni_yangila(eid, til), lambda f: self._fayl_tayyor(eid, f))
                 return
         if not self.band and self.b.silliqlash_kerakmi(fayl):
             if messagebox.askyesno(_("Video tayyor"), _(
                     "Bu videoni oldinga yoki orqaga o'tkazganda qotib qolishi mumkin.\n\n"
                     "Bir marta qayta ishlansa, qotmaydi. Uzun videoda bu ancha vaqt oladi, jarayon foizda ko'rinadi.\n\n"
                     "Hozir qayta ishlansinmi?")):
-                self._fonda(lambda: self.b.videoni_silliqla(fayl), self._video_och)
+                self._fonda(lambda: self.b.videoni_silliqla(fayl), lambda f: self._fayl_tayyor(eid, f))
                 return
             Path(fayl).with_suffix(".silliqsiz").touch()        # bu video uchun qayta so'ramaymiz
         tanlov = self.b.kutubxona.sozlamalar.get("video_pleyer", "sora")
@@ -1784,7 +1896,9 @@ class Ilova:
 
     def _vlc_da_och(self, fayl):
         try:
-            vlc_xizmati.och(fayl, tez=not Path(fayl).with_suffix(".silliqsiz").exists())
+            element = self.b.kutubxona.top(Path(fayl).parent.name)
+            vlc_xizmati.och(fayl, tez=not Path(fayl).with_suffix(".silliqsiz").exists(),
+                            nom=element and element["sarlavha"])
         except OSError as xato:
             logging.getLogger("ilova").warning("VLC ochilmadi: %s", xato)
             faylni_och(fayl)
@@ -1860,14 +1974,10 @@ class Ilova:
         til = self.til.get()
 
         def tayyor(eid):
-            self._royxatni_yangila()
-            self.och(eid)
-            if javob:
-                fayl = self.b.tayyor_dublyaj(eid, til) or self.b.tayyor_audio(eid, til)
-                if fayl:
-                    self._video_och(fayl)
+            fayl = javob and (self.b.tayyor_dublyaj(eid, til) or self.b.tayyor_audio(eid, til))
+            self._natijani_och(eid, Path(yol).name, (lambda: self._video_och(fayl)) if fayl else None)
 
-        self._fonda(lambda: self.b.fayl_qosh(yol, til, dublyaj=javob), tayyor)
+        self._fonda(lambda: self.b.fayl_qosh(yol, til, dublyaj=javob), tayyor, nom=Path(yol).name)
 
     # ================= PDF =================
     def _pdf_tanla(self):
